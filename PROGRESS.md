@@ -22,7 +22,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | # | Branch | Task | Status |
 |---|---|---|---|
 | T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
-| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [ ] |
+| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | **menunggu persetujuan merge** |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [ ] |
 | T3 | `ui/t03-footer` | footer statis | [ ] |
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
@@ -163,14 +163,64 @@ Tidak boleh dikarang. Semua tampil sebagai `[ISI]` sampai diisi.
 - Hanya route GET baru; tidak ada controller/DB/POST/localStorage.
 - Library animasi dari CDN jsDelivr, bukan npm.
 
+## Hasil kontras (T1)
+
+Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Ambang: teks normal 4.5:1; teks besar (≥24px, atau ≥18.66px bold) dan batas komponen/indikator fokus 3:1.
+
+**Mode terang** — background `#FDFDFB`, surface `#EBF1E2`
+
+| Pasangan | Rasio | Status |
+|---|---|---|
+| text `#13291A` / background | 15,16 | AA |
+| text `#13291A` / surface | 13,39 | AA |
+| text-muted `#4A6152` / background | 6,60 | AA |
+| text-muted `#4A6152` / surface | 5,83 | AA |
+| primary `#1B7A2C` / background | 5,33 | AA |
+| primary `#1B7A2C` / surface | 4,71 | AA |
+| primary-dark `#14571F` / background | 8,55 | AA |
+| background `#FDFDFB` / primary (teks tombol isi primary) | 5,33 | AA |
+| surface `#EBF1E2` / primary | 4,71 | AA |
+| accent `#FFD700` / primary `#1B7A2C` (outline fokus di atas tombol) | 3,87 | AA untuk UI (≥3) |
+| accent `#FFD700` / background | 1,38 | **GAGAL** (teks & outline fokus) |
+| secondary `#D4A5E8` / background | 1,99 | **GAGAL** (bahkan <3 untuk teks besar) |
+| secondary `#D4A5E8` / surface | 1,76 | **GAGAL** |
+| border `#D5DFCA` / background | 1,35 | di bawah 3 — hanya boleh dekoratif, bukan satu-satunya penanda |
+
+**Mode gelap** — background `#08140D`, surface `#122617`
+
+| Pasangan | Rasio | Status |
+|---|---|---|
+| text `#EAF2E6` / background | 16,43 | AA |
+| text `#EAF2E6` / surface | 13,94 | AA |
+| text-muted `#9CB5A2` / background | 8,55 | AA |
+| text-muted `#9CB5A2` / surface | 7,26 | AA |
+| primary `#2D9B47` / background | 5,28 | AA |
+| background `#08140D` / primary (teks tombol) | 5,28 | AA |
+| accent `#FFD700` / background | 13,41 | AA |
+| secondary `#D4A5E8` / background | 9,27 | AA |
+| secondary `#D4A5E8` / surface | 7,87 | AA |
+| primary `#2D9B47` / surface | 4,48 | **GAGAL tipis** (kurang 0,02 dari 4,5) |
+| surface `#122617` / primary | 4,48 | GAGAL tipis (sama) |
+| primary-dark `#1B7A2C` / background | 3,46 | hanya teks besar/UI |
+| accent `#FFD700` / primary `#2D9B47` (outline fokus) | 2,54 | **GAGAL** (<3) |
+| border `#263C2C` / background | 1,58 | dekoratif saja |
+
+**Kesimpulan**: 13 dari 16 pasangan teks terpenuhi AA. Tiga pasangan gagal dan butuh keputusan (lihat Temuan no. 5). Token belum diubah dari spesifikasi — tidak ada nilai karangan.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
 2. **`growers`** — diputuskan: diganti bagian "Mengapa Bali Mesari Farm" dengan fakta kebun; pin pil skala mil dihapus; `scene:miles` tidak diporting.
 3. **Kubah** di penanda merek footer (`scene:mark` `.ft__dome`) dan di hero (`scene:dusk` malam naik seperti kubah) melanggar aturan sudut 0px. Akan ditanyakan saat T15 dan T21.
 4. Animasi foto workshop (`school`) murni CSS, tanpa scene GSAP — tidak ada task animasi khusus.
+5. **Kontras: 3 pasangan gagal AA** (angka di bagian "Hasil kontras (T1)"). Token saat ini masih persis spesifikasi; perbaikan butuh persetujuan karena mengubah nilai token:
+   - **Script (secondary) di latar terang** `#D4A5E8` = 1,99. Usul: tambah token teks script mode terang `#7A4B93` → 6,33 / surface 5,59 (AA). `--secondary` tetap `#D4A5E8` untuk aksen non-teks.
+   - **Outline fokus di latar terang** `#FFD700` = 1,38 (<3). Usul: outline mode terang pakai `--primary` `#1B7A2C` (5,33) atau `--text` (15,16); `#FFD700` tetap untuk mode gelap (13,41).
+   - **`--primary` gelap di atas surface gelap** `#2D9B47`/`#122617` = 4,48 (kurang 0,02). Usul: jangan taruh teks primary di atas surface (pakai `--text`/`--text-muted`), atau naikkan primary gelap ke `#33A950` (surface 5,27, background 6,21).
+   - **Outline `#FFD700` di atas tombol primary gelap** = 2,54 (<3). Usul: outline pakai `--background` `#08140D` (5,28).
 
 ## Belum teruji
 
+- **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
