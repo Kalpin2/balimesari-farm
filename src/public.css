@@ -1,0 +1,341 @@
+/* Tema publik (dark editorial) — HANYA berlaku di dalam .pub-root.
+   Halaman admin tetap memakai token cream/hijau di index.css, tidak tersentuh. */
+
+.pub-root {
+  /* tinggi navbar fixed; dipakai padding atas section supaya judul tidak
+     pernah tersembunyi di belakang navbar saat di-scroll */
+  --pub-nav-h: 61px;
+  --pub-ink: var(--t-cream);
+  /* nilai rgb dipakai gradient: fade ke alpha 0 harus tetap warna yang sama,
+     kalau pakai kata kunci `transparent` hasilnya hitam dan warna terlihat patah */
+  --pub-ink-rgb: 247 250 246;
+  --pub-ink-2: var(--t-light);
+  --pub-cream: var(--t-ink);
+  /* nilai rgb untuk tint panel: harus bisa diberi alpha */
+  --pub-cream-rgb: 11 13 11;
+  --pub-mute: #5c6a5e;
+  --pub-line: color-mix(in oklab, var(--t-ink) 14%, transparent);
+  --pub-grape: #6d4b7a;
+  --pub-grape-deep: #3a2246;
+  --pub-leaf: #4d7a3f;
+  --pub-gold: #a37f2a;
+
+  background: var(--pub-ink);
+  color: var(--pub-cream);
+  font-family: 'Helvetica Neue Light', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='dark'] .pub-root {
+  --pub-ink-rgb: 11 13 11;
+  --pub-cream-rgb: 242 239 230;
+  --pub-mute: #9aa396;
+  --pub-line: rgba(242, 239, 230, 0.14);
+  --pub-leaf: #7fae6b;
+  --pub-gold: #d8b36a;
+}
+
+.pub-root {
+  /* standar modern: Chrome 121+ & Firefox memakai ini, bukan ::-webkit-* */
+  scrollbar-color: color-mix(in oklab, var(--pub-cream) 22%, var(--pub-ink))
+    var(--pub-ink);
+  scrollbar-width: thin;
+}
+
+.pub-root ::-webkit-scrollbar {
+  width: 10px;
+}
+.pub-root ::-webkit-scrollbar-track {
+  background: var(--pub-ink);
+}
+.pub-root ::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--pub-cream) 18%, transparent);
+  border-radius: 6px;
+}
+.pub-root ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--pub-cream) 30%, transparent);
+}
+
+/* mode terang: thumb gelap transparan, bukan cream transparan yang tak terlihat */
+:root:not([data-theme='dark']) .pub-root::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--pub-cream) 22%, transparent);
+}
+:root:not([data-theme='dark']) .pub-root::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--pub-cream) 6%, transparent);
+}
+
+.pub-root ::selection {
+  background: var(--pub-grape);
+  color: var(--pub-cream);
+}
+
+.pub-serif {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.pub-label {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pub-mute);
+}
+
+/* navigasi butuh tracking lebih rapat: 0.26em membuat "C" terbaca "O" */
+.pub-root header .pub-label,
+.pub-root footer .pub-label {
+  letter-spacing: 0.12em;
+}
+
+.pub-rule {
+  height: 1px;
+  background: var(--pub-line);
+}
+
+/* grain halus: satu layer, fixed, tidak mengganggu layout */
+.pub-grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.15;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+@media (min-width: 1024px) {
+  .pub-root { --pub-nav-h: 68px; }
+}
+
+/* glow lembut di belakang objek 3D */
+.pub-glow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(110px);
+  /* sebelumnya 0.55: terlalu pekat sehingga latar terlihat bergradasi.
+     Sekarang hanya aksen tipis di belakang objek 3D. */
+  opacity: 0.26;
+  background: radial-gradient(circle, var(--pub-grape) 0%, transparent 70%);
+}
+
+/* mode terang: bukan ungu, tapi siluet abu-abu lembut seperti bayangan
+   dedaunan di dinding — tetap terasa "ada sesuatu", tanpa jadi noda ungu */
+:root:not([data-theme='dark']) .pub-glow {
+  opacity: 0.5;
+  background: radial-gradient(
+    circle,
+    rgb(120 128 118 / 0.55) 0%,
+    rgb(120 128 118 / 0.22) 42%,
+    transparent 72%
+  );
+}
+
+/* Panel latar di belakang kolom teks landing.
+   Satu panel untuk SELURUH alur (bukan per section): sebelumnya tiap section
+   punya panel sendiri dengan nada bergantian, dan sambungan antar section
+   terbaca seperti gambar "kepotong". Sekarang latar tetap + backdrop blur,
+   tanpa gradasi dan tanpa pita warna. */
+.pub-panel {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 100%;
+  max-width: min(760px, 62vw);
+  /* tint dari warna TEKS, bukan warna latar: kalau memakai --pub-ink-rgb
+     hasilnya ink di atas ink dan panelnya tidak terlihat sama sekali */
+  background-color: rgb(var(--pub-cream-rgb) / 0.055);
+  -webkit-backdrop-filter: blur(16px) saturate(1.05);
+  backdrop-filter: blur(16px) saturate(1.05);
+  /* tepi kanan lembut, bukan kotak keras */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 78%,
+    rgb(0 0 0 / 0.5) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 78%,
+    rgb(0 0 0 / 0.5) 90%,
+    transparent 100%
+  );
+}
+
+/* loader ringkas: cincin berputar, tanpa dependensi */
+.pub-loader {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgb(var(--pub-ink-rgb) / 0.18);
+  border-top-color: var(--pub-cream);
+  animation: pub-spin 0.7s linear infinite;
+}
+@keyframes pub-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pub-link {
+  color: var(--pub-mute);
+  transition: color 0.25s ease;
+}
+.pub-link:hover {
+  color: var(--pub-cream);
+}
+
+.pub-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid var(--pub-cream);
+  color: var(--pub-ink);
+  background: var(--pub-cream);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s ease, color 0.35s ease;
+}
+.pub-btn:hover {
+  transform: translateY(-2px);
+  background: transparent;
+  color: var(--pub-cream);
+}
+
+.pub-btn-ghost {
+  background: transparent;
+  color: var(--pub-cream);
+  border-color: var(--pub-line);
+}
+.pub-btn-ghost:hover {
+  border-color: var(--pub-cream);
+  background: rgba(242, 239, 230, 0.06);
+}
+
+/* kartu produk */
+.pub-card {
+  position: relative;
+  border: 1px solid var(--pub-line);
+  background: linear-gradient(180deg, rgba(242, 239, 230, 0.035), rgba(242, 239, 230, 0.008));
+  transition: border-color 0.4s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pub-card:hover {
+  border-color: rgba(242, 239, 230, 0.3);
+  transform: translateY(-4px);
+}
+
+/* scroll-scene: sticky viewport */
+.pub-scene {
+  position: relative;
+  height: 520vh;
+}
+.pub-scene-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .pub-scene {
+    height: 420vh;
+  }
+}
+
+/* ---------- aksesibilitas ---------- */
+
+/* Fokus keyboard harus terlihat. Default browser di atas latar gelap nyaris
+   tak terlihat (ring biru tipis), jadi pakai warna teks + offset 4px. */
+.pub-root :focus-visible {
+  outline: 2px solid var(--pub-cream);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* Target sentuh minimal 44x44 (WCAG 2.5.8). Tombol ikon di navbar/footer
+   sebelumnya hanya sebesar ikonnya (22px) sehingga sulit ditekan di HP. */
+.pub-root header button,
+.pub-root footer button,
+.pub-root header a[href='#/'] {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Lenis menguasai scroll. `scroll-behavior: smooth` di html membuat lompatan
+   anchor dianimasikan dua kali (browser + Lenis) dan terasa tersendat. */
+html:has(.pub-root) {
+  scroll-behavior: auto;
+}
+
+/* hormati preferensi sistem */
+@media (prefers-reduced-motion: reduce) {
+  .pub-root * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  /* transform saat hover tetap "gerak" walau durasinya 0 -> matikan total */
+  .pub-btn:hover,
+  .pub-card:hover {
+    transform: none;
+  }
+}
+
+/* bayangan kontak 3D: di mode terang abu-abu dingin terlihat seperti noda,
+   jadi pakai tint hangat yang menyatu dengan glow */
+:root:not([data-theme='dark']) .pub-shadow-tint {
+  opacity: 0.5;
+  filter: sepia(0.35) saturate(0.7) brightness(1.25);
+}
+
+/* ---------- mobile: panel latar ----------
+   Di layar sempit kolom teks selebar layar, jadi panel dibuat penuh dan
+   blur lebih kuat; 3D tetap terlihat sebagai tekstur di belakangnya. */
+@media (max-width: 767px) {
+  .pub-panel {
+    max-width: 100%;
+    background-color: rgb(var(--pub-cream-rgb) / 0.05);
+    -webkit-backdrop-filter: blur(12px) saturate(1.03);
+    backdrop-filter: blur(12px) saturate(1.03);
+    /* mobile: tanpa mask, karena panel memanjang sepanjang halaman */
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* kanvas 3D di mobile: diredupkan sedikit supaya teks tetap terbaca */
+@media (max-width: 767px) {
+  .pub-scene canvas {
+    /* cukup redup agar teks menang, tapi grapevine masih terbaca */
+    opacity: 0.85;
+  }
+}
+
+/* Kanvas 3D wajib setinggi viewport, bukan mengikuti isi (di mobile sempat
+   memuai jadi ribuan px sehingga 3D tidak terlihat di area pandang). */
+.pub-scene {
+  /* eksplisit: kelas utility Tailwind bisa kalah urutan, dan tanpa ini kanvas
+     ikut ter-scroll keluar layar */
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  /* jangan pakai overflow:hidden — pada elemen sticky itu memutus sticky-nya
+     dan kanvas ikut ter-scroll keluar layar. Tinggi tetap + height:100% pada
+     anak sudah cukup menahan kanvas. */
+  height: 100vh;
+  height: 100svh;
+}
+.pub-scene > div,
+.pub-scene canvas {
+  height: 100%;
+  width: 100%;
+  display: block;
+}

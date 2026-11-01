@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Palet diambil dari logo Bali Mesari Farm.
+     Nilai mengacu ke variabel tema sehingga light/dark bisa berganti
+     tanpa menulis ulang setiap kelas Tailwind. */
+  --color-brand-green: var(--t-green);
+  --color-brand-dark: var(--t-dark);
+  --color-brand-mid: var(--t-mid);
+  --color-brand-gold: var(--t-gold);
+  --color-brand-lilac: var(--t-lilac);
+  --color-brand-light: var(--t-light);
+  --color-brand-cream: var(--t-cream);
+  --color-white: var(--t-white);
+  --color-ink: var(--t-ink);
+  --color-line: var(--t-line);
+
+  --font-helvetica-neue: "Helvetica Neue Light", Helvetica, Arial, sans-serif;
+  --font-playfair: "Playfair Display", serif;
+  --font-oswald: "Oswald", sans-serif;
+  --font-montserrat: "Montserrat", sans-serif;
+  --font-roboto-slab: "Roboto Slab", serif;
+  --font-raleway: "Raleway", sans-serif;
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --t-green: #1a7a24;
+  --t-dark: #14521a;
+  --t-mid: #2e8c33;
+  --t-gold: #fdd30b;
+  --t-lilac: #eac1f9;
+  --t-light: #eef5ec;
+  --t-cream: #f7faf6;
+  --t-white: #ffffff;
+  --t-ink: #14521a;
+  --t-line: #dbe6da;
+}
+
+/* Tema gelap dipakai halaman publik; admin tetap terang. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --t-green: #7fae6b;
+  --t-dark: #f2efe6;
+  --t-mid: #9dc48a;
+  --t-gold: #d8b36a;
+  --t-lilac: #b58cc0;
+  --t-light: #1a211c;
+  --t-cream: #0b0d0b;
+  --t-white: #141a15;
+  --t-ink: #f2efe6;
+  --t-line: #2a332c;
+}
+
+@layer base {
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Helvetica Neue Light', Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-down {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-up   { animation: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-fade-down { animation: fade-down 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+.stagger-1 { animation-delay: 0ms; }
+.stagger-2 { animation-delay: 120ms; }
+.stagger-3 { animation-delay: 240ms; }
+.stagger-4 { animation-delay: 360ms; }
+.stagger-5 { animation-delay: 480ms; }
+.stagger-6 { animation-delay: 600ms; }
+
+/* ---------- transisi tema ---------- */
+/* hanya saat tombol tema ditekan, supaya tidak ada transisi liar saat load */
+.theme-anim,
+.theme-anim *,
+.theme-anim *::before,
+.theme-anim *::after {
+  transition:
+    background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    fill 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    stroke 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-anim,
+  .theme-anim * {
+    transition: none !important;
+  }
+}
