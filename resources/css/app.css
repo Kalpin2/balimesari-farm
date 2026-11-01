@@ -19,6 +19,13 @@
     --text: #13291A;
     --text-muted: #4A6152;
 
+    /* Penyimpangan dari palet gambar (lihat PROGRESS.md "Penyimpangan dari palet gambar") */
+    --secondary-text: #7A4B93; /* #D4A5E8 tidak lolos AA di latar terang (1,99) */
+    --focus-ring: var(--primary); /* #FFD700 di latar terang hanya 1,38 */
+
+    /* Aturan pakai mode gelap: JANGAN teks berwarna --primary di atas --surface
+       (4,48 < 4,5). Pakai --text. */
+
     /* Tipografi — font sistem, tanpa Google Fonts */
     --font-body: Arial, Helvetica, sans-serif;
     --font-display: Arial, Helvetica, sans-serif;
@@ -49,6 +56,10 @@
         --border: #263C2C;
         --text: #EAF2E6;
         --text-muted: #9CB5A2;
+
+        /* Mode gelap: secondary asli & accent lolos, jadi tidak menyimpang */
+        --secondary-text: #D4A5E8;
+        --focus-ring: var(--accent);
     }
 }
 
@@ -65,6 +76,10 @@
     --border: #263C2C;
     --text: #EAF2E6;
     --text-muted: #9CB5A2;
+
+    /* Mode gelap: secondary asli & accent lolos, jadi tidak menyimpang */
+    --secondary-text: #D4A5E8;
+    --focus-ring: var(--accent);
 }
 
 /* ---------------------------------------------------------------- reset -- */
@@ -144,8 +159,9 @@ button {
     cursor: pointer;
 }
 
-/* Fokus keyboard selalu terlihat (tokens: #FFD700) */
+/* Fokus keyboard selalu terlihat: --primary di mode terang (5,33), --accent di mode gelap (13,41).
+   outline-offset 2px membuat cincin di luar isian tombol, jadi tidak menimpa warna isian. */
 :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }

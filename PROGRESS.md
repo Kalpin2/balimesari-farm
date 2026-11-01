@@ -180,10 +180,10 @@ Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Amb
 | primary-dark `#14571F` / background | 8,55 | AA |
 | background `#FDFDFB` / primary (teks tombol isi primary) | 5,33 | AA |
 | surface `#EBF1E2` / primary | 4,71 | AA |
-| accent `#FFD700` / primary `#1B7A2C` (outline fokus di atas tombol) | 3,87 | AA untuk UI (≥3) |
-| accent `#FFD700` / background | 1,38 | **GAGAL** (teks & outline fokus) |
-| secondary `#D4A5E8` / background | 1,99 | **GAGAL** (bahkan <3 untuk teks besar) |
-| secondary `#D4A5E8` / surface | 1,76 | **GAGAL** |
+| accent `#FFD700` / primary `#1B7A2C` (outline fokus di atas tombol) | 3,87 | tidak dipakai lagi: outline terang pindah ke `--primary` |
+| accent `#FFD700` / background | 1,38 | **GAGAL** → diselesaikan: `--focus-ring` terang = `--primary` (5,33) |
+| secondary `#D4A5E8` / background | 1,99 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (6,33) |
+| secondary `#D4A5E8` / surface | 1,76 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (5,59) |
 | border `#D5DFCA` / background | 1,35 | di bawah 3 — hanya boleh dekoratif, bukan satu-satunya penanda |
 
 **Mode gelap** — background `#08140D`, surface `#122617`
@@ -199,13 +199,26 @@ Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Amb
 | accent `#FFD700` / background | 13,41 | AA |
 | secondary `#D4A5E8` / background | 9,27 | AA |
 | secondary `#D4A5E8` / surface | 7,87 | AA |
-| primary `#2D9B47` / surface | 4,48 | **GAGAL tipis** (kurang 0,02 dari 4,5) |
-| surface `#122617` / primary | 4,48 | GAGAL tipis (sama) |
+| primary `#2D9B47` / surface | 4,48 | **GAGAL tipis** → diselesaikan dengan aturan pakai: jangan teks primary di atas surface, pakai `--text` (13,94) |
+| surface `#122617` / primary | 4,48 | sama: teks di atas tombol isi `--primary` pakai `--background` `#08140D` (5,28) |
 | primary-dark `#1B7A2C` / background | 3,46 | hanya teks besar/UI |
-| accent `#FFD700` / primary `#2D9B47` (outline fokus) | 2,54 | **GAGAL** (<3) |
+| accent `#FFD700` / primary `#2D9B47` (outline fokus) | 2,54 | aman: `outline-offset: 2px` menaruh cincin di luar isian, di atas background (13,41) / surface (11,38) |
+| secondary-text `#D4A5E8` / background & surface | 9,27 / 7,87 | AA (token gelap = secondary asli) |
 | border `#263C2C` / background | 1,58 | dekoratif saja |
 
-**Kesimpulan**: 13 dari 16 pasangan teks terpenuhi AA. Tiga pasangan gagal dan butuh keputusan (lihat Temuan no. 5). Token belum diubah dari spesifikasi — tidak ada nilai karangan.
+**Kesimpulan**: 16 pasangan teks terpenuhi AA setelah 3 penyesuaian di bagian "Penyimpangan dari palet gambar".
+
+## Penyimpangan dari palet gambar
+
+Disetujui user (2026-11-01). Palet gambar dipakai apa adanya, kecuali tiga hal berikut:
+
+| # | Penyimpangan | Alasan (rasio kontras) |
+|---|---|---|
+| 1 | Token baru `--secondary-text`: terang `#7A4B93`, gelap `#D4A5E8` (sama dengan palet) | Teks script 54px memakai `--secondary` `#D4A5E8`: 1,99 di background terang, 1,76 di surface terang — gagal ambang teks besar 3:1 sekalipun. `#7A4B93`: 6,33 di background, 5,59 di surface → AA. `--secondary` asli tetap dipakai untuk aksen non-teks. |
+| 2 | `--focus-ring`: terang `var(--primary)` `#1B7A2C`, gelap `var(--accent)` `#FFD700` | Outline fokus `#FFD700` di latar terang hanya 1,38 (ambang indikator fokus 3:1). `--primary` terang: 5,33 di background, 4,71 di surface. Di mode gelap `#FFD700` sudah lolos (13,41 background, 11,38 surface) jadi tidak diubah. |
+| 3 | Aturan pakai (bukan perubahan token): di mode gelap, teks berwarna `--primary` DILARANG di atas `--surface` | `#2D9B47` / `#122617` = 4,48, kurang 0,02 dari 4,5. Teks di atas surface gelap pakai `--text` (13,94) atau `--text-muted` (7,26). Token `--primary` tetap `#2D9B47` sesuai palet. |
+
+Catatan tambahan: `--border` (1,35 terang / 1,58 gelap) tidak memenuhi 3:1, jadi border tidak boleh menjadi satu-satunya penanda keadaan (mis. field error wajib disertai teks/ikon).
 
 ## Temuan / pertanyaan terbuka
 
@@ -213,11 +226,7 @@ Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Amb
 2. **`growers`** — diputuskan: diganti bagian "Mengapa Bali Mesari Farm" dengan fakta kebun; pin pil skala mil dihapus; `scene:miles` tidak diporting.
 3. **Kubah** di penanda merek footer (`scene:mark` `.ft__dome`) dan di hero (`scene:dusk` malam naik seperti kubah) melanggar aturan sudut 0px. Akan ditanyakan saat T15 dan T21.
 4. Animasi foto workshop (`school`) murni CSS, tanpa scene GSAP — tidak ada task animasi khusus.
-5. **Kontras: 3 pasangan gagal AA** (angka di bagian "Hasil kontras (T1)"). Token saat ini masih persis spesifikasi; perbaikan butuh persetujuan karena mengubah nilai token:
-   - **Script (secondary) di latar terang** `#D4A5E8` = 1,99. Usul: tambah token teks script mode terang `#7A4B93` → 6,33 / surface 5,59 (AA). `--secondary` tetap `#D4A5E8` untuk aksen non-teks.
-   - **Outline fokus di latar terang** `#FFD700` = 1,38 (<3). Usul: outline mode terang pakai `--primary` `#1B7A2C` (5,33) atau `--text` (15,16); `#FFD700` tetap untuk mode gelap (13,41).
-   - **`--primary` gelap di atas surface gelap** `#2D9B47`/`#122617` = 4,48 (kurang 0,02). Usul: jangan taruh teks primary di atas surface (pakai `--text`/`--text-muted`), atau naikkan primary gelap ke `#33A950` (surface 5,27, background 6,21).
-   - **Outline `#FFD700` di atas tombol primary gelap** = 2,54 (<3). Usul: outline pakai `--background` `#08140D` (5,28).
+5. **Kontras: 3 pasangan gagal AA** → **selesai, disetujui user**: `--secondary-text` (terang `#7A4B93`), `--focus-ring` (terang `--primary`), aturan pakai teks primary di surface gelap. Rincian + rasio: bagian "Penyimpangan dari palet gambar".
 
 ## Belum teruji
 
