@@ -21,7 +21,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 
 | # | Branch | Task | Status |
 |---|---|---|---|
-| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | **menunggu persetujuan merge** |
+| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [ ] |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [ ] |
 | T3 | `ui/t03-footer` | footer statis | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T0 selesai setelah skill terpasang → menunggu persetujuan**.
+Task berikutnya: **T1 `ui/t01-design-tokens`**.
 
 ## Pemetaan bagian template → fitur
 
