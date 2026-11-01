@@ -2,7 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Admin;
+use App\Models\PaketWisata;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -10,16 +11,35 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $username = (string) env('SEED_ADMIN_USERNAME', '');
+        $password = (string) env('SEED_ADMIN_PASSWORD', '');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if ($username === '' || $password === '') {
+            throw new \RuntimeException(
+                'SEED_ADMIN_USERNAME dan SEED_ADMIN_PASSWORD wajib diisi di .env sebelum menjalankan seeder.'
+            );
+        }
+
+        Admin::updateOrCreate(
+            ['username' => $username],
+            [
+                'nama' => 'Superadmin',
+                'password' => $password,
+                'role' => 'superadmin',
+            ]
+        );
+
+        foreach (['Wisata Anggur', 'Wisata Sayur', 'Wisata Lele', 'Wisata Kambing'] as $namaPaket) {
+            PaketWisata::updateOrCreate(
+                ['nama_paket' => $namaPaket],
+                [
+                    'deskripsi' => null,
+                    'harga' => 0,
+                    'status_aktif' => true,
+                ]
+            );
+        }
     }
 }

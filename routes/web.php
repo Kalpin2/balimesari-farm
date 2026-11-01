@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAuthController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -11,3 +12,18 @@ Route::get('/', function () {
         ],
     ]);
 })->name('home');
+
+Route::middleware('guest:admin')->group(function () {
+    Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
+    Route::post('/admin/login', [AdminAuthController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+});
+
+Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
+    ->middleware('auth:admin')
+    ->name('logout');
+
+Route::get('/admin/dashboard', function () {
+    return Inertia::render('Admin/Dashboard');
+})->middleware('auth:admin')->name('admin.dashboard');
