@@ -1,0 +1,176 @@
+# PROGRESS — Tahap 2: UI/UX (prototipe klik, data dummy)
+
+Project: Sistem Informasi Reservasi dan Manajemen Kunjungan Agrowisata — Bali Mesari Farm
+Repo: `D:\3. ARLAN\2. CODING\PROJEKAN\balimesarifarm`
+Stack: Laravel 12 + Inertia + React (JavaScript, tanpa TypeScript, tanpa Tailwind, Vite)
+Tahap 1: selesai, sudah di `origin/main` (PR #1). Tidak diulang.
+
+## Struktur branch
+
+| Branch | Peran | Dibuat dari |
+|---|---|---|
+| `main` | DILARANG disentuh (tidak commit/merge/rebase/pull/-f) | — |
+| `tahap-1-setup` | DILARANG disentuh | — |
+| `tahap-2-ui` | integrasi; hanya menerima `merge --no-ff` setelah disetujui | `origin/main` @ `2320f4a` |
+| `ui/tNN-nama`, `ui/hNN-nama` | satu branch per task; commit task di sini | `tahap-2-ui` |
+
+Aturan: satu task per giliran, berhenti setelah lapor, merge hanya bila user menulis "lanjut".
+Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa ubah remote; `main` lewat PR.
+
+## Status task
+
+| # | Branch | Task | Status |
+|---|---|---|---|
+| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | **menunggu persetujuan merge** |
+| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [ ] |
+| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [ ] |
+| T3 | `ui/t03-footer` | footer statis | [ ] |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
+| T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
+| T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
+| T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
+| H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
+| H02 | `ui/h02-layout-admin` | layout admin | [ ] |
+| H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
+| H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
+| H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
+| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
+| H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
+| H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
+| H09 | `ui/h09-laporan` | laporan | [ ] |
+| H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [ ] |
+| H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [ ] |
+| H12 | `ui/h12-e-tiket` | e-tiket | [ ] |
+| H13 | `ui/h13-form-ulasan` | form ulasan | [ ] |
+| H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
+| H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [ ] |
+| T13 | `ui/t13-animasi-setup` | CDN, hook, Lenis, reduced motion | [ ] |
+| T14 | `ui/t14-animasi-navigasi` | navigasi + reveal judul | [ ] |
+| T15 | `ui/t15-animasi-footer` | scene:mark (kubah — tanya dulu) | [ ] |
+| T16 | `ui/t16-animasi-galeri` | scene:drift | [ ] |
+| T17 | `ui/t17-animasi-paket-wisata` | scene:bench | [ ] |
+| T18 | `ui/t18-animasi-ulasan` | scene:letter | [ ] |
+| T19 | `ui/t19-animasi-cek-reservasi` | scene:card + validasi tampilan | [ ] |
+| T20 | `ui/t20-animasi-kunjungan-grup` | scene:gather | [ ] |
+| T21 | `ui/t21-animasi-hero` | scene:dusk + section-script:opening (kubah — tanya dulu) | [ ] |
+| T22 | `ui/t22-animasi-alur-reservasi` | scene:hours | [ ] |
+| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
+| T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
+
+Task berikutnya: **T0 selesai setelah skill terpasang → menunggu persetujuan**.
+
+## Pemetaan bagian template → fitur
+
+Template florist punya 13 section (`data-8b-section`). Urutan tetap dipertahankan.
+
+| Section template | Jadi apa | Task statis | Task animasi |
+|---|---|---|---|
+| `navigation` | navigasi + menu mobile + tombol "Reservasi" | T5 | T14 |
+| `opening` | hero: wordmark nama farm, 2 tagline, 2 tombol, foto; layar pernyataan gelap | T12b | T21 (scene:dusk) |
+| `season` (6 stem → **4 paket**) | 4 paket wisata, "Harga menyusul" | T6 | T17 (scene:bench) |
+| `work` (6) | galeri kegiatan kebun | T11 | T16 (scene:drift) |
+| `dusk` (5 panel) | alur reservasi 5 langkah | T12a | T22 (scene:hours) |
+| `standing` | **DIHAPUS** — tidak ada di proposal | — | — |
+| `events` (6 foto) | kunjungan grup/instansi + edukasi anak | T10 | T20 (scene:gather) |
+| `growers` (skala mil) | **diganti "Mengapa Bali Mesari Farm"** — fakta kebun: ±13 are, ±30 varietas anggur, ±150 pohon; plus kebun sayur, budi daya lele, peternakan kambing; cocok wisata keluarga & edukasi anak | tidak ada padanan skala mil | TBD (bagian sendiri sebelum `school`; pin pil dihapus) | dipertahankan strukturnya, `scene:miles` tidak dipakai |
+| `school` (workshop) | jadwal kunjungan (tanggal, jam, sisa kuota) — datanya | T7 | — (animasi foto school murni CSS, tanpa scene JS) |
+| `notes` / "Dear Marigold" | ulasan pengunjung — keadaan kosong, tanpa testimoni palsu | T8 | T18 (scene:letter) |
+| `faq` | FAQ reservasi/pembayaran/e-tiket/kuota | T4 | — |
+| `contact` (form) | form "Cek Status Reservasi" | T9 | T19 (scene:card) |
+| `footer` | alamat Kesiman, jam buka, kontak, "Masuk Admin", kredit "Design: 8B" | T3 | T15 (scene:mark) |
+
+Catatan: `school` (workshop) menyumbang **daftar bertanggal** untuk T7, sementara foto workshop-nya masuk galeri/edukasi. `school` hanya punya animasi CSS (foto membuka seperti jendela), bukan scene GSAP.
+
+## Yang dihapus / diubah dari template
+
+| Bagian | Tindakan | Alasan |
+|---|---|---|
+| `standing` (3 langganan mingguan) | dihapus total + baris link-nya | tidak ada di proposal |
+| `growers` + skala 0–200 mil + pin pil | diganti "Mengapa Bali Mesari Farm" (fakta kebun) | tidak ada padanan; pin pil melanggar sudut 0px |
+| 6 baris stem → 4 baris | dikurangi | 4 paket wisata |
+| Foto 27 → 25 slot | dikurangi | 2 foto `season` ikut hilang |
+| `--color-1..4` | diganti token baru | palet logo |
+| Font Google (TikTok Sans, Brygada 1918, Playwrite) | diganti font sistem | tanpa Google Fonts |
+| Pill/radius pada pin jarak | dihapus | sudut 0px |
+| og:image, twitter:image | dihapus; `twitter:card=summary` | tanpa foto asli |
+| `<img>` Unsplash | diganti `Photo.jsx` placeholder | belum ada foto |
+
+## Scene animasi (untuk T13–T22)
+
+Dipertahankan: `scene:dusk`, `scene:bench`, `scene:drift`, `scene:hours`, `scene:gather`, `scene:letter`, `scene:card`, `scene:mark`, `section-script:navigation`, `section-script:opening`, `section-script:contact`.
+Dilewati: `scene:miles` (bila `growers` dihapus).
+Animasi CSS-only yang ikut: foto `school` (jendela), reveal judul, bar progres nav.
+
+## Fakta yang harus diisi user ([ISI])
+
+Tidak boleh dikarang. Semua tampil sebagai `[ISI]` sampai diisi.
+
+1. Alamat lengkap + kode pos (kelurahan Kesiman, Denpasar Timur)
+2. Hari + jam buka operasional
+3. Nomor telepon / WhatsApp
+4. Email resmi
+5. Instagram / sosial media (opsional)
+6. Harga tiket per paket (sementara "Harga menyusul")
+7. Durasi kunjungan per paket
+8. Batas kuota per sesi (untuk teks FAQ & T7)
+9. Metode pembayaran yang diterima (FAQ + H14)
+10. Kebijakan pembatalan / refund (FAQ)
+11. Ketentuan kunjungan grup / minimal peserta (T10)
+12. Nama + jabatan narahubung yang tampil di kontak
+
+## Daftar foto yang harus saya sediakan
+
+25 slot. Rasio = nilai `ratio` di `Photo.jsx`; ukuran = saran piksel minimum.
+
+| # | Section | Ratio | Label | Ukuran saran |
+|---|---|---|---|---|
+| 1 | opening | 3/2 | Foto: Pintu Masuk Bali Mesari Farm | 1600×1067 |
+| 2 | season 1 | 3/4 | Foto: Kebun Anggur | 1200×1600 |
+| 3 | season 2 | 3/4 | Foto: Kebun Sayur | 1200×1600 |
+| 4 | season 3 | 3/4 | Foto: Kolam Lele | 1200×1600 |
+| 5 | season 4 | 3/4 | Foto: Kandang Kambing | 1200×1600 |
+| 6 | work 1 | 3/4 | Foto: Deretan Anggur di Para-para | 1067×1600 |
+| 7 | work 2 | 3/4 | Foto: Panen Sayur | 1067×1600 |
+| 8 | work 3 | 3/4 | Foto: Pemberian Pakan Lele | 1067×1600 |
+| 9 | work 4 | 3/4 | Foto: Interaksi dengan Kambing | 1067×1600 |
+| 10 | work 5 | 3/4 | Foto: Pengunjung Edukasi Anak | 1067×1600 |
+| 11 | work 6 | 3/4 | Foto: Kegiatan Menanam Bibit | 1067×1600 |
+| 12 | dusk 1 | 3/2 | Foto: Pilih Paket | 1600×1067 |
+| 13 | dusk 2 | 3/2 | Foto: Pilih Jadwal | 1600×1067 |
+| 14 | dusk 3 | 3/2 | Foto: Isi Data Pengunjung | 1600×1067 |
+| 15 | dusk 4 | 3/2 | Foto: Pembayaran | 1600×1067 |
+| 16 | dusk 5 | 3/2 | Foto: E-Tiket | 1600×1067 |
+| 17 | events 1 | 3/4 | Foto: Kunjungan Sekolah | 1067×1600 |
+| 18 | events 2 | 3/4 | Foto: Kunjungan Instansi | 1067×1600 |
+| 19 | events 3 | 3/4 | Foto: Peserta Edukasi Anak | 1067×1600 |
+| 20 | events 4 | 3/4 | Foto: Kegiatan Kelompok di Kebun | 1067×1600 |
+| 21 | events 5 | 3/4 | Foto: Foto Bersama Pengunjung | 1067×1600 |
+| 22 | events 6 | 3/4 | Foto: Pemandu Menjelaskan Paket | 1067×1600 |
+| 23 | school | 3/2 | Foto: Kelas Edukasi Anak | 1600×1067 |
+| 24 | notes | 3/4 | Foto: Suasana Kebun untuk Ulasan | 1067×1600 |
+| 25 | contact | 3/2 | Foto: Suasana Kebun | 1600×1067 |
+
+## Keputusan yang sudah disetujui
+
+- Data dummy mengikuti skema tahap 1; harga "Harga menyusul".
+- Halaman pengunjung di `resources/js/Pages/` (Paket, Reservasi, Tiket, Ulasan); admin di `Pages/Admin/`.
+- Dummy di `resources/js/mock/` (satu file per entitas).
+- Hanya route GET baru; tidak ada controller/DB/POST/localStorage.
+- Library animasi dari CDN jsDelivr, bukan npm.
+
+## Temuan / pertanyaan terbuka
+
+1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
+2. **`growers`** — diputuskan: diganti bagian "Mengapa Bali Mesari Farm" dengan fakta kebun; pin pil skala mil dihapus; `scene:miles` tidak diporting.
+3. **Kubah** di penanda merek footer (`scene:mark` `.ft__dome`) dan di hero (`scene:dusk` malam naik seperti kubah) melanggar aturan sudut 0px. Akan ditanyakan saat T15 dan T21.
+4. Animasi foto workshop (`school`) murni CSS, tanpa scene GSAP — tidak ada task animasi khusus.
+
+## Belum teruji
+
+- `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
+- Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
