@@ -7,6 +7,14 @@ import { Link } from '@inertiajs/react';
  * Hover sengaja TIDAK mengubah warna isian supaya kontras tetap lolos;
  * penanda hover = garis bawah label + warna garis. (penyederhanaan)
  */
+/*
+ * href: "#..." (anchor), URL berskema (http:, https:, mailto:, tel:, //host) dan
+ * apa pun yang bukan path internal → <a> biasa. Path internal ("/...") → Link
+ * Inertia. Tanpa href → <button>.
+ */
+const INTERNAL = /^\/(?!\/)/;
+const isInternal = (href) => INTERNAL.test(href);
+
 export default function Button({
     variant = 'primary',
     href,
@@ -15,19 +23,36 @@ export default function Button({
     onClick,
     children,
     className = '',
+    ...rest
 }) {
     const cls = `ui-btn ui-btn--${variant} ${className}`.trim();
 
     if (href && !disabled) {
+        // "/..." (path internal) → Link Inertia; "#..." & URL eksternal → <a>.
+        if (isInternal(href)) {
+            return (
+                <Link href={href} onClick={onClick} {...rest} className={cls}>
+                    {children}
+                </Link>
+            );
+        }
+
         return (
-            <Link href={href} className={cls} onClick={onClick}>
+            <a href={href} onClick={onClick} {...rest} className={cls}>
                 {children}
-            </Link>
+            </a>
         );
     }
 
     return (
-        <button type={type} className={cls} disabled={disabled} onClick={onClick} aria-disabled={disabled || undefined}>
+        <button
+            type={type}
+            disabled={disabled}
+            onClick={onClick}
+            aria-disabled={disabled || undefined}
+            {...rest}
+            className={cls}
+        >
             {children}
         </button>
     );

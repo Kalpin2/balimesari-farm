@@ -253,3 +253,11 @@ Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules
 - **Komponen T2 belum tampil di halaman mana pun** (belum diimpor halaman). `npm.cmd run build` tidak mengompilasi berkas yang tidak diimpor, jadi kompilasi + render diperiksa lewat bundel esbuild + `react-dom/server` (16/16 lolos). Tampilan visual (ukuran tombol, jarak, mode gelap) BELUM TERUJI sampai T3 memakainya.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
+## HANDOFF (maks 10 baris; verifikasi dari `git log`)
+- T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
+- `tahap-2-ui` = `ac92298` (HEAD integrasi, belum memuat T2).
+- T2 `ui/t02-komponen-dasar`: `b5f3391` + commit perbaikan (HEAD branch); **BELUM di-merge**.
+- Perbaikan T2: Button href → `<a>` untuk `#...`/URL eksternal, `<Link>` hanya path `/...`; Card/Section/Photo/Button meneruskan rest props (`...rest`, `data-*`).
+- Uji SSR: 24/24 lolos (scratch, tidak di-commit); `npm.cmd run build` exit 0.
+- Belum teruji: tampilan visual di browser (komponen belum dipakai halaman mana pun).
+- Berikutnya: review @Reviewer → "lanjut" = merge T2 ke `tahap-2-ui` → T3 `ui/t03-footer`.

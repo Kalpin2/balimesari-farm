@@ -4,7 +4,7 @@
  * kontainer ini dan tidak perlu diubah saat foto asli dipasang.
  * ratio: "4/5", "16/9", "1/1", dst.
  */
-export default function Photo({ ratio = '4/5', label, src, alt, className = '' }) {
+export default function Photo({ ratio = '4/5', label, src, alt, className = '', ...rest }) {
     const style = { aspectRatio: ratio };
     const name = alt || label || 'Foto belum tersedia';
 
@@ -14,14 +14,21 @@ export default function Photo({ ratio = '4/5', label, src, alt, className = '' }
                 src={src}
                 alt={name}
                 loading="lazy"
+                {...rest}
                 className={`ui-ph ui-ph--img ${className}`.trim()}
-                style={style}
+                style={{ ...style, ...(rest.style || {}) }}
             />
         );
     }
 
     return (
-        <div className={`ui-ph ${className}`.trim()} style={style} role="img" aria-label={name}>
+        <div
+            {...rest}
+            className={`ui-ph ${className}`.trim()}
+            style={{ ...style, ...(rest.style || {}) }}
+            role="img"
+            aria-label={name}
+        >
             <span className="ui-ph__label">{label || 'Foto belum tersedia'}</span>
         </div>
     );
