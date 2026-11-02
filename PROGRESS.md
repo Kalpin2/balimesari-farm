@@ -22,8 +22,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | # | Branch | Task | Status |
 |---|---|---|---|
 | T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
-| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | **menunggu persetujuan merge** |
-| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [ ] |
+| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
+| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | **menunggu persetujuan merge** |
 | T3 | `ui/t03-footer` | footer statis | [ ] |
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T1 `ui/t01-design-tokens`**.
+Task berikutnya: **T3 `ui/t03-footer`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -220,6 +220,38 @@ Disetujui user (2026-11-01). Palet gambar dipakai apa adanya, kecuali tiga hal b
 
 Catatan tambahan: `--border` (1,35 terang / 1,58 gelap) tidak memenuhi 3:1, jadi border tidak boleh menjadi satu-satunya penanda keadaan (mis. field error wajib disertai teks/ikon).
 
+## Komponen dasar (T2)
+
+Semua di `resources/js/Components/`, tanpa animasi, tanpa TypeScript, tanpa package baru. Belum dipakai halaman mana pun sampai T3.
+
+| Komponen | Props | Catatan |
+|---|---|---|
+| `Button.jsx` | `variant` (`primary`\|`secondary`), `href`, `type`, `disabled`, `onClick`, `className`, sisa props (`...rest`) | `href` diawali `/` → `<Link>` Inertia; `#...`, URL berskema (`http:`, `https:`, `mailto:`, `tel:`), `//host` → `<a>` biasa; tanpa `href` atau `disabled` → `<button>`. Disabled: isian `--surface`, teks `--text-muted` (5,83 terang / 7,26 gelap), tidak disembunyikan. |
+| `Card.jsx` | `children`, `className` | `--surface` + garis 1px `--border`, sudut 0. |
+| `FormField.jsx` | `id`, `label`, `as` (`input`\|`select`\|`textarea`), `type`, `value`, `onChange`, `hint`, `error`, `disabled`, `required` | `label htmlFor` ↔ `id`; `id` opsional, jika kosong dipakai `name`, jadi `id` bantuan ikut nama (`email-hint`) dan tidak pernah `undefined-hint`. `hint`/`error` disambung `aria-describedby`, galat pakai `role="alert"` + ikon + teks (bukan warna saja), `aria-invalid`. |
+| `Section.jsx` | `id`, `eyebrow`, `title`, `intro`, `className` | `id` sekaligus jadi `data-8b-section`; judul `<h2>` (Georgia 30px). |
+| `Icon.jsx` | `name`, `size` | 14 ikon garis: `stroke-width="2"`, ujung `square`/`miter` (tajam, sesuai sudut 0px), `aria-hidden`. Ikon di luar daftar → render `null` (tidak crash). |
+| `Photo.jsx` | `ratio`, `label`, `src`, `alt` | Tanpa `src` → `<div role="img" aria-label>` berisi label; dengan `src` → `<img loading="lazy">`. Bentuk kotak sama, jadi animasi nanti tak perlu diubah. |
+
+Penyederhanaan yang disengaja:
+- Hover tombol primary tidak mengubah warna isian (penanda: garis bawah label), supaya kontras teks tetap AA. Kalau nanti ingin isian menggelap saat hover, pakai `--primary-dark` dan hitung ulang.
+- `Icon.jsx` memuat 14 ikon yang benar-benar dipakai task ini sampai T12; tambah entri di objek `PATHS` saat butuh ikon baru.
+
+Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules`, tanpa package baru) merender komponen lewat `react-dom/server`; `@inertiajs/react` diganti stub yang menandai `Link` dengan `data-link="inertia"` supaya bisa dibedakan dari `<a>`. **36 uji, 4 kelompok, 36/36 lolos, 0 gagal** (terakhir dijalankan 2026-11-02, `NODE_EXIT=0`):
+
+| Kelompok | Lolos |
+|---|---|
+| A. dasar komponen (varian tombol, `aria-disabled`, `ui-card`, ikon `stroke-width="2"`, foto `role="img"`/`loading="lazy"`, `id`+`data-8b-section`, 0 hex) | 11/11 |
+| B. `href`: `<a>` vs `Link` Inertia | 8/8 |
+| C. rest props (`data-*`, `aria-*`, `id`, `className` tambahan) ke elemen akar Button/Card/Section/Photo | 6/6 |
+| D. `FormField` `id`/`name` fallback (termasuk tanpa `id` & tanpa `name`) | 11/11 |
+
+Berkas uji ada di scratch (di luar repo), tidak di-commit.
+
+### Perubahan di luar permintaan, disetujui pemilik
+
+- **`FormField.jsx`: `id` dibuat opsional.** `fieldId = id || name || undefined`. Alasan: `id` wajib dulu membuat `id` bantuan (`${id}-hint`) bisa menjadi `undefined-hint` saat dipanggil tanpa `id`, dan semua field tanpa `id` akan bertabrakan. Sekarang: ada `id` → pakai `id`; tanpa `id` tapi ada `name` → pakai `name` (`email-hint`); tanpa keduanya → tanpa atribut `id`/`for`/`aria-describedby`, label & pesan galat tetap tampil. Diuji di kelompok D. Disetujui pemilik 2026-11-02.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -231,5 +263,14 @@ Catatan tambahan: `--border` (1,35 terang / 1,58 gelap) tidak memenuhi 3:1, jadi
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
+- **Komponen T2 belum tampil di halaman mana pun** (belum diimpor halaman). `npm.cmd run build` tidak mengompilasi berkas yang tidak diimpor, jadi kompilasi + render diperiksa lewat bundel esbuild + `react-dom/server` (16/16 lolos). Tampilan visual (ukuran tombol, jarak, mode gelap) BELUM TERUJI sampai T3 memakainya.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
+## HANDOFF (maks 10 baris; verifikasi dari `git log`)
+- T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
+- `tahap-2-ui` = `ac92298` (HEAD integrasi, belum memuat T2).
+- T2 `ui/t02-komponen-dasar`: `b5f3391` + `e7d5412` (perbaikan bot Coder, diterima) + commit uji/FormField ini; **BELUM di-merge**.
+- Perbaikan T2: Button href → `<a>` untuk `#...`/URL eksternal, `<Link>` hanya path `/...`; Button/Card/Section/Photo meneruskan rest props (`...rest`, `data-*`); `FormField.id` opsional (`id || name`).
+- Uji SSR terakhir: **36/36 lolos, 0 gagal** (4 kelompok: A 11/11, B 8/8, C 6/6, D 11/11), `NODE_EXIT=0`; `npm.cmd run build` exit 0.
+- Belum teruji: tampilan visual di browser (komponen belum dipakai halaman mana pun).
+- Berikutnya: "lanjut" = merge T2 ke `tahap-2-ui` → T3 `ui/t03-footer`.
