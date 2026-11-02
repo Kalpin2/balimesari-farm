@@ -226,9 +226,9 @@ Semua di `resources/js/Components/`, tanpa animasi, tanpa TypeScript, tanpa pack
 
 | Komponen | Props | Catatan |
 |---|---|---|
-| `Button.jsx` | `variant` (`primary`\|`secondary`), `href`, `type`, `disabled`, `onClick`, `className` | `href` → `<Link>` Inertia; selain itu `<button>`. Disabled: isian `--surface`, teks `--text-muted` (5,83 terang / 7,26 gelap), tidak disembunyikan. |
+| `Button.jsx` | `variant` (`primary`\|`secondary`), `href`, `type`, `disabled`, `onClick`, `className`, sisa props (`...rest`) | `href` diawali `/` → `<Link>` Inertia; `#...`, URL berskema (`http:`, `https:`, `mailto:`, `tel:`), `//host` → `<a>` biasa; tanpa `href` atau `disabled` → `<button>`. Disabled: isian `--surface`, teks `--text-muted` (5,83 terang / 7,26 gelap), tidak disembunyikan. |
 | `Card.jsx` | `children`, `className` | `--surface` + garis 1px `--border`, sudut 0. |
-| `FormField.jsx` | `id`, `label`, `as` (`input`\|`select`\|`textarea`), `type`, `value`, `onChange`, `hint`, `error`, `disabled`, `required` | `label htmlFor` ↔ `id`, `hint`/`error` disambung `aria-describedby`, galat pakai `role="alert"` + ikon + teks (bukan warna saja), `aria-invalid`. |
+| `FormField.jsx` | `id`, `label`, `as` (`input`\|`select`\|`textarea`), `type`, `value`, `onChange`, `hint`, `error`, `disabled`, `required` | `label htmlFor` ↔ `id`; `id` opsional, jika kosong dipakai `name`, jadi `id` bantuan ikut nama (`email-hint`) dan tidak pernah `undefined-hint`. `hint`/`error` disambung `aria-describedby`, galat pakai `role="alert"` + ikon + teks (bukan warna saja), `aria-invalid`. |
 | `Section.jsx` | `id`, `eyebrow`, `title`, `intro`, `className` | `id` sekaligus jadi `data-8b-section`; judul `<h2>` (Georgia 30px). |
 | `Icon.jsx` | `name`, `size` | 14 ikon garis: `stroke-width="2"`, ujung `square`/`miter` (tajam, sesuai sudut 0px), `aria-hidden`. Ikon di luar daftar → render `null` (tidak crash). |
 | `Photo.jsx` | `ratio`, `label`, `src`, `alt` | Tanpa `src` → `<div role="img" aria-label>` berisi label; dengan `src` → `<img loading="lazy">`. Bentuk kotak sama, jadi animasi nanti tak perlu diubah. |
@@ -237,7 +237,20 @@ Penyederhanaan yang disengaja:
 - Hover tombol primary tidak mengubah warna isian (penanda: garis bawah label), supaya kontras teks tetap AA. Kalau nanti ingin isian menggelap saat hover, pakai `--primary-dark` dan hitung ulang.
 - `Icon.jsx` memuat 14 ikon yang benar-benar dipakai task ini sampai T12; tambah entri di objek `PATHS` saat butuh ikon baru.
 
-Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules`, tanpa package baru) merender keenam komponen lewat `react-dom/server` dan memeriksa 16 hal (variasi tombol, `href`→`<a>`, disabled, `htmlFor`/`aria-describedby`/`role="alert"`, `option` di `select`, `stroke-width="2"`, `role="img"`+`aria-label` foto, `id`+`data-8b-section` section, tidak ada hex di markup). Hasil: 16/16 lolos. Berkas uji ada di scratch (di luar repo), tidak di-commit.
+Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules`, tanpa package baru) merender komponen lewat `react-dom/server`; `@inertiajs/react` diganti stub yang menandai `Link` dengan `data-link="inertia"` supaya bisa dibedakan dari `<a>`. **36 uji, 4 kelompok, 36/36 lolos, 0 gagal** (terakhir dijalankan 2026-11-02, `NODE_EXIT=0`):
+
+| Kelompok | Lolos |
+|---|---|
+| A. dasar komponen (varian tombol, `aria-disabled`, `ui-card`, ikon `stroke-width="2"`, foto `role="img"`/`loading="lazy"`, `id`+`data-8b-section`, 0 hex) | 11/11 |
+| B. `href`: `<a>` vs `Link` Inertia | 8/8 |
+| C. rest props (`data-*`, `aria-*`, `id`, `className` tambahan) ke elemen akar Button/Card/Section/Photo | 6/6 |
+| D. `FormField` `id`/`name` fallback (termasuk tanpa `id` & tanpa `name`) | 11/11 |
+
+Berkas uji ada di scratch (di luar repo), tidak di-commit.
+
+### Perubahan di luar permintaan, disetujui pemilik
+
+- **`FormField.jsx`: `id` dibuat opsional.** `fieldId = id || name || undefined`. Alasan: `id` wajib dulu membuat `id` bantuan (`${id}-hint`) bisa menjadi `undefined-hint` saat dipanggil tanpa `id`, dan semua field tanpa `id` akan bertabrakan. Sekarang: ada `id` → pakai `id`; tanpa `id` tapi ada `name` → pakai `name` (`email-hint`); tanpa keduanya → tanpa atribut `id`/`for`/`aria-describedby`, label & pesan galat tetap tampil. Diuji di kelompok D. Disetujui pemilik 2026-11-02.
 
 ## Temuan / pertanyaan terbuka
 
@@ -256,8 +269,8 @@ Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - `tahap-2-ui` = `ac92298` (HEAD integrasi, belum memuat T2).
-- T2 `ui/t02-komponen-dasar`: `b5f3391` + commit perbaikan (HEAD branch); **BELUM di-merge**.
-- Perbaikan T2: Button href → `<a>` untuk `#...`/URL eksternal, `<Link>` hanya path `/...`; Card/Section/Photo/Button meneruskan rest props (`...rest`, `data-*`).
-- Uji SSR: 24/24 lolos (scratch, tidak di-commit); `npm.cmd run build` exit 0.
+- T2 `ui/t02-komponen-dasar`: `b5f3391` + `e7d5412` (perbaikan bot Coder, diterima) + commit uji/FormField ini; **BELUM di-merge**.
+- Perbaikan T2: Button href → `<a>` untuk `#...`/URL eksternal, `<Link>` hanya path `/...`; Button/Card/Section/Photo meneruskan rest props (`...rest`, `data-*`); `FormField.id` opsional (`id || name`).
+- Uji SSR terakhir: **36/36 lolos, 0 gagal** (4 kelompok: A 11/11, B 8/8, C 6/6, D 11/11), `NODE_EXIT=0`; `npm.cmd run build` exit 0.
 - Belum teruji: tampilan visual di browser (komponen belum dipakai halaman mana pun).
-- Berikutnya: review @Reviewer → "lanjut" = merge T2 ke `tahap-2-ui` → T3 `ui/t03-footer`.
+- Berikutnya: "lanjut" = merge T2 ke `tahap-2-ui` → T3 `ui/t03-footer`.

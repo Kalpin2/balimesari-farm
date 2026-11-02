@@ -22,19 +22,22 @@ export default function FormField({
     ...rest
 }) {
     const Control = as;
-    const hintId = hint ? `${id}-hint` : undefined;
-    const errorId = error ? `${id}-error` : undefined;
+    // id opsional: tanpa id pakai name supaya label/petunjuk tetap tersambung
+    // dan id bantuan tidak bertabrakan antar-field (dulu jadi "undefined-hint").
+    const fieldId = id || name || undefined;
+    const hintId = hint && fieldId ? `${fieldId}-hint` : undefined;
+    const errorId = error && fieldId ? `${fieldId}-error` : undefined;
     const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
     return (
         <div className={`ui-field${error ? ' ui-field--error' : ''}`}>
-            <label className="ui-field__label" htmlFor={id}>
+            <label className="ui-field__label" htmlFor={fieldId}>
                 {label}
                 {required ? <span aria-hidden="true"> *</span> : null}
             </label>
 
             <Control
-                id={id}
+                id={fieldId}
                 name={name}
                 value={value}
                 onChange={onChange}
