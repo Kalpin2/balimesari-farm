@@ -270,11 +270,24 @@ Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda mere
 `resources/js/Components/Faq.jsx` + aturan `.faq*` di `app.css` (+47 baris), dipasang di `Pages/Home.jsx` sebelum `<Footer />`.
 
 - **`<details>`/`<summary>` bawaan HTML**, tanpa script, tanpa state React, tanpa `onClick`. Keyboard & pembaca layar sudah ditangani browser.
-- 6 pertanyaan: cara reservasi, cara membayar, e-tiket, kuota, pembatalan, datang tanpa reservasi.
+- Pengantar netral untuk pengunjung: "Jawaban singkat untuk hal yang paling sering ditanyakan pengunjung sebelum berkunjung." Tidak menyebut `[ISI]` atau catatan pengembangan; `[ISI]` hanya di dalam jawaban.
+- 6 pertanyaan: cara reservasi, cara membayar, e-tiket, kuota, pembatalan, datang tanpa reservasi. **Item pertama `open`** (cara reservasi) — tampilan awal FAQ tidak terlihat seperti daftar judul kosong.
 - Jawaban hanya dari fakta proposal/skema: alur 5 langkah, unggah bukti pembayaran + verifikasi admin, nomor tiket + kode QR, status tiket (aktif/digunakan/batal), kuota per jadwal. Metode pembayaran, batas kuota per sesi, kebijakan refund, dan ketentuan tanpa reservasi = `[ISI]` (4 penanda).
-- Penanda buka/tutup: `chevron-down` 2px, berputar saat `[open]`; penanda bawaan disembunyikan (`::-webkit-details-marker` + `list-style:none`). Teks pertanyaan tetap elemen teks di dalam `summary`, jadi tetap terbaca saat CSS gagal.
+- Penanda buka/tutup: `chevron-down` 2px, berputar 180° saat `[open]` (`.faq__item[open] .faq__q .ui-icon`); penanda bawaan disembunyikan (`::-webkit-details-marker` + `list-style:none`). Teks pertanyaan tetap elemen teks di dalam `summary`, jadi tetap terbaca saat CSS gagal.
+- Keadaan terbuka: item diberi latar `--surface` (`.faq__item[open]`), `summary` diberi padding bawah 0,5rem, jawaban padding 0 0,75rem 1,25rem + garis bawah item → jawaban terpisah jelas dari pertanyaan berikutnya.
 
-Uji SSR FAQ: **12/12 lolos** (section `id="faq"`+`data-8b-section`, 6 `<details>`/6 `<summary>`/6 jawaban, nol `<script>`/handler, kelima topik ada, fakta proposal ada, ≥3 `[ISI]`, tanpa testimoni palsu, chevron 2px `aria-hidden`, 0 hex). Bundle: 1 × `faq__q` di JS, 4 aturan `.faq*` di CSS.
+### Kontras keadaan terbuka (dihitung, bukan dikira)
+
+| Pasangan (latar = `--surface` saat terbuka) | Terang | Gelap |
+|---|---|---|
+| teks jawaban `--text-muted` / `--surface` | **5,83** | **7,26** |
+| teks pertanyaan `--text` / `--surface` | **13,39** | **13,94** |
+| chevron `--primary` / `--surface` | **4,71** | **4,48** |
+| teks jawaban / `--background` (item tertutup) | 6,60 | 8,55 |
+
+Semua ≥ 4,5:1 (AA teks normal). Chevron juga lolos 4,5:1 walau ikon grafis hanya wajib 3:1. Batas `--primary` di mode gelap: 4,48 ≈ ambang — jangan diturunkan lagi.
+
+Uji SSR FAQ: **21/21 lolos** (16 uji lama + 5 baru: pengantar netral tanpa `[ISI]`, tanpa istilah pengembangan, `[ISI]` tetap di jawaban, `[ISI]` tidak di kepala bagian, `open=""` bukan `open="false"`, tepat 1 `<details open>`, item terbuka = pertanyaan pertama, 5 item lain tertutup).
 
 ## Temuan / pertanyaan terbuka
 
@@ -287,14 +300,14 @@ Uji SSR FAQ: **12/12 lolos** (section `id="faq"`+`data-8b-section`, 6 `<details>
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
-- **Komponen T2 + footer T3 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite (1 × `ft__mark` di `app-*.js`, 12 aturan `.ft*` di `app-*.css`), tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`).
+- **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
 - T3 `ui/t03-footer` `71896f4` → merge `f790328`; `tahap-2-ui` = `f790328`.
-- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details>` bawaan HTML, 6 pertanyaan, 4 `[ISI]`; **BELUM di-merge**.
-- Uji SSR terakhir: T2 **36/36**, Footer **16/16**, FAQ **12/12** = total 64/64 lolos. `npm.cmd run build` exit 0 (4,04 s).
+- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details>` bawaan HTML, 6 pertanyaan, item pertama `open`, pengantar netral, 4 `[ISI]` di jawaban; **BELUM di-merge**.
+- Uji SSR terakhir: T2 **36/36**, Footer **16/16**, FAQ **21/21** = total 73/73 lolos. `npm.cmd run build` exit 0 (5,47 s).
 - Belum teruji: tampilan visual di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
 - Berikutnya: "lanjut" = merge T4 (commit di HEAD `ui/t04-faq`) → T5 `ui/t05-layout-navigasi`.

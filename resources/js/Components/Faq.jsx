@@ -10,6 +10,7 @@ const ITEMS = [
     {
         q: 'Bagaimana cara reservasi kunjungan?',
         a: 'Pilih paket wisata, pilih jadwal kunjungan, isi data pengunjung, lakukan pembayaran, lalu terima e-tiket. Lima langkah itu berurutan.',
+        open: true,
     },
     {
         q: 'Bagaimana cara membayar?',
@@ -39,11 +40,11 @@ export default function Faq() {
             id="faq"
             eyebrow="Pertanyaan umum"
             title="Hal yang sering ditanyakan"
-            intro="Jawaban di bawah hanya memakai ketentuan yang sudah pasti. Yang belum ditetapkan ditandai [ISI]."
+            intro="Jawaban singkat untuk hal yang paling sering ditanyakan pengunjung sebelum berkunjung."
         >
             <div className="faq">
                 {ITEMS.map((item) => (
-                    <details className="faq__item" key={item.q}>
+                    <details className="faq__item" key={item.q} open={item.open || undefined}>
                         <summary className="faq__q">
                             <span>{item.q}</span>
                             <Icon name="chevron-down" size={20} />

@@ -453,7 +453,7 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1rem 0;
+    padding: 1rem 0.75rem;
     font-size: var(--fs-body);
     font-weight: 700;
     color: var(--text);
@@ -479,6 +479,16 @@ button {
 
 .faq__a {
     max-width: 70ch;
-    padding: 0 0 1.25rem;
+    padding: 0 0.75rem 1.25rem;
     color: var(--text-muted);
+}
+
+/* Keadaan terbuka: pertanyaan diberi latar surface + chevron berbalik,
+   jawaban berada di dalam blok yang sama (padding bawah + garis bawah item). */
+.faq__item[open] {
+    background: var(--surface);
+}
+
+.faq__item[open] .faq__q {
+    padding-bottom: 0.5rem;
 }
