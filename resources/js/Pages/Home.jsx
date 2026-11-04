@@ -1,11 +1,12 @@
 import { Head } from '@inertiajs/react';
+import Footer from '../Components/Footer';
 
 export default function Home({ app }) {
     return (
         <>
             <Head title="Beranda" />
 
-            <main style={{ maxWidth: 760, margin: '0 auto', padding: '4rem 1.25rem' }}>
+            <main id="main" style={{ maxWidth: 760, margin: '0 auto', padding: '4rem 1.25rem' }}>
                 <p style={{ letterSpacing: '.18em', textTransform: 'uppercase', fontSize: 12, opacity: .6 }}>
                     Sistem Informasi Reservasi
                 </p>
@@ -27,6 +28,8 @@ export default function Home({ app }) {
                     </div>
                 </dl>
             </main>
+
+            <Footer />
         </>
     );
 }
