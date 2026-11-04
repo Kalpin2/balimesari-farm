@@ -44,7 +44,7 @@ export default function Faq() {
         >
             <div className="faq">
                 {ITEMS.map((item) => (
-                    <details className="faq__item" key={item.q} open={item.open || undefined}>
+                    <details name="faq" className="faq__item" key={item.q} open={item.open || undefined}>
                         <summary className="faq__q">
                             <span>{item.q}</span>
                             <Icon name="chevron-down" size={20} />

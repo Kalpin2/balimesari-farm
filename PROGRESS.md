@@ -254,22 +254,25 @@ Berkas uji ada di scratch (di luar repo), tidak di-commit.
 
 ## Footer (T3)
 
-`resources/js/Components/Footer.jsx` + aturan `.ft*` di `app.css` (+97 baris). Dipasang di `Pages/Home.jsx` (sesudah `<main id="main">`), jadi **komponen T2 akhirnya tampil di halaman** — `Button` dipakai untuk "Masuk Admin".
+`resources/js/Components/Footer.jsx` + aturan `.ft*` di `app.css` (+97 baris). Dipasang di `Pages/Home.jsx` (sesudah `<main id="main">`). Tanpa `Button`: **tautan admin dicabut** (lihat bawah).
 
 Isi (statis, tanpa animasi; animasi tanda merek di T15):
 - Tanda merek = **teks** "Bali Mesari Farm" (Georgia 24px). SVG kubah template **tidak** diporting — melanggar aturan sudut 0px; penggantinya di T15 ditanyakan dulu.
-- Kolom: Jelajahi (`#paket`, `#jadwal`, `#galeri`, `#faq`), Kunjungan (`#alur`, `#cek-status`, `#grup`, `/admin/login`), Kunjungi (alamat + jam + kontak).
+- Kolom: Jelajahi (`#paket`, `#jadwal`, `#galeri`, `#faq`), Kunjungan (`#alur`, `#cek-status`, `#grup`), Kunjungi (alamat + jam + kontak). Tiap kolom 3–4 baris, jadi tidak ada kolom kosong setelah tombol admin dicabut; jarak `gap: 0.75rem` di `.ft__brand` tidak diubah karena masih berisi tanda merek + tagline.
 - Alamat: "Kelurahan Kesiman, Denpasar Timur, Bali [ISI: kode pos]". Jam buka, telepon, email = `[ISI]` sebagai teks biasa (bukan `tel:`/`mailto:` karangan).
 - Kredit: "© 2026 Bali Mesari Farm · Design: 8B" dengan tautan `https://8b.com/`.
 - "Kembali ke atas" → `#main`.
 
-Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda merek teks tanpa SVG, "Masuk Admin" 2× sebagai `Link` Inertia, kredit 8B, alamat Kesiman, 3 `[ISI]` utuh, tidak ada `tel:`/`mailto:`/nomor/email palsu, 7 tautan jangkar, `#main`, 3 kolom, `aria-label` nav, 0 hex). Bundle: 1 × `ft__mark` di JS, 12 aturan `.ft*` di CSS, 0 `box-shadow`.
+**Diminta pemilik: tautan admin dicabut dari footer, akses lewat `/admin/login` langsung.** Kedua tautan "Masuk Admin" (tombol di brand, tautan di kolom Kunjungan) dihapus; `routes/web.php` tidak disentuh, route `/admin/login` tetap ada dan aktif.
+
+Uji SSR Footer: **18/18 lolos** (id + `data-8b-section`, kelas `.ft`, tanda merek teks tanpa SVG, **"Masuk Admin" tidak ada**, **tidak ada `/admin/login`**, kolom Kunjungan tetap 3 tautan (tidak kosong), brand hanya mark+tagline (tanpa jarak janggal), kredit 8B, alamat Kesiman, 3 `[ISI]` utuh, tidak ada `tel:`/`mailto:`/nomor/email palsu, 7 tautan jangkar, `#main`, 3 kolom, `aria-label` nav, 0 hex). Bundle: 1 × `ft__mark` di JS, 11 aturan `.ft*` di CSS, 0 `box-shadow`.
 
 ## FAQ (T4)
 
 `resources/js/Components/Faq.jsx` + aturan `.faq*` di `app.css` (+47 baris), dipasang di `Pages/Home.jsx` sebelum `<Footer />`.
 
 - **`<details>`/`<summary>` bawaan HTML**, tanpa script, tanpa state React, tanpa `onClick`. Keyboard & pembaca layar sudah ditangani browser.
+- **Accordion eksklusif tanpa JavaScript**: semua `<details>` memakai `name="faq"` (atribut `name` pada `details` = grup eksklusif sesuai HTML). Membuka satu item otomatis menutup item lain. Tidak ada state React; perilaku 100% dari browser.
 - Pengantar netral untuk pengunjung: "Jawaban singkat untuk hal yang paling sering ditanyakan pengunjung sebelum berkunjung." Tidak menyebut `[ISI]` atau catatan pengembangan; `[ISI]` hanya di dalam jawaban.
 - 6 pertanyaan: cara reservasi, cara membayar, e-tiket, kuota, pembatalan, datang tanpa reservasi. **Item pertama `open`** (cara reservasi) — tampilan awal FAQ tidak terlihat seperti daftar judul kosong.
 - Jawaban hanya dari fakta proposal/skema: alur 5 langkah, unggah bukti pembayaran + verifikasi admin, nomor tiket + kode QR, status tiket (aktif/digunakan/batal), kuota per jadwal. Metode pembayaran, batas kuota per sesi, kebijakan refund, dan ketentuan tanpa reservasi = `[ISI]` (4 penanda).
@@ -287,7 +290,41 @@ Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda mere
 
 Semua ≥ 4,5:1 (AA teks normal). Chevron juga lolos 4,5:1 walau ikon grafis hanya wajib 3:1. Batas `--primary` di mode gelap: 4,48 ≈ ambang — jangan diturunkan lagi.
 
-Uji SSR FAQ: **21/21 lolos** (16 uji lama + 5 baru: pengantar netral tanpa `[ISI]`, tanpa istilah pengembangan, `[ISI]` tetap di jawaban, `[ISI]` tidak di kepala bagian, `open=""` bukan `open="false"`, tepat 1 `<details open>`, item terbuka = pertanyaan pertama, 5 item lain tertutup).
+### Animasi buka/tutup (CSS saja)
+
+Tanpa JavaScript, tanpa library. Semua di `app.css`, 0 shadow, 0 radius, 0 nilai di luar token (`--surface`, `.25s`/`.15s` durasi).
+
+```css
+@supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+  @supports selector(::details-content) {
+    .faq { interpolate-size: allow-keywords; }
+    .faq__item::details-content {
+      transition: block-size .25s ease, content-visibility .25s ease allow-discrete;
+      block-size: 0; overflow: clip;
+    }
+    .faq__item[open]::details-content { block-size: auto; }
+    .faq__a { opacity: 0; transition: opacity .15s ease; }
+    .faq__item[open] .faq__a { opacity: 1; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq, .faq *, .faq__item::details-content { transition: none !important; }
+}
+```
+Chevron: `transition: transform .25s ease` + `rotate(180deg)` saat `[open]` (sudah ada, durasi disamakan).
+
+Kenapa berlapis: `::details-content` hanya ada di browser baru, dan `block-size: auto` butuh `interpolate-size`. Tanpa kedua `@supports`, browser lama akan **menyembunyikan jawaban** karena `block-size: 0` tidak bisa diinterpolasi. Dengan pola ini browser lama memakai `<details>` biasa — buka/tutup instan, tetap berfungsi. Fade `opacity` juga di dalam blok `@supports`, jadi saat animasi tidak didukung jawaban tidak pernah tertinggal transparan.
+
+Uji SSR FAQ: **22/22 lolos** (21 uji sebelumnya + `name="faq"` pada keenam `<details>`; sisanya: pengantar netral tanpa `[ISI]`, tanpa istilah pengembangan, `[ISI]` tetap di jawaban, `[ISI]` tidak di kepala bagian, `open=""` bukan `open="false"`, tepat 1 `<details open>`, item terbuka = pertanyaan pertama, 5 item lain tertutup).
+
+### Dukungan browser
+
+| Fitur | Chrome / Edge | Safari | Firefox | Tanpa dukungan |
+|---|---|---|---|---|
+| Accordion eksklusif (`details name`) | 120+ | 17.2+ | 130+ | semua item bisa terbuka bersamaan (masih berfungsi) |
+| Animasi `::details-content` + `interpolate-size` | 131+ | 18.2+ | — (belum) | buka/tutup instan, tanpa animasi |
+
+Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpolate-size`, `transition-behavior: allow-discrete`, `::details-content`). Firefox saat ini belum mendukung `::details-content`, jadi otomatis jatuh ke mode tanpa animasi; itu perilaku yang diinginkan, bukan bug.
 
 ## Temuan / pertanyaan terbuka
 
@@ -300,6 +337,7 @@ Uji SSR FAQ: **21/21 lolos** (16 uji lama + 5 baru: pengantar netral tanpa `[ISI
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
+- **Animasi FAQ T4 tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah transisi `block-size` benar-benar halus (tidak melompat/berkedip), fade jawaban terasa pas, chevron berbalik seirama, item lain menutup mulus saat accordion eksklusif aktif. Juga belum diuji `prefers-reduced-motion: reduce` di OS sungguhan. Yang terbukti hanya: aturan CSS ada di bundle, berada di dalam dua `@supports`, dan tidak ada nilai shadow/radius/hex liar.
 - **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
@@ -307,7 +345,8 @@ Uji SSR FAQ: **21/21 lolos** (16 uji lama + 5 baru: pengantar netral tanpa `[ISI
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
 - T3 `ui/t03-footer` `71896f4` → merge `f790328`; `tahap-2-ui` = `f790328`.
-- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details>` bawaan HTML, 6 pertanyaan, item pertama `open`, pengantar netral, 4 `[ISI]` di jawaban; **BELUM di-merge**.
-- Uji SSR terakhir: T2 **36/36**, Footer **16/16**, FAQ **21/21** = total 73/73 lolos. `npm.cmd run build` exit 0 (5,47 s).
-- Belum teruji: tampilan visual di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
+- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details name="faq">` (accordion eksklusif), item pertama `open`, animasi CSS berlapis `@supports`, pengantar netral, 4 `[ISI]` di jawaban; **BELUM di-merge**.
+- Tautan admin dicabut dari footer (diminta pemilik); `/admin/login` tetap ada, `routes/web.php` tidak diubah.
+- Uji SSR terakhir: T2 **36/36**, Footer **18/18**, FAQ **22/22** = total 76/76 lolos. `npm.cmd run build` exit 0 (2,87 s, CSS 6,74 kB).
+- Belum teruji: tampilan visual + **kehalusan animasi** di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
 - Berikutnya: "lanjut" = merge T4 (commit di HEAD `ui/t04-faq`) → T5 `ui/t05-layout-navigasi`.

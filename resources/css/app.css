@@ -470,7 +470,7 @@ button {
 }
 
 .faq__q .ui-icon {
-    transition: transform 0.15s linear;
+    transition: transform .25s ease;
 }
 
 .faq__item[open] .faq__q .ui-icon {
@@ -491,4 +491,40 @@ button {
 
 .faq__item[open] .faq__q {
     padding-bottom: 0.5rem;
+}
+
+/* ponytail: browser lama memakai details native tanpa animasi ukuran/fade. */
+@supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    @supports selector(::details-content) {
+        .faq {
+            interpolate-size: allow-keywords;
+        }
+
+        .faq__item::details-content {
+            transition: block-size .25s ease, content-visibility .25s ease allow-discrete;
+            block-size: 0;
+            overflow: clip;
+        }
+
+        .faq__item[open]::details-content {
+            block-size: auto;
+        }
+
+        .faq__a {
+            opacity: 0;
+            transition: opacity .15s ease;
+        }
+
+        .faq__item[open] .faq__a {
+            opacity: 1;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .faq,
+    .faq *,
+    .faq__item::details-content {
+        transition: none !important;
+    }
 }

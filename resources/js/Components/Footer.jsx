@@ -1,5 +1,3 @@
-import Button from './Button';
-
 /*
  * Footer statis (T3). Tanda merek masih teks; animasi tanda merek menyusul di T15.
  * Fakta yang belum ada ditulis [ISI] — jangan dikarang (lihat PROGRESS.md).
@@ -14,9 +12,6 @@ export default function Footer() {
                     <p className="ft__tagline">
                         Agrowisata kebun anggur, sayur, lele, dan kambing di Denpasar Timur.
                     </p>
-                    <Button href="/admin/login" variant="secondary">
-                        Masuk Admin
-                    </Button>
                 </div>
 
                 <div className="ft__cols">
@@ -33,7 +28,6 @@ export default function Footer() {
                         <a href="#alur">Alur reservasi</a>
                         <a href="#cek-status">Cek status reservasi</a>
                         <a href="#grup">Kunjungan grup</a>
-                        <a href="/admin/login">Masuk Admin</a>
                     </nav>
 
                     <div className="ft__col">
