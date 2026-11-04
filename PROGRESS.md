@@ -1,0 +1,289 @@
+# PROGRESS — Tahap 2: UI/UX (prototipe klik, data dummy)
+
+Project: Sistem Informasi Reservasi dan Manajemen Kunjungan Agrowisata — Bali Mesari Farm
+Repo: `D:\3. ARLAN\2. CODING\PROJEKAN\balimesarifarm`
+Stack: Laravel 12 + Inertia + React (JavaScript, tanpa TypeScript, tanpa Tailwind, Vite)
+Tahap 1: selesai, sudah di `origin/main` (PR #1). Tidak diulang.
+
+## Struktur branch
+
+| Branch | Peran | Dibuat dari |
+|---|---|---|
+| `main` | DILARANG disentuh (tidak commit/merge/rebase/pull/-f) | — |
+| `tahap-1-setup` | DILARANG disentuh | — |
+| `tahap-2-ui` | integrasi; hanya menerima `merge --no-ff` setelah disetujui | `origin/main` @ `2320f4a` |
+| `ui/tNN-nama`, `ui/hNN-nama` | satu branch per task; commit task di sini | `tahap-2-ui` |
+
+Aturan: satu task per giliran, berhenti setelah lapor, merge hanya bila user menulis "lanjut".
+Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa ubah remote; `main` lewat PR.
+
+## Status task
+
+| # | Branch | Task | Status |
+|---|---|---|---|
+| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
+| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
+| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
+| T3 | `ui/t03-footer` | footer statis | **menunggu persetujuan merge** |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
+| T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
+| T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
+| T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
+| H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
+| H02 | `ui/h02-layout-admin` | layout admin | [ ] |
+| H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
+| H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
+| H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
+| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
+| H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
+| H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
+| H09 | `ui/h09-laporan` | laporan | [ ] |
+| H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [ ] |
+| H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [ ] |
+| H12 | `ui/h12-e-tiket` | e-tiket | [ ] |
+| H13 | `ui/h13-form-ulasan` | form ulasan | [ ] |
+| H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
+| H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [ ] |
+| T13 | `ui/t13-animasi-setup` | CDN, hook, Lenis, reduced motion | [ ] |
+| T14 | `ui/t14-animasi-navigasi` | navigasi + reveal judul | [ ] |
+| T15 | `ui/t15-animasi-footer` | scene:mark (kubah — tanya dulu) | [ ] |
+| T16 | `ui/t16-animasi-galeri` | scene:drift | [ ] |
+| T17 | `ui/t17-animasi-paket-wisata` | scene:bench | [ ] |
+| T18 | `ui/t18-animasi-ulasan` | scene:letter | [ ] |
+| T19 | `ui/t19-animasi-cek-reservasi` | scene:card + validasi tampilan | [ ] |
+| T20 | `ui/t20-animasi-kunjungan-grup` | scene:gather | [ ] |
+| T21 | `ui/t21-animasi-hero` | scene:dusk + section-script:opening (kubah — tanya dulu) | [ ] |
+| T22 | `ui/t22-animasi-alur-reservasi` | scene:hours | [ ] |
+| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
+| T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
+
+Task berikutnya: **T4 `ui/t04-faq`**.
+
+## Pemetaan bagian template → fitur
+
+Template florist punya 13 section (`data-8b-section`). Urutan tetap dipertahankan.
+
+| Section template | Jadi apa | Task statis | Task animasi |
+|---|---|---|---|
+| `navigation` | navigasi + menu mobile + tombol "Reservasi" | T5 | T14 |
+| `opening` | hero: wordmark nama farm, 2 tagline, 2 tombol, foto; layar pernyataan gelap | T12b | T21 (scene:dusk) |
+| `season` (6 stem → **4 paket**) | 4 paket wisata, "Harga menyusul" | T6 | T17 (scene:bench) |
+| `work` (6) | galeri kegiatan kebun | T11 | T16 (scene:drift) |
+| `dusk` (5 panel) | alur reservasi 5 langkah | T12a | T22 (scene:hours) |
+| `standing` | **DIHAPUS** — tidak ada di proposal | — | — |
+| `events` (6 foto) | kunjungan grup/instansi + edukasi anak | T10 | T20 (scene:gather) |
+| `growers` (skala mil) | **diganti "Mengapa Bali Mesari Farm"** — fakta kebun: ±13 are, ±30 varietas anggur, ±150 pohon; plus kebun sayur, budi daya lele, peternakan kambing; cocok wisata keluarga & edukasi anak | tidak ada padanan skala mil | TBD (bagian sendiri sebelum `school`; pin pil dihapus) | dipertahankan strukturnya, `scene:miles` tidak dipakai |
+| `school` (workshop) | jadwal kunjungan (tanggal, jam, sisa kuota) — datanya | T7 | — (animasi foto school murni CSS, tanpa scene JS) |
+| `notes` / "Dear Marigold" | ulasan pengunjung — keadaan kosong, tanpa testimoni palsu | T8 | T18 (scene:letter) |
+| `faq` | FAQ reservasi/pembayaran/e-tiket/kuota | T4 | — |
+| `contact` (form) | form "Cek Status Reservasi" | T9 | T19 (scene:card) |
+| `footer` | alamat Kesiman, jam buka, kontak, "Masuk Admin", kredit "Design: 8B" | T3 | T15 (scene:mark) |
+
+Catatan: `school` (workshop) menyumbang **daftar bertanggal** untuk T7, sementara foto workshop-nya masuk galeri/edukasi. `school` hanya punya animasi CSS (foto membuka seperti jendela), bukan scene GSAP.
+
+## Yang dihapus / diubah dari template
+
+| Bagian | Tindakan | Alasan |
+|---|---|---|
+| `standing` (3 langganan mingguan) | dihapus total + baris link-nya | tidak ada di proposal |
+| `growers` + skala 0–200 mil + pin pil | diganti "Mengapa Bali Mesari Farm" (fakta kebun) | tidak ada padanan; pin pil melanggar sudut 0px |
+| 6 baris stem → 4 baris | dikurangi | 4 paket wisata |
+| Foto 27 → 25 slot | dikurangi | 2 foto `season` ikut hilang |
+| `--color-1..4` | diganti token baru | palet logo |
+| Font Google (TikTok Sans, Brygada 1918, Playwrite) | diganti font sistem | tanpa Google Fonts |
+| Pill/radius pada pin jarak | dihapus | sudut 0px |
+| og:image, twitter:image | dihapus; `twitter:card=summary` | tanpa foto asli |
+| `<img>` Unsplash | diganti `Photo.jsx` placeholder | belum ada foto |
+
+## Scene animasi (untuk T13–T22)
+
+Dipertahankan: `scene:dusk`, `scene:bench`, `scene:drift`, `scene:hours`, `scene:gather`, `scene:letter`, `scene:card`, `scene:mark`, `section-script:navigation`, `section-script:opening`, `section-script:contact`.
+Dilewati: `scene:miles` (bila `growers` dihapus).
+Animasi CSS-only yang ikut: foto `school` (jendela), reveal judul, bar progres nav.
+
+## Fakta yang harus diisi user ([ISI])
+
+Tidak boleh dikarang. Semua tampil sebagai `[ISI]` sampai diisi.
+
+1. Alamat lengkap + kode pos (kelurahan Kesiman, Denpasar Timur)
+2. Hari + jam buka operasional
+3. Nomor telepon / WhatsApp
+4. Email resmi
+5. Instagram / sosial media (opsional)
+6. Harga tiket per paket (sementara "Harga menyusul")
+7. Durasi kunjungan per paket
+8. Batas kuota per sesi (untuk teks FAQ & T7)
+9. Metode pembayaran yang diterima (FAQ + H14)
+10. Kebijakan pembatalan / refund (FAQ)
+11. Ketentuan kunjungan grup / minimal peserta (T10)
+12. Nama + jabatan narahubung yang tampil di kontak
+
+## Daftar foto yang harus saya sediakan
+
+25 slot. Rasio = nilai `ratio` di `Photo.jsx`; ukuran = saran piksel minimum.
+
+| # | Section | Ratio | Label | Ukuran saran |
+|---|---|---|---|---|
+| 1 | opening | 3/2 | Foto: Pintu Masuk Bali Mesari Farm | 1600×1067 |
+| 2 | season 1 | 3/4 | Foto: Kebun Anggur | 1200×1600 |
+| 3 | season 2 | 3/4 | Foto: Kebun Sayur | 1200×1600 |
+| 4 | season 3 | 3/4 | Foto: Kolam Lele | 1200×1600 |
+| 5 | season 4 | 3/4 | Foto: Kandang Kambing | 1200×1600 |
+| 6 | work 1 | 3/4 | Foto: Deretan Anggur di Para-para | 1067×1600 |
+| 7 | work 2 | 3/4 | Foto: Panen Sayur | 1067×1600 |
+| 8 | work 3 | 3/4 | Foto: Pemberian Pakan Lele | 1067×1600 |
+| 9 | work 4 | 3/4 | Foto: Interaksi dengan Kambing | 1067×1600 |
+| 10 | work 5 | 3/4 | Foto: Pengunjung Edukasi Anak | 1067×1600 |
+| 11 | work 6 | 3/4 | Foto: Kegiatan Menanam Bibit | 1067×1600 |
+| 12 | dusk 1 | 3/2 | Foto: Pilih Paket | 1600×1067 |
+| 13 | dusk 2 | 3/2 | Foto: Pilih Jadwal | 1600×1067 |
+| 14 | dusk 3 | 3/2 | Foto: Isi Data Pengunjung | 1600×1067 |
+| 15 | dusk 4 | 3/2 | Foto: Pembayaran | 1600×1067 |
+| 16 | dusk 5 | 3/2 | Foto: E-Tiket | 1600×1067 |
+| 17 | events 1 | 3/4 | Foto: Kunjungan Sekolah | 1067×1600 |
+| 18 | events 2 | 3/4 | Foto: Kunjungan Instansi | 1067×1600 |
+| 19 | events 3 | 3/4 | Foto: Peserta Edukasi Anak | 1067×1600 |
+| 20 | events 4 | 3/4 | Foto: Kegiatan Kelompok di Kebun | 1067×1600 |
+| 21 | events 5 | 3/4 | Foto: Foto Bersama Pengunjung | 1067×1600 |
+| 22 | events 6 | 3/4 | Foto: Pemandu Menjelaskan Paket | 1067×1600 |
+| 23 | school | 3/2 | Foto: Kelas Edukasi Anak | 1600×1067 |
+| 24 | notes | 3/4 | Foto: Suasana Kebun untuk Ulasan | 1067×1600 |
+| 25 | contact | 3/2 | Foto: Suasana Kebun | 1600×1067 |
+
+## Keputusan yang sudah disetujui
+
+- Data dummy mengikuti skema tahap 1; harga "Harga menyusul".
+- Halaman pengunjung di `resources/js/Pages/` (Paket, Reservasi, Tiket, Ulasan); admin di `Pages/Admin/`.
+- Dummy di `resources/js/mock/` (satu file per entitas).
+- Hanya route GET baru; tidak ada controller/DB/POST/localStorage.
+- Library animasi dari CDN jsDelivr, bukan npm.
+
+## Hasil kontras (T1)
+
+Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Ambang: teks normal 4.5:1; teks besar (≥24px, atau ≥18.66px bold) dan batas komponen/indikator fokus 3:1.
+
+**Mode terang** — background `#FDFDFB`, surface `#EBF1E2`
+
+| Pasangan | Rasio | Status |
+|---|---|---|
+| text `#13291A` / background | 15,16 | AA |
+| text `#13291A` / surface | 13,39 | AA |
+| text-muted `#4A6152` / background | 6,60 | AA |
+| text-muted `#4A6152` / surface | 5,83 | AA |
+| primary `#1B7A2C` / background | 5,33 | AA |
+| primary `#1B7A2C` / surface | 4,71 | AA |
+| primary-dark `#14571F` / background | 8,55 | AA |
+| background `#FDFDFB` / primary (teks tombol isi primary) | 5,33 | AA |
+| surface `#EBF1E2` / primary | 4,71 | AA |
+| accent `#FFD700` / primary `#1B7A2C` (outline fokus di atas tombol) | 3,87 | tidak dipakai lagi: outline terang pindah ke `--primary` |
+| accent `#FFD700` / background | 1,38 | **GAGAL** → diselesaikan: `--focus-ring` terang = `--primary` (5,33) |
+| secondary `#D4A5E8` / background | 1,99 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (6,33) |
+| secondary `#D4A5E8` / surface | 1,76 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (5,59) |
+| border `#D5DFCA` / background | 1,35 | di bawah 3 — hanya boleh dekoratif, bukan satu-satunya penanda |
+
+**Mode gelap** — background `#08140D`, surface `#122617`
+
+| Pasangan | Rasio | Status |
+|---|---|---|
+| text `#EAF2E6` / background | 16,43 | AA |
+| text `#EAF2E6` / surface | 13,94 | AA |
+| text-muted `#9CB5A2` / background | 8,55 | AA |
+| text-muted `#9CB5A2` / surface | 7,26 | AA |
+| primary `#2D9B47` / background | 5,28 | AA |
+| background `#08140D` / primary (teks tombol) | 5,28 | AA |
+| accent `#FFD700` / background | 13,41 | AA |
+| secondary `#D4A5E8` / background | 9,27 | AA |
+| secondary `#D4A5E8` / surface | 7,87 | AA |
+| primary `#2D9B47` / surface | 4,48 | **GAGAL tipis** → diselesaikan dengan aturan pakai: jangan teks primary di atas surface, pakai `--text` (13,94) |
+| surface `#122617` / primary | 4,48 | sama: teks di atas tombol isi `--primary` pakai `--background` `#08140D` (5,28) |
+| primary-dark `#1B7A2C` / background | 3,46 | hanya teks besar/UI |
+| accent `#FFD700` / primary `#2D9B47` (outline fokus) | 2,54 | aman: `outline-offset: 2px` menaruh cincin di luar isian, di atas background (13,41) / surface (11,38) |
+| secondary-text `#D4A5E8` / background & surface | 9,27 / 7,87 | AA (token gelap = secondary asli) |
+| border `#263C2C` / background | 1,58 | dekoratif saja |
+
+**Kesimpulan**: 16 pasangan teks terpenuhi AA setelah 3 penyesuaian di bagian "Penyimpangan dari palet gambar".
+
+## Penyimpangan dari palet gambar
+
+Disetujui user (2026-11-01). Palet gambar dipakai apa adanya, kecuali tiga hal berikut:
+
+| # | Penyimpangan | Alasan (rasio kontras) |
+|---|---|---|
+| 1 | Token baru `--secondary-text`: terang `#7A4B93`, gelap `#D4A5E8` (sama dengan palet) | Teks script 54px memakai `--secondary` `#D4A5E8`: 1,99 di background terang, 1,76 di surface terang — gagal ambang teks besar 3:1 sekalipun. `#7A4B93`: 6,33 di background, 5,59 di surface → AA. `--secondary` asli tetap dipakai untuk aksen non-teks. |
+| 2 | `--focus-ring`: terang `var(--primary)` `#1B7A2C`, gelap `var(--accent)` `#FFD700` | Outline fokus `#FFD700` di latar terang hanya 1,38 (ambang indikator fokus 3:1). `--primary` terang: 5,33 di background, 4,71 di surface. Di mode gelap `#FFD700` sudah lolos (13,41 background, 11,38 surface) jadi tidak diubah. |
+| 3 | Aturan pakai (bukan perubahan token): di mode gelap, teks berwarna `--primary` DILARANG di atas `--surface` | `#2D9B47` / `#122617` = 4,48, kurang 0,02 dari 4,5. Teks di atas surface gelap pakai `--text` (13,94) atau `--text-muted` (7,26). Token `--primary` tetap `#2D9B47` sesuai palet. |
+
+Catatan tambahan: `--border` (1,35 terang / 1,58 gelap) tidak memenuhi 3:1, jadi border tidak boleh menjadi satu-satunya penanda keadaan (mis. field error wajib disertai teks/ikon).
+
+## Komponen dasar (T2)
+
+Semua di `resources/js/Components/`, tanpa animasi, tanpa TypeScript, tanpa package baru. Belum dipakai halaman mana pun sampai T3.
+
+| Komponen | Props | Catatan |
+|---|---|---|
+| `Button.jsx` | `variant` (`primary`\|`secondary`), `href`, `type`, `disabled`, `onClick`, `className`, sisa props (`...rest`) | `href` diawali `/` → `<Link>` Inertia; `#...`, URL berskema (`http:`, `https:`, `mailto:`, `tel:`), `//host` → `<a>` biasa; tanpa `href` atau `disabled` → `<button>`. Disabled: isian `--surface`, teks `--text-muted` (5,83 terang / 7,26 gelap), tidak disembunyikan. |
+| `Card.jsx` | `children`, `className` | `--surface` + garis 1px `--border`, sudut 0. |
+| `FormField.jsx` | `id`, `label`, `as` (`input`\|`select`\|`textarea`), `type`, `value`, `onChange`, `hint`, `error`, `disabled`, `required` | `label htmlFor` ↔ `id`; `id` opsional, jika kosong dipakai `name`, jadi `id` bantuan ikut nama (`email-hint`) dan tidak pernah `undefined-hint`. `hint`/`error` disambung `aria-describedby`, galat pakai `role="alert"` + ikon + teks (bukan warna saja), `aria-invalid`. |
+| `Section.jsx` | `id`, `eyebrow`, `title`, `intro`, `className` | `id` sekaligus jadi `data-8b-section`; judul `<h2>` (Georgia 30px). |
+| `Icon.jsx` | `name`, `size` | 14 ikon garis: `stroke-width="2"`, ujung `square`/`miter` (tajam, sesuai sudut 0px), `aria-hidden`. Ikon di luar daftar → render `null` (tidak crash). |
+| `Photo.jsx` | `ratio`, `label`, `src`, `alt` | Tanpa `src` → `<div role="img" aria-label>` berisi label; dengan `src` → `<img loading="lazy">`. Bentuk kotak sama, jadi animasi nanti tak perlu diubah. |
+
+Penyederhanaan yang disengaja:
+- Hover tombol primary tidak mengubah warna isian (penanda: garis bawah label), supaya kontras teks tetap AA. Kalau nanti ingin isian menggelap saat hover, pakai `--primary-dark` dan hitung ulang.
+- `Icon.jsx` memuat 14 ikon yang benar-benar dipakai task ini sampai T12; tambah entri di objek `PATHS` saat butuh ikon baru.
+
+Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules`, tanpa package baru) merender komponen lewat `react-dom/server`; `@inertiajs/react` diganti stub yang menandai `Link` dengan `data-link="inertia"` supaya bisa dibedakan dari `<a>`. **36 uji, 4 kelompok, 36/36 lolos, 0 gagal** (terakhir dijalankan 2026-11-02, `NODE_EXIT=0`):
+
+| Kelompok | Lolos |
+|---|---|
+| A. dasar komponen (varian tombol, `aria-disabled`, `ui-card`, ikon `stroke-width="2"`, foto `role="img"`/`loading="lazy"`, `id`+`data-8b-section`, 0 hex) | 11/11 |
+| B. `href`: `<a>` vs `Link` Inertia | 8/8 |
+| C. rest props (`data-*`, `aria-*`, `id`, `className` tambahan) ke elemen akar Button/Card/Section/Photo | 6/6 |
+| D. `FormField` `id`/`name` fallback (termasuk tanpa `id` & tanpa `name`) | 11/11 |
+
+Berkas uji ada di scratch (di luar repo), tidak di-commit.
+
+### Perubahan di luar permintaan, disetujui pemilik
+
+- **`FormField.jsx`: `id` dibuat opsional.** `fieldId = id || name || undefined`. Alasan: `id` wajib dulu membuat `id` bantuan (`${id}-hint`) bisa menjadi `undefined-hint` saat dipanggil tanpa `id`, dan semua field tanpa `id` akan bertabrakan. Sekarang: ada `id` → pakai `id`; tanpa `id` tapi ada `name` → pakai `name` (`email-hint`); tanpa keduanya → tanpa atribut `id`/`for`/`aria-describedby`, label & pesan galat tetap tampil. Diuji di kelompok D. Disetujui pemilik 2026-11-02.
+
+## Footer (T3)
+
+`resources/js/Components/Footer.jsx` + aturan `.ft*` di `app.css` (+97 baris). Dipasang di `Pages/Home.jsx` (sesudah `<main id="main">`), jadi **komponen T2 akhirnya tampil di halaman** — `Button` dipakai untuk "Masuk Admin".
+
+Isi (statis, tanpa animasi; animasi tanda merek di T15):
+- Tanda merek = **teks** "Bali Mesari Farm" (Georgia 24px). SVG kubah template **tidak** diporting — melanggar aturan sudut 0px; penggantinya di T15 ditanyakan dulu.
+- Kolom: Jelajahi (`#paket`, `#jadwal`, `#galeri`, `#faq`), Kunjungan (`#alur`, `#cek-status`, `#grup`, `/admin/login`), Kunjungi (alamat + jam + kontak).
+- Alamat: "Kelurahan Kesiman, Denpasar Timur, Bali [ISI: kode pos]". Jam buka, telepon, email = `[ISI]` sebagai teks biasa (bukan `tel:`/`mailto:` karangan).
+- Kredit: "© 2026 Bali Mesari Farm · Design: 8B" dengan tautan `https://8b.com/`.
+- "Kembali ke atas" → `#main`.
+
+Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda merek teks tanpa SVG, "Masuk Admin" 2× sebagai `Link` Inertia, kredit 8B, alamat Kesiman, 3 `[ISI]` utuh, tidak ada `tel:`/`mailto:`/nomor/email palsu, 7 tautan jangkar, `#main`, 3 kolom, `aria-label` nav, 0 hex). Bundle: 1 × `ft__mark` di JS, 12 aturan `.ft*` di CSS, 0 `box-shadow`.
+
+## Temuan / pertanyaan terbuka
+
+1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
+2. **`growers`** — diputuskan: diganti bagian "Mengapa Bali Mesari Farm" dengan fakta kebun; pin pil skala mil dihapus; `scene:miles` tidak diporting.
+3. **Kubah** di penanda merek footer (`scene:mark` `.ft__dome`) dan di hero (`scene:dusk` malam naik seperti kubah) melanggar aturan sudut 0px. Akan ditanyakan saat T15 dan T21.
+4. Animasi foto workshop (`school`) murni CSS, tanpa scene GSAP — tidak ada task animasi khusus.
+5. **Kontras: 3 pasangan gagal AA** → **selesai, disetujui user**: `--secondary-text` (terang `#7A4B93`), `--focus-ring` (terang `--primary`), aturan pakai teks primary di surface gelap. Rincian + rasio: bagian "Penyimpangan dari palet gambar".
+
+## Belum teruji
+
+- **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
+- **Komponen T2 + footer T3 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite (1 × `ft__mark` di `app-*.js`, 12 aturan `.ft*` di `app-*.css`), tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`).
+- `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
+- Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
+## HANDOFF (maks 10 baris; verifikasi dari `git log`)
+- T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
+- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
+- T3 `ui/t03-footer`: commit di HEAD branch `ui/t03-footer`; **BELUM di-merge**.
+- Isi T3: `Components/Footer.jsx` + aturan `.ft*` di `app.css`, dipasang di `Pages/Home.jsx`; tanda merek teks (SVG kubah tidak diporting, sudut 0px), jam/telepon/email `[ISI]`, "Masuk Admin" → `/admin/login`, kredit "Design: 8B".
+- Uji SSR terakhir: komponen T2 **36/36**, Footer **16/16**; total 52/52 lolos. `npm.cmd run build` exit 0 (9,56 s).
+- Belum teruji: tampilan visual di browser (port 8000 mati; render SSR + isi bundle saja yang terbukti).
+- Berikutnya: "lanjut" = merge T3 ke `tahap-2-ui` → T4 `ui/t04-faq`.

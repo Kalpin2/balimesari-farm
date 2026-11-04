@@ -1,6 +1,93 @@
+/* ==========================================================================
+   Design tokens — Bali Mesari Farm
+   Sumber: gambar "00 DESIGN TOKENS". Sudut 0px, border 1px, tanpa shadow.
+   Hasil hitung kontras tiap pasangan: PROGRESS.md bagian "Hasil kontras (T1)".
+   Jangan pakai hex lain di luar variabel ini.
+   ========================================================================== */
+
 :root {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    color-scheme: light;
+
+    /* Warna — mode terang (default) */
+    --primary: #1B7A2C;
+    --primary-dark: #14571F;
+    --accent: #FFD700;
+    --secondary: #D4A5E8;
+    --surface: #EBF1E2;
+    --background: #FDFDFB;
+    --border: #D5DFCA;
+    --text: #13291A;
+    --text-muted: #4A6152;
+
+    /* Penyimpangan dari palet gambar (lihat PROGRESS.md "Penyimpangan dari palet gambar") */
+    --secondary-text: #7A4B93; /* #D4A5E8 tidak lolos AA di latar terang (1,99) */
+    --focus-ring: var(--primary); /* #FFD700 di latar terang hanya 1,38 */
+
+    /* Aturan pakai mode gelap: JANGAN teks berwarna --primary di atas --surface
+       (4,48 < 4,5). Pakai --text. */
+
+    /* Tipografi — font sistem, tanpa Google Fonts */
+    --font-body: Arial, Helvetica, sans-serif;
+    --font-display: Arial, Helvetica, sans-serif;
+    --font-heading: Georgia, "Times New Roman", serif;
+    --font-script: "Segoe Script", "Bradley Hand", cursive;
+    --fs-display: 54px;
+    --fs-h2: 30px;
+    --fs-body: 16px;
+    --lh-body: 1.55;
+    --fw-display: 800;
+
+    /* Bentuk */
+    --radius: 0;
+    --border-width: 1px;
+}
+
+/* Mode gelap: ikut sistem, kecuali <html data-theme="light"> */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+
+        --primary: #2D9B47;
+        --primary-dark: #1B7A2C;
+        --accent: #FFD700;
+        --secondary: #D4A5E8;
+        --surface: #122617;
+        --background: #08140D;
+        --border: #263C2C;
+        --text: #EAF2E6;
+        --text-muted: #9CB5A2;
+
+        /* Mode gelap: secondary asli & accent lolos, jadi tidak menyimpang */
+        --secondary-text: #D4A5E8;
+        --focus-ring: var(--accent);
+    }
+}
+
+/* Mode gelap paksa lewat atribut <html data-theme="dark"> */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --primary: #2D9B47;
+    --primary-dark: #1B7A2C;
+    --accent: #FFD700;
+    --secondary: #D4A5E8;
+    --surface: #122617;
+    --background: #08140D;
+    --border: #263C2C;
+    --text: #EAF2E6;
+    --text-muted: #9CB5A2;
+
+    /* Mode gelap: secondary asli & accent lolos, jadi tidak menyimpang */
+    --secondary-text: #D4A5E8;
+    --focus-ring: var(--accent);
+}
+
+/* ---------------------------------------------------------------- reset -- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 html,
@@ -10,7 +97,341 @@ body {
 }
 
 body {
-    font-family: var(--font-sans);
-    background: #f6f7f4;
-    color: #1d2521;
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote {
+    margin: 0;
+}
+
+h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-display);
+    font-weight: var(--fw-display);
+    line-height: 1.05;
+}
+
+h2 {
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+}
+
+img,
+svg,
+video {
+    display: block;
+    max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+    border-radius: var(--radius);
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Fokus keyboard selalu terlihat: --primary di mode terang (5,33), --accent di mode gelap (13,41).
+   outline-offset 2px membuat cincin di luar isian tombol, jadi tidak menimpa warna isian. */
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- komponen -- */
+
+/* Tombol. Isi primary + teks --background (5,33 terang / 5,28 gelap).
+   Hover tidak mengubah warna isian supaya kontras tetap AA;
+   penandanya garis bawah pada label. */
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.75rem 1.5rem;
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ui-btn--primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--background);
+}
+
+.ui-btn--primary:hover {
+    color: var(--background);
+    text-decoration: underline;
+}
+
+.ui-btn--secondary {
+    background: transparent;
+    border-color: var(--primary);
+    color: var(--text);
+}
+
+.ui-btn--secondary:hover {
+    border-color: var(--primary-dark);
+    text-decoration: underline;
+}
+
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+/* Kartu: permukaan + garis 1px, tanpa shadow, sudut 0 */
+.ui-card {
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+}
+
+/* Field form */
+.ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.ui-field__label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.ui-field__control {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+    background: var(--background);
+    color: var(--text);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+}
+
+.ui-field__control::placeholder {
+    color: var(--text-muted);
+}
+
+.ui-field__control:disabled {
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Galat: garis --primary-dark (≥3:1) + ikon + teks, bukan warna saja */
+.ui-field--error .ui-field__control {
+    border-color: var(--primary-dark);
+}
+
+.ui-field__hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.ui-field__error {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* Bagian halaman */
+.ui-section {
+    padding: 4rem 1.25rem;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.ui-section__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.ui-section__head {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.ui-section__eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.ui-section__intro {
+    max-width: 60ch;
+    color: var(--text-muted);
+}
+
+/* Slot foto (placeholder sampai foto asli tersedia) */
+.ui-ph {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.ui-ph--img {
+    display: block;
+    padding: 0;
+    object-fit: cover;
+}
+
+.ui-ph__label {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.ui-icon {
+    flex: none;
+}
+
+/* --------------------------------------------------------------- footer -- */
+
+.ft {
+    padding: 3rem 1.25rem 2rem;
+    background: var(--surface);
+    border-top: var(--border-width) solid var(--border);
+    color: var(--text);
+}
+
+.ft__inner {
+    display: grid;
+    gap: 2.5rem;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+@media (min-width: 760px) {
+    .ft__inner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 3rem;
+    }
+}
+
+.ft__brand {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+}
+
+.ft__mark {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.ft__tagline {
+    max-width: 34ch;
+    color: var(--text-muted);
+}
+
+.ft__cols {
+    display: grid;
+    gap: 2rem;
+}
+
+@media (min-width: 560px) {
+    .ft__cols {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+.ft__col {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+}
+
+.ft__col-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.ft__col a {
+    color: var(--text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.ft__col a:hover {
+    text-decoration: underline;
+}
+
+.ft__muted {
+    color: var(--text-muted);
+}
+
+.ft__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    max-width: 1120px;
+    margin: 2.5rem auto 0;
+    padding-top: 1rem;
+    border-top: var(--border-width) solid var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.ft__base a {
+    color: var(--text-muted);
 }
