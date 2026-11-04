@@ -435,3 +435,96 @@ button {
 .ft__base a {
     color: var(--text-muted);
 }
+
+/* ------------------------------------------------------------------ faq -- */
+
+.faq {
+    display: grid;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.faq__item {
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+/* Tanpa penanda bawaan; penanda = ikon chevron yang berputar saat terbuka */
+.faq__q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0.75rem;
+    font-size: var(--fs-body);
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
+
+.faq__q::-webkit-details-marker {
+    display: none;
+}
+
+.faq__q:hover {
+    text-decoration: underline;
+}
+
+.faq__q .ui-icon {
+    transition: transform .25s ease;
+}
+
+.faq__item[open] .faq__q .ui-icon {
+    transform: rotate(180deg);
+}
+
+.faq__a {
+    max-width: 70ch;
+    padding: 0 0.75rem 1.25rem;
+    color: var(--text-muted);
+}
+
+/* Keadaan terbuka: pertanyaan diberi latar surface + chevron berbalik,
+   jawaban berada di dalam blok yang sama (padding bawah + garis bawah item). */
+.faq__item[open] {
+    background: var(--surface);
+}
+
+.faq__item[open] .faq__q {
+    padding-bottom: 0.5rem;
+}
+
+/* ponytail: browser lama memakai details native tanpa animasi ukuran/fade. */
+@supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    @supports selector(::details-content) {
+        .faq {
+            interpolate-size: allow-keywords;
+        }
+
+        .faq__item::details-content {
+            transition: block-size .25s ease, content-visibility .25s ease allow-discrete;
+            block-size: 0;
+            overflow: clip;
+        }
+
+        .faq__item[open]::details-content {
+            block-size: auto;
+        }
+
+        .faq__a {
+            opacity: 0;
+            transition: opacity .15s ease;
+        }
+
+        .faq__item[open] .faq__a {
+            opacity: 1;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .faq,
+    .faq *,
+    .faq__item::details-content {
+        transition: none !important;
+    }
+}
