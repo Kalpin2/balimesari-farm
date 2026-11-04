@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import Faq from '../Components/Faq';
 import Footer from '../Components/Footer';
 
 export default function Home({ app }) {
@@ -29,6 +30,7 @@ export default function Home({ app }) {
                 </dl>
             </main>
 
+            <Faq />
             <Footer />
         </>
     );

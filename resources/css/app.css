@@ -435,3 +435,50 @@ button {
 .ft__base a {
     color: var(--text-muted);
 }
+
+/* ------------------------------------------------------------------ faq -- */
+
+.faq {
+    display: grid;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.faq__item {
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+/* Tanpa penanda bawaan; penanda = ikon chevron yang berputar saat terbuka */
+.faq__q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    font-size: var(--fs-body);
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
+
+.faq__q::-webkit-details-marker {
+    display: none;
+}
+
+.faq__q:hover {
+    text-decoration: underline;
+}
+
+.faq__q .ui-icon {
+    transition: transform 0.15s linear;
+}
+
+.faq__item[open] .faq__q .ui-icon {
+    transform: rotate(180deg);
+}
+
+.faq__a {
+    max-width: 70ch;
+    padding: 0 0 1.25rem;
+    color: var(--text-muted);
+}

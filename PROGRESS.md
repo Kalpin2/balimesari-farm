@@ -24,8 +24,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
-| T3 | `ui/t03-footer` | footer statis | **menunggu persetujuan merge** |
-| T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
+| T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | **menunggu persetujuan merge** |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
@@ -265,6 +265,17 @@ Isi (statis, tanpa animasi; animasi tanda merek di T15):
 
 Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda merek teks tanpa SVG, "Masuk Admin" 2× sebagai `Link` Inertia, kredit 8B, alamat Kesiman, 3 `[ISI]` utuh, tidak ada `tel:`/`mailto:`/nomor/email palsu, 7 tautan jangkar, `#main`, 3 kolom, `aria-label` nav, 0 hex). Bundle: 1 × `ft__mark` di JS, 12 aturan `.ft*` di CSS, 0 `box-shadow`.
 
+## FAQ (T4)
+
+`resources/js/Components/Faq.jsx` + aturan `.faq*` di `app.css` (+47 baris), dipasang di `Pages/Home.jsx` sebelum `<Footer />`.
+
+- **`<details>`/`<summary>` bawaan HTML**, tanpa script, tanpa state React, tanpa `onClick`. Keyboard & pembaca layar sudah ditangani browser.
+- 6 pertanyaan: cara reservasi, cara membayar, e-tiket, kuota, pembatalan, datang tanpa reservasi.
+- Jawaban hanya dari fakta proposal/skema: alur 5 langkah, unggah bukti pembayaran + verifikasi admin, nomor tiket + kode QR, status tiket (aktif/digunakan/batal), kuota per jadwal. Metode pembayaran, batas kuota per sesi, kebijakan refund, dan ketentuan tanpa reservasi = `[ISI]` (4 penanda).
+- Penanda buka/tutup: `chevron-down` 2px, berputar saat `[open]`; penanda bawaan disembunyikan (`::-webkit-details-marker` + `list-style:none`). Teks pertanyaan tetap elemen teks di dalam `summary`, jadi tetap terbaca saat CSS gagal.
+
+Uji SSR FAQ: **12/12 lolos** (section `id="faq"`+`data-8b-section`, 6 `<details>`/6 `<summary>`/6 jawaban, nol `<script>`/handler, kelima topik ada, fakta proposal ada, ≥3 `[ISI]`, tanpa testimoni palsu, chevron 2px `aria-hidden`, 0 hex). Bundle: 1 × `faq__q` di JS, 4 aturan `.faq*` di CSS.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -282,8 +293,8 @@ Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda mere
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
-- T3 `ui/t03-footer`: commit di HEAD branch `ui/t03-footer`; **BELUM di-merge**.
-- Isi T3: `Components/Footer.jsx` + aturan `.ft*` di `app.css`, dipasang di `Pages/Home.jsx`; tanda merek teks (SVG kubah tidak diporting, sudut 0px), jam/telepon/email `[ISI]`, "Masuk Admin" → `/admin/login`, kredit "Design: 8B".
-- Uji SSR terakhir: komponen T2 **36/36**, Footer **16/16**; total 52/52 lolos. `npm.cmd run build` exit 0 (9,56 s).
-- Belum teruji: tampilan visual di browser (port 8000 mati; render SSR + isi bundle saja yang terbukti).
-- Berikutnya: "lanjut" = merge T3 ke `tahap-2-ui` → T4 `ui/t04-faq`.
+- T3 `ui/t03-footer` `71896f4` → merge `f790328`; `tahap-2-ui` = `f790328`.
+- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details>` bawaan HTML, 6 pertanyaan, 4 `[ISI]`; **BELUM di-merge**.
+- Uji SSR terakhir: T2 **36/36**, Footer **16/16**, FAQ **12/12** = total 64/64 lolos. `npm.cmd run build` exit 0 (4,04 s).
+- Belum teruji: tampilan visual di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
+- Berikutnya: "lanjut" = merge T4 (commit di HEAD `ui/t04-faq`) → T5 `ui/t05-layout-navigasi`.
