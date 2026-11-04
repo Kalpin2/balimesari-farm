@@ -23,8 +23,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 |---|---|---|---|
 | T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
-| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | **menunggu persetujuan merge** |
-| T3 | `ui/t03-footer` | footer statis | [ ] |
+| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
+| T3 | `ui/t03-footer` | footer statis | **menunggu persetujuan merge** |
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [ ] |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T3 `ui/t03-footer`**.
+Task berikutnya: **T4 `ui/t04-faq`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -252,6 +252,19 @@ Berkas uji ada di scratch (di luar repo), tidak di-commit.
 
 - **`FormField.jsx`: `id` dibuat opsional.** `fieldId = id || name || undefined`. Alasan: `id` wajib dulu membuat `id` bantuan (`${id}-hint`) bisa menjadi `undefined-hint` saat dipanggil tanpa `id`, dan semua field tanpa `id` akan bertabrakan. Sekarang: ada `id` → pakai `id`; tanpa `id` tapi ada `name` → pakai `name` (`email-hint`); tanpa keduanya → tanpa atribut `id`/`for`/`aria-describedby`, label & pesan galat tetap tampil. Diuji di kelompok D. Disetujui pemilik 2026-11-02.
 
+## Footer (T3)
+
+`resources/js/Components/Footer.jsx` + aturan `.ft*` di `app.css` (+97 baris). Dipasang di `Pages/Home.jsx` (sesudah `<main id="main">`), jadi **komponen T2 akhirnya tampil di halaman** — `Button` dipakai untuk "Masuk Admin".
+
+Isi (statis, tanpa animasi; animasi tanda merek di T15):
+- Tanda merek = **teks** "Bali Mesari Farm" (Georgia 24px). SVG kubah template **tidak** diporting — melanggar aturan sudut 0px; penggantinya di T15 ditanyakan dulu.
+- Kolom: Jelajahi (`#paket`, `#jadwal`, `#galeri`, `#faq`), Kunjungan (`#alur`, `#cek-status`, `#grup`, `/admin/login`), Kunjungi (alamat + jam + kontak).
+- Alamat: "Kelurahan Kesiman, Denpasar Timur, Bali [ISI: kode pos]". Jam buka, telepon, email = `[ISI]` sebagai teks biasa (bukan `tel:`/`mailto:` karangan).
+- Kredit: "© 2026 Bali Mesari Farm · Design: 8B" dengan tautan `https://8b.com/`.
+- "Kembali ke atas" → `#main`.
+
+Uji SSR Footer: **16/16 lolos** (id + `data-8b-section`, kelas `.ft`, tanda merek teks tanpa SVG, "Masuk Admin" 2× sebagai `Link` Inertia, kredit 8B, alamat Kesiman, 3 `[ISI]` utuh, tidak ada `tel:`/`mailto:`/nomor/email palsu, 7 tautan jangkar, `#main`, 3 kolom, `aria-label` nav, 0 hex). Bundle: 1 × `ft__mark` di JS, 12 aturan `.ft*` di CSS, 0 `box-shadow`.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -263,14 +276,14 @@ Berkas uji ada di scratch (di luar repo), tidak di-commit.
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
-- **Komponen T2 belum tampil di halaman mana pun** (belum diimpor halaman). `npm.cmd run build` tidak mengompilasi berkas yang tidak diimpor, jadi kompilasi + render diperiksa lewat bundel esbuild + `react-dom/server` (16/16 lolos). Tampilan visual (ukuran tombol, jarak, mode gelap) BELUM TERUJI sampai T3 memakainya.
+- **Komponen T2 + footer T3 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite (1 × `ft__mark` di `app-*.js`, 12 aturan `.ft*` di `app-*.css`), tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`).
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
-- `tahap-2-ui` = `ac92298` (HEAD integrasi, belum memuat T2).
-- T2 `ui/t02-komponen-dasar`: `b5f3391` + `e7d5412` (perbaikan bot Coder, diterima) + commit uji/FormField ini; **BELUM di-merge**.
-- Perbaikan T2: Button href → `<a>` untuk `#...`/URL eksternal, `<Link>` hanya path `/...`; Button/Card/Section/Photo meneruskan rest props (`...rest`, `data-*`); `FormField.id` opsional (`id || name`).
-- Uji SSR terakhir: **36/36 lolos, 0 gagal** (4 kelompok: A 11/11, B 8/8, C 6/6, D 11/11), `NODE_EXIT=0`; `npm.cmd run build` exit 0.
-- Belum teruji: tampilan visual di browser (komponen belum dipakai halaman mana pun).
-- Berikutnya: "lanjut" = merge T2 ke `tahap-2-ui` → T3 `ui/t03-footer`.
+- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
+- T3 `ui/t03-footer`: commit di HEAD branch `ui/t03-footer`; **BELUM di-merge**.
+- Isi T3: `Components/Footer.jsx` + aturan `.ft*` di `app.css`, dipasang di `Pages/Home.jsx`; tanda merek teks (SVG kubah tidak diporting, sudut 0px), jam/telepon/email `[ISI]`, "Masuk Admin" → `/admin/login`, kredit "Design: 8B".
+- Uji SSR terakhir: komponen T2 **36/36**, Footer **16/16**; total 52/52 lolos. `npm.cmd run build` exit 0 (9,56 s).
+- Belum teruji: tampilan visual di browser (port 8000 mati; render SSR + isi bundle saja yang terbukti).
+- Berikutnya: "lanjut" = merge T3 ke `tahap-2-ui` → T4 `ui/t04-faq`.
