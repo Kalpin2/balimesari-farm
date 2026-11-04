@@ -2,11 +2,14 @@
  * Footer statis (T3, revisi T5). Tanda merek masih teks; animasi merek menyusul T15.
  * Fakta yang belum ada ditulis [ISI] — jangan dikarang (lihat PROGRESS.md).
  * T5: kolom "Alamat dan Kontak" — judul, warna, dan jarak baris disamakan;
- *     alamat dipecah per baris supaya tidak ada kata yatim; tahun hak cipta dinamis.
+ *     alamat dipecah per baris supaya tidak ada kata yatim.
+ * Tahun hak cipta dihitung SEKALI saat modul dimuat (bukan saat setiap render),
+ * jadi render server dan klien memakai angka yang sama — tidak ada peringatan
+ * hidrasi pada pergantian tahun.
  */
-export default function Footer() {
-    const year = new Date().getFullYear();
+const year = new Date().getFullYear();
 
+export default function Footer() {
     return (
         <footer id="footer" data-8b-section="footer" className="ft">
             <div className="ft__inner">

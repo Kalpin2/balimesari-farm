@@ -332,36 +332,68 @@ Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpola
 
 **Isi navigasi**: merek (menuju `#main`), tautan Paket `#paket`, Jadwal `#jadwal`, Alur `#alur`, FAQ `#faq`, Cek Reservasi `#cek-status`, tombol "Reservasi" (`#alur`), pengalih tema, menu mobile. **Tanpa** tautan "Masuk Admin" dan **tanpa** animasi.
 
-**Menu mobile**: `<details>`/`<summary>` bawaan HTML, tanpa state React, tanpa script tambahan. Keyboard & pembaca layar gratis dari browser.
+**Logo** (`Components/Logo.jsx`, baru): `<img src="/images/logo/bmf.png" width="500" height="500">` ditampilkan setinggi 44px (`width:auto`, `object-fit: contain`) — atribut `width`/`height` asli dipertahankan supaya browser tahu rasio sebelum gambar termuat (tidak ada pergeseran tata letak). Tanpa `src`, komponen jatuh ke monogram teks "BMF" dalam kotak bergaris 1px `var(--border)`, sudut 0, tanpa shadow (`aria-hidden`). Aset: lihat bagian "Logo" di bawah.
+
+**Nama merek & breakpoint 640px**: di bawah 640px hanya logo; mulai 640px logo + nama lengkap "Bali Mesari Farm" satu baris (`white-space: nowrap` — tidak pecah per suku kata seperti bug sebelumnya). Tautan merek diberi `aria-label="Bali Mesari Farm - ke beranda"` karena nama bisa tersembunyi secara visual. Baris tautan desktop tetap baru muncul di 1024px.
+
+**Menu mobile**: `<details>`/`<summary>` bawaan HTML, tanpa state React. Panel ditutup oleh handler kecil `tutupMenu()` setelah sebuah tautan ditekan **atau** tombol Escape — fokus dikembalikan ke `summary` supaya navigasi keyboard tetap benar. Handler diekspor dan diuji langsung tanpa browser (uji SSR T5).
+
+**Pengalih tema**: `aria-label="Ganti tema"` + `aria-pressed` sebagai status yang terbaca pembaca layar. Nilai `aria-pressed` diisi setelah mount (`useEffect`) mengikuti tema nyata (sistem atau `data-theme`), sehingga render server dan render pertama klien identik — tidak ada peringatan hidrasi. Ikon matahari/bulan tetap dipilih CSS.
+
+**scroll-padding-top: 65px** pada `html` — judul bagian tidak tertutup bar navigasi sticky saat tautan jangkar ditekan.
 
 **Tata letak**: baris tautan desktop disembunyikan di bawah 1024px (`@media (min-width: 1024px)` menampilkannya). Alasannya nyata: merek + 5 tautan + pengalih tema + tombol Reservasi bertabrakan di 768–1023px. Di bawah 1024px hanya merek, pengalih tema, tombol Reservasi, dan menu mobile.
 
-**Pengalih tema** — satu-satunya JavaScript di T5:
+**Pengalih tema** — logikanya:
 
 ```js
-function toggleTheme() {
+function temaSekarang() {
     const root = document.documentElement;
-    const isDark = root.dataset.theme
+    return root.dataset.theme
         ? root.dataset.theme === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = isDark ? 'light' : 'dark';
+}
+
+function toggleTheme() {
+    const jadiGelap = !temaSekarang();
+    document.documentElement.dataset.theme = jadiGelap ? 'dark' : 'light';
+    setGelap(jadiGelap); // untuk aria-pressed
 }
 ```
 
-Pilihan tema **TIDAK disimpan setelah refresh**, karena `localStorage` dilarang di tahap ini. Setiap muat halaman kembali ke setelan sistem (`prefers-color-scheme`). Setelah refresh, tombol mulai lagi dari keadaan sistem — bukan bug, batasan yang disengaja. Satu-satunya state di React adalah nol; `data-theme` ditulis langsung ke `<html>`, ikon matahari/bulan dipilih lewat CSS (`:root[data-theme="dark"] .nav__theme-icon--moon{display:none}`), jadi tidak ada re-render.
+`setGelap` diisi asli setelah mount (`useEffect`) supaya render server dan render pertama klien sama-sama `false` — tidak ada peringatan hidrasi.
 
-### Uji SSR navigasi + footer (T5)
+Pilihan tema **TIDAK disimpan setelah refresh**, karena `localStorage` dilarang di tahap ini. Setiap muat halaman kembali ke setelan sistem (`prefers-color-scheme`). Setelah refresh, tombol mulai lagi dari keadaan sistem — bukan bug, batasan yang disengaja. `data-theme` ditulis langsung ke `<html>`; ikon matahari/bulan dipilih lewat CSS (`:root[data-theme="dark"] .nav__theme-icon--moon{display:none}`). Satu-satunya state React adalah status `aria-pressed` tombol tema.
 
-`Navigation` + `Footer` + `Home` dirender dengan `react-dom/server` (33 uji):
+### Logo (T5, revisi gabungan)
+
+| Butir | Keputusan |
+|---|---|
+| Format akhir | **PNG transparan** — `public/images/logo/bmf.png` (500×500, ±140 KB), dipakai lewat `<img>` tinggi 44px |
+| Asal berkas | **Dibuat pemilik** di luar repo, lalu diletakkan di `public/images/logo/` (bersama `bmf.jpg` sumber). Agent tidak mengubah isi gambar |
+| Warna latar JPEG sumber | **Putih polos `#FFFFFF`** — 288 piksel tepi semua `(255,255,255)`, stdev 0,0 (terukur, bukan perkiraan) |
+| Tile `--logo-bg` | Tidak dibuat — hanya cadangan bila PNG tidak ada; PNG ada, jadi tile dicadangkan sebagai monogram "BMF" di `Logo.jsx` |
+| Varian mode gelap / SVG | **Menyusul jika perlu** (logo saat ini bergaya untuk latar terang) |
+
+Catatan jujur soal aset: pengukuran piksel menunjukkan bidang putih **di dalam** lingkaran lambang juga menjadi transparan pada PNG ini (di JPEG sumber bidang itu putih `#FFFFFF` penuh; ±5.000 px di dalam radius lingkaran). Akibatnya di mode gelap anggur dan pisang tampak duduk langsung di latar gelap, bukan di bidang putih. Pada ukuran navigasi (48px) pemeriksaan visual komposit di `#08140D`: lambang masih terbaca, tanpa pinggiran putih, tulisan terbaca. Jika pemilik menganggap ini masalah, solusinya varian khusus mode gelap (butir terakhir tabel) — tidak diperbaiki diam-diam karena aset milik pemilik.
+
+### Uji SSR navigasi + footer (T5, setelah revisi gabungan)
+
+Rangkaian diganti `t5b` (47 uji) — mencakup semuanya di atas **plus** butir revisi:
 
 | Kelompok | Jumlah | Cakupan |
 |---|---|---|
-| Struktur navigasi | 6 | `data-8b-section="navigation"`, merek → `#main`, 5 tautan tujuan benar, tombol Reservasi, tanpa `href="#"` |
-| Kontrol | 6 | pengalih tema `<button type="button">` + `aria-label`, menu mobile `<details>` + `summary aria-label`, tanpa tautan admin, tanpa `/admin/login`, tautan Reservasi → `#alur` |
-| Footer | 17 | judul "Alamat dan Kontak", "Kunjungi" hilang, `© {tahun} Bali Mesari Farm`, kredit 8B → `https://8b.com/`, alamat 3 baris, tanpa `<br>`, tanpa `.ft__muted`, kontak satu blok, 4+3 tautan jangkar utuh, `#main`, tanpa hex liar |
-| Halaman | 4 | navigasi sebelum `<main>`, footer sesudah `</main>`, FAQ sebelum footer, ketiga `data-8b-section` ada |
+| Logo | 6 | `<img src="/images/logo/bmf.png">`, `width`+`height` 500 (anti-CLS), `alt`, monogram `aria-hidden` "BMF" tanpa `<img>`, logo terpakai di navigasi |
+| Struktur navigasi | 9 | `data-8b-section="navigation"`, merek → `#main` + `aria-label` lengkap + `.nav__brand-name`, 5 tautan tujuan, tombol Reservasi, tanpa `#reservasi`/`href="#"` |
+| Kontrol | 3 | `aria-label="Ganti tema"` + `aria-pressed`, menu mobile `<details>` + `summary` berlabel |
+| Handler tutup menu | 3 | `tutupMenu()` diekspor dan dipanggil langsung: menghapus `open`, mengembalikan fokus ke `summary`, aman bila bukan di dalam `<details>` |
+| Bundle CSS | 4 | `scroll-padding-top: 65px`, `.logo--img`, `.nav__brand-name` sembunyi bawaan, media query 640px |
+| Footer | 13 | judul "Alamat dan Kontak", tahun hak cipta benar, kredit 8B, alamat 3 baris, tanpa `.ft__muted`, 4+3 tautan jangkar, `#main`, tanpa admin/hex liar |
+| Halaman | 4 | navigasi sebelum `<main>`, footer sesudah `</main>`, FAQ sebelum footer, tiga `data-8b-section` |
 
-**Total 33/33 lolos, 0 gagal.** Uji lama tetap hijau: Footer **21/21**, FAQ **22/22**.
+**Total 47/47 lolos, 0 gagal.** Uji lama tetap hijau: Footer **21/21**, FAQ **22/22**.
+
+Catatan: berkas uji T2 (`entry2.jsx`, 36 uji) sudah tidak ada lagi di folder scratch (dibersihkan otomatis karena tidak dipakai >24 jam), jadi uji komponen dasar tidak bisa dijalankan ulang giliran ini. Komponen T2 tidak diubah dalam revisi ini — satu-satunya perubahan yang menyentuhnya adalah `Button`/`Icon` yang dipakai `Navigation` dan keduanya lolos lewat uji T5b.
 
 ### Baris bawah footer: kontras (diminta pemilik)
 
@@ -415,7 +447,7 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
-- **Navigasi T5 (menu mobile, pengalih tema, sticky) tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah menu mobile benar-benar terbuka/menutup dan panelnya tidak terpotong di layar 360px; apakah `position: sticky` pada `.nav` menempel tanpa menutupi judul bagian; apakah tombol tema benar-benar mengganti seluruh token saat diklik (fungsi `toggleTheme` hanya teruji secara struktur, tidak dieksekusi); apakah ikon matahari/bulan bertukar; apakah baris tautan desktop muncul tepat di 1024px tanpa bertabrakan dengan merek. Baca-juga: pilihan tema hilang setelah refresh — disengaja.
+- **Navigasi T5 (menu mobile, pengalih tema, sticky) tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah menu mobile benar-benar terbuka/menutup dan panelnya tidak terpotong di layar 360px; apakah `position: sticky` pada `.nav` menempel dan `scroll-padding-top: 65px` pas (tidak terlalu kecil/besar); apakah tombol tema benar-benar mengganti seluruh token saat diklik (`toggleTheme` teruji strukturnya, tidak dieksekusi di browser); apakah ikon matahari/bulan bertukar; apakah nama merek tidak pecah dan tidak bertabrakan di 360, 375, 640, 768, dan 1024px (SSR + aturan CSS `white-space: nowrap` + breakpoint 640px sudah terbukti ada di bundle, tampilan nyata belum); bagaimana logo terlihat di mode terang vs gelap pada 360–1024px (komposit gambar di luar repo sudah diperiksa: 48px terbaca di `#FDFDFB` dan `#08140D`, tanpa pinggiran putih; interior transparan — lihat catatan "Logo"). Baca-juga: pilihan tema hilang setelah refresh — disengaja.
 - **Animasi FAQ T4 tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah transisi `block-size` benar-benar halus (tidak melompat/berkedip), fade jawaban terasa pas, chevron berbalik seirama, item lain menutup mulus saat accordion eksklusif aktif. Juga belum diuji `prefers-reduced-motion: reduce` di OS sungguhan. Yang terbukti hanya: aturan CSS ada di bundle, berada di dalam dua `@supports`, dan tidak ada nilai shadow/radius/hex liar.
 - **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
@@ -424,8 +456,9 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
 - T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; `tahap-2-ui` = `639dc3e`.
-- T5 `ui/t05-layout-navigasi`: `Components/Navigation.jsx` + `.nav*` di `app.css` + revisi `Footer.jsx` (kolom "Alamat dan Kontak", tahun hak cipta dinamis, alamat 3 baris); **BELUM di-merge**.
+- T5 `ui/t05-layout-navigasi`: `Navigation.jsx` + `Logo.jsx` (logo PNG transparan `bmf.png`, tinggi 44px) + `.nav*`/`.logo*` di `app.css` (`scroll-padding-top`, breakpoint 640px) + revisi `Footer.jsx` (tahun di module scope); **BELUM di-merge**.
+- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: T5 **33/33**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (4,01 s, CSS 9,00 kB).
+- Uji SSR giliran ini: T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 9,49 kB).
 - Belum teruji: tampilan visual, buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
 - Berikutnya: "lanjut" = merge T5 → T6 `ui/t06-paket-wisata`.

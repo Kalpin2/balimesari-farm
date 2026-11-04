@@ -96,6 +96,12 @@ body {
     padding: 0;
 }
 
+/* Judul bagian tidak tertutup bar navigasi yang sticky saat tautan jangkar ditekan.
+   Nilai = tinggi .nav__inner (64px) + border bawah. */
+html {
+    scroll-padding-top: 65px;
+}
+
 body {
     background: var(--background);
     color: var(--text);
@@ -359,19 +365,61 @@ button {
     min-height: 64px;
 }
 
-/* Merek = tombol beranda (menuju #main). Tidak ada item "Beranda" terpisah. */
+/* Merek = logo + nama, satu tautan beranda (menuju #main). Tidak ada item
+   "Beranda" terpisah. Di bawah 640px hanya logo; nama muncul mulai 640px. */
 .nav__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.nav__brand-name {
     font-family: var(--font-heading);
     font-size: 20px;
     line-height: 1.2;
-    color: var(--text);
-    text-decoration: none;
-    overflow-wrap: anywhere;
+    white-space: nowrap; /* nama lengkap tidak pecah per suku kata */
 }
 
 .nav__brand:hover {
     color: var(--text);
     text-decoration: underline;
+}
+
+/* --- logo (Components/Logo.jsx) --- */
+.logo {
+    display: inline-block;
+    flex: none;
+}
+
+.logo--img {
+    width: auto; /* tinggi tetap 44px, lebar mengikuti rasio asli */
+    object-fit: contain;
+}
+
+/* Cadangan bila berkas logo tidak ada: monogram teks di kotak bergaris. */
+.logo--mono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: var(--border-width) solid var(--border);
+    border-radius: 0;
+    font-family: var(--font-display);
+    font-weight: var(--fw-display);
+    font-size: 14px;
+    color: var(--text);
+}
+
+/* Nama lengkap disembunyikan di bawah 640px; logo tetap tampil. */
+.nav__brand-name {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .nav__brand-name {
+        display: inline;
+    }
 }
 
 /* Baris tautan desktop disembunyikan di bawah 1024px: merek + 5 tautan +
