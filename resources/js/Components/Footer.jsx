@@ -1,9 +1,12 @@
 /*
- * Footer statis (T3). Tanda merek masih teks; animasi tanda merek menyusul di T15.
+ * Footer statis (T3, revisi T5). Tanda merek masih teks; animasi merek menyusul T15.
  * Fakta yang belum ada ditulis [ISI] — jangan dikarang (lihat PROGRESS.md).
- * Tanpa tabel/angka: alamat, jam buka, kontak.
+ * T5: kolom "Alamat dan Kontak" — judul, warna, dan jarak baris disamakan;
+ *     alamat dipecah per baris supaya tidak ada kata yatim; tahun hak cipta dinamis.
  */
 export default function Footer() {
+    const year = new Date().getFullYear();
+
     return (
         <footer id="footer" data-8b-section="footer" className="ft">
             <div className="ft__inner">
@@ -30,14 +33,14 @@ export default function Footer() {
                         <a href="#grup">Kunjungan grup</a>
                     </nav>
 
-                    <div className="ft__col">
-                        <p className="ft__col-title">Kunjungi</p>
-                        <p>
-                            Kelurahan Kesiman, Denpasar Timur
-                            <br />
-                            Bali [ISI: kode pos]
-                        </p>
-                        <p className="ft__muted">Jam buka: [ISI]</p>
+                    <div className="ft__col ft__contact">
+                        <p className="ft__col-title">Alamat dan Kontak</p>
+                        <address className="ft__addr">
+                            <span>Kelurahan Kesiman</span>
+                            <span>Kecamatan Denpasar Timur</span>
+                            <span>Denpasar, Bali [ISI: kode pos]</span>
+                        </address>
+                        <p>Jam buka: [ISI]</p>
                         <p>Telepon/WhatsApp: [ISI]</p>
                         <p>Email: [ISI]</p>
                     </div>
@@ -46,7 +49,7 @@ export default function Footer() {
 
             <div className="ft__base">
                 <p>
-                    © 2026 Bali Mesari Farm · Design:{' '}
+                    © {year} Bali Mesari Farm · Design:{' '}
                     <a href="https://8b.com/" rel="noopener">
                         8B
                     </a>

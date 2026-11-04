@@ -25,8 +25,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
 | T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
-| T4 | `ui/t04-faq` | FAQ (`<details>`) | **menunggu persetujuan merge** |
-| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | **menunggu persetujuan merge** |
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
 | T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T4 `ui/t04-faq`**.
+Task berikutnya: **T5 `ui/t05-layout-navigasi`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -326,6 +326,84 @@ Uji SSR FAQ: **22/22 lolos** (21 uji sebelumnya + `name="faq"` pada keenam `<det
 
 Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpolate-size`, `transition-behavior: allow-discrete`, `::details-content`). Firefox saat ini belum mendukung `::details-content`, jadi otomatis jatuh ke mode tanpa animasi; itu perilaku yang diinginkan, bukan bug.
 
+## Navigasi + layout (T5)
+
+`resources/js/Components/Navigation.jsx` (baru) + aturan `.nav*` di `app.css` (+176 baris) + revisi `Footer.jsx`. Dipasang di `Pages/Home.jsx` sebelum `<main>`.
+
+**Isi navigasi**: merek (menuju `#main`), tautan Paket `#paket`, Jadwal `#jadwal`, Alur `#alur`, FAQ `#faq`, Cek Reservasi `#cek-status`, tombol "Reservasi" (`#alur`), pengalih tema, menu mobile. **Tanpa** tautan "Masuk Admin" dan **tanpa** animasi.
+
+**Menu mobile**: `<details>`/`<summary>` bawaan HTML, tanpa state React, tanpa script tambahan. Keyboard & pembaca layar gratis dari browser.
+
+**Tata letak**: baris tautan desktop disembunyikan di bawah 1024px (`@media (min-width: 1024px)` menampilkannya). Alasannya nyata: merek + 5 tautan + pengalih tema + tombol Reservasi bertabrakan di 768–1023px. Di bawah 1024px hanya merek, pengalih tema, tombol Reservasi, dan menu mobile.
+
+**Pengalih tema** — satu-satunya JavaScript di T5:
+
+```js
+function toggleTheme() {
+    const root = document.documentElement;
+    const isDark = root.dataset.theme
+        ? root.dataset.theme === 'dark'
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = isDark ? 'light' : 'dark';
+}
+```
+
+Pilihan tema **TIDAK disimpan setelah refresh**, karena `localStorage` dilarang di tahap ini. Setiap muat halaman kembali ke setelan sistem (`prefers-color-scheme`). Setelah refresh, tombol mulai lagi dari keadaan sistem — bukan bug, batasan yang disengaja. Satu-satunya state di React adalah nol; `data-theme` ditulis langsung ke `<html>`, ikon matahari/bulan dipilih lewat CSS (`:root[data-theme="dark"] .nav__theme-icon--moon{display:none}`), jadi tidak ada re-render.
+
+### Uji SSR navigasi + footer (T5)
+
+`Navigation` + `Footer` + `Home` dirender dengan `react-dom/server` (33 uji):
+
+| Kelompok | Jumlah | Cakupan |
+|---|---|---|
+| Struktur navigasi | 6 | `data-8b-section="navigation"`, merek → `#main`, 5 tautan tujuan benar, tombol Reservasi, tanpa `href="#"` |
+| Kontrol | 6 | pengalih tema `<button type="button">` + `aria-label`, menu mobile `<details>` + `summary aria-label`, tanpa tautan admin, tanpa `/admin/login`, tautan Reservasi → `#alur` |
+| Footer | 17 | judul "Alamat dan Kontak", "Kunjungi" hilang, `© {tahun} Bali Mesari Farm`, kredit 8B → `https://8b.com/`, alamat 3 baris, tanpa `<br>`, tanpa `.ft__muted`, kontak satu blok, 4+3 tautan jangkar utuh, `#main`, tanpa hex liar |
+| Halaman | 4 | navigasi sebelum `<main>`, footer sesudah `</main>`, FAQ sebelum footer, ketiga `data-8b-section` ada |
+
+**Total 33/33 lolos, 0 gagal.** Uji lama tetap hijau: Footer **21/21**, FAQ **22/22**.
+
+### Baris bawah footer: kontras (diminta pemilik)
+
+Baris bawah memakai `--text-muted` di atas `--surface` (`.ft` berlatar `--surface`).
+
+| Bagian | Warna / latar | Terang | Gelap | Status |
+|---|---|---|---|---|
+| Hak cipta + "Design: 8B" | `--text-muted` / `--surface` | **5,83** | **7,26** | AA |
+| Tautan "Kembali ke atas" | `--text-muted` / `--surface` | **5,83** | **7,26** | AA |
+| Isi kolom "Alamat dan Kontak" | `--text` / `--surface` | **13,39** | **13,94** | AA |
+
+Tautan baris bawah diberi garis bawah supaya bisa dibedakan tanpa mengandalkan warna saja (`--text-muted` sama dengan teks sekitarnya). Hover menggelap ke `--text` (13,39/13,94).
+
+### Tautan jangkar footer + navigasi (dicek ulang di T23)
+
+Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiannya ditandai **belum dibuat** beserta task pembuatnya.
+
+| Tautan (lokasi) | Tujuan | Status | Dibuat di |
+|---|---|---|---|
+| Paket wisata (footer, nav) | `#paket` | belum dibuat | T6 |
+| Jadwal kunjungan (footer, nav) | `#jadwal` | belum dibuat | T7 |
+| Galeri kegiatan (footer) | `#galeri` | belum dibuat | T11 |
+| Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
+| Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
+| Cek status reservasi (footer, nav) | `#cek-status` | belum dibuat | T9 |
+| Kunjungan grup (footer) | `#grup` | belum dibuat | T10 |
+| Reservasi (tombol nav + menu mobile) | `#alur` | belum dibuat | T12 |
+| Kembali ke atas (footer) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
+| Merek "Bali Mesari Farm" (nav) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
+
+Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya menunggu task masing-masing. Dicek ulang di **T23** (verifikasi akhir) — semua harus berstatus "ada" sebelum tahap 2 ditutup.
+
+## Perubahan footer karena permintaan pemilik (T5)
+
+1. Judul kolom "Kunjungi" → **"Alamat dan Kontak"**.
+2. Warna teks dan jarak baris kolom itu disamakan: semua baris `--text`, jarak `0.5rem` dari `.ft__col`. Jam buka tidak lagi lebih redup (`.ft__muted` dihapus).
+3. Alamat jadi satu blok `<address class="ft__addr">` berisi tiga baris utuh: `Kelurahan Kesiman` / `Kecamatan Denpasar Timur` / `Denpasar, Bali [ISI: kode pos]`. Tiap baris fakta lengkap, jadi tidak ada kata yang jatuh sendirian di 1440px. `font-style` address dimatikan (browser memiringkan bawaan).
+4. Baris bawah footer: hak cipta `© {tahun berjalan} Bali Mesari Farm` (tahun dihitung `new Date().getFullYear()`, tanpa mengarang tahun lain) + kredit `Design: 8B` → `https://8b.com/`. Kontras AA terang & gelap (tabel di atas).
+5. Tautan jangkar footer tidak dihapus, tidak diberi tujuan palsu; daftar status ada di tabel atas, dicek ulang T23.
+
+**Diminta pemilik: tautan admin dicabut dari footer, akses lewat /admin/login langsung.** (T4, tetap berlaku.) Navigasi T5 tidak menambahkan tautan admin.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -337,16 +415,17 @@ Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpola
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
+- **Navigasi T5 (menu mobile, pengalih tema, sticky) tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah menu mobile benar-benar terbuka/menutup dan panelnya tidak terpotong di layar 360px; apakah `position: sticky` pada `.nav` menempel tanpa menutupi judul bagian; apakah tombol tema benar-benar mengganti seluruh token saat diklik (fungsi `toggleTheme` hanya teruji secara struktur, tidak dieksekusi); apakah ikon matahari/bulan bertukar; apakah baris tautan desktop muncul tepat di 1024px tanpa bertabrakan dengan merek. Baca-juga: pilihan tema hilang setelah refresh — disengaja.
 - **Animasi FAQ T4 tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah transisi `block-size` benar-benar halus (tidak melompat/berkedip), fade jawaban terasa pas, chevron berbalik seirama, item lain menutup mulus saat accordion eksklusif aktif. Juga belum diuji `prefers-reduced-motion: reduce` di OS sungguhan. Yang terbukti hanya: aturan CSS ada di bundle, berada di dalam dua `@supports`, dan tidak ada nilai shadow/radius/hex liar.
 - **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
-- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
-- T3 `ui/t03-footer` `71896f4` → merge `f790328`; `tahap-2-ui` = `f790328`.
-- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details name="faq">` (accordion eksklusif), item pertama `open`, animasi CSS berlapis `@supports`, pengantar netral, 4 `[ISI]` di jawaban; **BELUM di-merge**.
-- Tautan admin dicabut dari footer (diminta pemilik); `/admin/login` tetap ada, `routes/web.php` tidak diubah.
-- Uji SSR terakhir: T2 **36/36**, Footer **18/18**, FAQ **22/22** = total 76/76 lolos. `npm.cmd run build` exit 0 (2,87 s, CSS 6,74 kB).
-- Belum teruji: tampilan visual + **kehalusan animasi** di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
-- Berikutnya: "lanjut" = merge T4 (commit di HEAD `ui/t04-faq`) → T5 `ui/t05-layout-navigasi`.
+- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; `tahap-2-ui` = `639dc3e`.
+- T5 `ui/t05-layout-navigasi`: `Components/Navigation.jsx` + `.nav*` di `app.css` + revisi `Footer.jsx` (kolom "Alamat dan Kontak", tahun hak cipta dinamis, alamat 3 baris); **BELUM di-merge**.
+- Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
+- Uji SSR giliran ini: T5 **33/33**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (4,01 s, CSS 9,00 kB).
+- Belum teruji: tampilan visual, buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
+- Berikutnya: "lanjut" = merge T5 → T6 `ui/t06-paket-wisata`.
