@@ -538,6 +538,52 @@ button {
     text-decoration: underline;
 }
 
+/* --- Ulasan (T8) ---
+   Keadaan kosong: satu blok penjelasan + satu foto. Tidak ada kartu ulasan
+   palsu; saat ulasan asli ada, isi .uls__empty diganti daftar. */
+.uls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.uls__empty {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    border-style: dashed; /* penanda visual "belum terisi", tetap 1px --border */
+}
+
+.uls__title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    color: var(--text);
+}
+
+.uls__text {
+    max-width: 46ch;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.uls__what {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.uls__what li + li {
+    margin-top: 0.25rem;
+}
+
+@media (min-width: 900px) {
+    .uls {
+        grid-template-columns: 1.5fr 1fr;
+    }
+}
+
 /* --- Jadwal kunjungan (T7) ---
    Daftar baris bertanggal + satu foto. Satu kolom di ponsel, dua mulai 900px.
    Tidak ada warna baru: "Penuh" ditandai teks + tombol nonaktif, bukan warna. */
