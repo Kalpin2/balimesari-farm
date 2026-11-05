@@ -26,8 +26,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
 | T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
-| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | **menunggu persetujuan merge** |
-| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | **menunggu persetujuan merge** |
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
 | T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
 | T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T5 `ui/t05-layout-navigasi`**.
+Task berikutnya: **T6 `ui/t06-paket-wisata`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -413,7 +413,7 @@ Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiann
 
 | Tautan (lokasi) | Tujuan | Status | Dibuat di |
 |---|---|---|---|
-| Paket wisata (footer, nav) | `#paket` | belum dibuat | T6 |
+| Paket wisata (footer, nav) | `#paket` | **ada** | T6 |
 | Jadwal kunjungan (footer, nav) | `#jadwal` | belum dibuat | T7 |
 | Galeri kegiatan (footer) | `#galeri` | belum dibuat | T11 |
 | Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
@@ -436,6 +436,32 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 
 **Diminta pemilik: tautan admin dicabut dari footer, akses lewat /admin/login langsung.** (T4, tetap berlaku.) Navigasi T5 tidak menambahkan tautan admin.
 
+## Paket wisata (T6)
+
+`resources/js/Components/Paket.jsx` (baru) + `resources/js/mock/paket.js` (baru) + blok `.paket*` di `app.css` (+108 baris). Dipasang di `Pages/Home.jsx` **sebelum** `<FAQ>`.
+
+**Empat paket, bukan enam.** Template florist punya 6 baris hayati; proposal hanya punya 4 paket wisata. Nama dan urutannya ikut seeder tahap 1: Wisata Anggur, Wisata Sayur, Wisata Lele, Wisata Kambing.
+
+**Bentuk data = kolom tabel `paket_wisata`** (`id_paket`, `nama_paket`, `deskripsi`, `harga`, `status_aktif`) + dua kolom tampilan yang belum ada di DB (`durasi`, `kuota`, `foto`). Field nama sengaja memakai nama kolom asli, jadi saat data asli disambungkan tidak perlu memetakan ulang. Isi `resources/js/mock/paket.js`, bukan komponen — pemisahan yang sama akan dipakai T7 nanti.
+
+**Yang ditampilkan per kartu**: foto placeholder 3/4 (`Photo.jsx`), nama paket `<h3>` (huruf judul), deskripsi [CONTOH] dari fakta proposal, durasi + kuota, harga, tombol "Detail".
+
+**Harga**: `harga` = 0 pada data dummy → ditampilkan **"Harga menyusul"**. Format rupiah (`Rp1.234`) ikut disiapkan dan otomatis muncul begitu harga diisi; tidak ada angka karangan di layar.
+
+**Durasi & kuota**: belum ada di proposal → `null` → tampil `[ISI]`, bukan dikarang.
+
+**Tautan "Detail"** → `#alur` (bukan `#paket` sendiri, bukan halaman detail yang belum ada). Label `aria-label="Lihat alur reservasi paket <nama>"` karena empat tautan berlabel sama.
+
+**Tata letak**: 1 kolom → 2 kolom @640px → 4 kolom @1024px. Kartu `.ui-card` (surface + garis 1px, sudut 0, **tanpa shadow**); foto menempel ke tepi kartu, `--surface` kartu dipakai apa adanya. Harga + tombol menempel ke dasar kartu (`margin-top: auto`) supaya keempat kartu rata bawah walau deskripsi beda panjang.
+
+**Aksesibilitas**: satu `<section id="paket">` + `<h2>`, tiap kartu `<article>` dengan `<h3>` (urutan judul benar), daftar `<ul>/<li>`, foto placeholder `role="img"` + `aria-label` berisi label foto, tombol `Detail` berupa `<a>` (bukan `<button>`) karena berpindah tempat.
+
+### Uji SSR paket (T6)
+
+`Paket` + `Pages/Home` dirender dengan `react-dom/server` (38 uji): struktur section/judul/daftar, 4 paket sesuai seeder, bentuk data = kolom DB, harga 0 → "Harga menyusul" (dan tidak ada `Rp` angka), durasi/kuota `[ISI]`, 4 placeholder foto 3/4 tanpa `<img src>` karangan, semua tautan `#alur` + aria-label unik, tanpa `href="#"`/admin/hex, dan 4 uji bundle CSS (grid, 2 kolom @640px, 4 kolom @1024px, tanpa `box-shadow` di blok paket).
+
+**Total 38/38 lolos.** Uji lama tetap hijau: T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 10,62 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -455,10 +481,10 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; `tahap-2-ui` = `639dc3e`.
-- T5 `ui/t05-layout-navigasi`: `Navigation.jsx` + `Logo.jsx` (logo PNG transparan `bmf.png`, tinggi 44px) + `.nav*`/`.logo*` di `app.css` (`scroll-padding-top`, breakpoint 640px) + revisi `Footer.jsx` (tahun di module scope); **BELUM di-merge**.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; `tahap-2-ui` = `1000074`.
+- T6 `ui/t06-paket-wisata`: `Components/Paket.jsx` + `mock/paket.js` + `.paket*` di `app.css` (4 paket, harga 0 → "Harga menyusul", durasi/kuota `[ISI]`, foto placeholder 3/4, tombol Detail → `#alur`); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 9,49 kB).
-- Belum teruji: tampilan visual, buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T5 → T6 `ui/t06-paket-wisata`.
+- Uji SSR giliran ini: Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 10,62 kB).
+- Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
+- Berikutnya: "lanjut" = merge T6 → T7 `ui/t07-jadwal-kunjungan`.
