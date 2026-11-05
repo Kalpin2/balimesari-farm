@@ -596,17 +596,42 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 - **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
+## Alur reservasi + hero (T12)
+
+`resources/js/Components/Hero.jsx` + `resources/js/Components/Alur.jsx` (baru) + blok `.hero*`/`.alr*` di `app.css` (+168 baris). `Home.jsx`: `<Hero />` dan `<Alur />` di dalam `<main id="main">`, teks scaffold tahap 1 (`app.laravel` / `app.php`, "fondasi Laravel 12 …") dihapus — parameter `app` tidak dipakai lagi.
+
+**Asal bentuk**: `Hero` dari section `opening` template (wordmark, 2 tagline, 2 tombol, foto, panel pernyataan), `Alur` dari section `dusk` (5 panel berurutan + foto). Animasi belum diambil — `scene:dusk` menyusul di T21/T22.
+
+**Hero**: `<h1>` "Bali Mesari Farm" (satu-satunya h1 di halaman), 2 `.hero__tag` — "Kebun anggur, sayur, lele, dan kambing" dan "Kunjungan edukasi di Denpasar Timur" (*Denpasar Timur* dari alamat Kesiman, bukan karangan). Aksi: **Reservasi** (`ui-btn--primary`) → `#alur`, **Lihat paket** (`ui-btn--secondary`) → `#paket`. Foto 3/2 slot 1, label "Foto: Pintu Masuk Bali Mesari Farm".
+
+**Panel pernyataan**: teks tentang jadwal sesi + batas pengunjung, lalu kalimat penutup jujur — *"Halaman ini prototipe tampilan tahap 2. Pemesanan lewat situs belum aktif — formulir dan pembayaran dibuat di tahap 3, jadi tombol Reservasi baru menurunkan ke bagian alur."* Tanpa kalimat itu tombol Reservasi terlihat seperti pemesanan yang berfungsi.
+
+**Deviasi sadar**: template memakai panel pernyataan **gelap**; di sini `--surface`, karena palet belum punya token gelap dan aturan melarang hex baru. Dicatat agar tidak dikira kelalaian.
+
+**Alur** — `<ol>` 5 `<li>`, isi dari `docs/FLOW.md`:
+1. Pilih paket — 4 paket seeder (anggur, sayur, lele, kambing); harga `[ISI]`.
+2. Pilih jadwal — 2 sesi 08.00–10.00 / 13.00–15.00, ditandai `[CONTOH]`; sisa kuota tampil di daftar jadwal.
+3. Isi data pengunjung — nama, nomor HP, email, instansi (opsional); jumlah pengunjung → total biaya + sisa kuota.
+4. Unggah bukti pembayaran — kode reservasi terbit dulu, admin verifikasi; metode pembayaran `[ISI]`.
+5. Terima e-tiket — status pemesanan `lunas`, e-tiket dengan nomor tiket + kode QR; status tiket `aktif` / `digunakan` / `batal`.
+
+Nomor besar `aria-hidden`; judul tiap langkah diawali `<span class="alr__sr">Langkah N: </span>` supaya pembaca layar tetap dapat urutannya. Footer bagian: catatan "formulir belum dibuat, pemesanan baru aktif tahap 3" + tombol **Cek status reservasi** → `#cek-status`. Tidak ada "Pesan sekarang" — tidak ada formulir untuk menerimanya.
+
+**Tata letak**: hero 1 kolom → 2 kolom (1,15fr / 1fr) mulai 900px; alur 1 → 2 kolom @640px → 5 kolom @1024px. Sudut 0, garis 1px, tanpa shadow, tanpa hex.
+
+### Uji SSR alur + hero (T12)
+
+`Hero` + `Alur` + `Pages/Home` dirender `react-dom/server` (60 uji): struktur `#opening`/`#alur` + `data-8b-section`, satu `<h1>`, 2 tagline, 2 aksi (href benar, bukan `href="#"`), foto 3/2 slot hero, panel pernyataan menyebut "prototipe" dan "belum aktif", `<ol>` 5 langkah dengan nomor 1–5 dan 5 `<h3>`, 5 judul langkah, unsur FLOW (4 paket, 2 sesi + `[CONTOH]`, kolom pengunjung, verifikasi admin, nomor tiket + QR, 3 status tiket, `[ISI]`, rujukan `docs/FLOW.md`), 5 foto 3/2 dengan label masing-masing, CTA `#cek-status`, tanpa `<img>` karangan, tanpa hex, 5 uji bundle CSS (grid hero, 2 kolom @900px, grid alur, 2 kolom @640px, 5 kolom @1024px), 5 uji halaman (urutan `#opening`<`#paket`, `#alur`<`#cek-status`, satu `<h1>`, `<main id="main">`, scaffold tahap 1 hilang).
+
+**Total 60/60 lolos.** Uji lama hijau: Galeri **35/35**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 16,94 kB, JS 468,42 kB).
+
+**Belum teruji**: tampilan visual (lebar 360–1024, mode gelap), karena server port 8000 mati.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
-- T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
-- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; T9 `ui/t09-cek-reservasi` `789dc9a` → merge `88bbf44`; T10 `ui/t10-kunjungan-grup` `808581a` → merge `3ddbc2d`; `tahap-2-ui` = `3ddbc2d`.
-- T11 `ui/t11-galeri`: `Components/Galeri.jsx` + `.gal*` di `app.css` — 6 foto 3/4 (slot 6–11) + 6 `<figcaption>` nama kegiatan; foto masih placeholder (dinyatakan terlihat), tanpa tautan Instagram; **BELUM di-merge**.
-- T10 `ui/t10-kunjungan-grup`: `Components/KunjunganGrup.jsx` + `.grp*` di `app.css` — 3 jenis kunjungan, syarat/minimal peserta/harga `[ISI]` (tidak dikarang), papan 6 foto 3/4 (slot 17–22), tanpa CTA karena formulir grup belum ada; **BELUM di-merge**.
-- T9 `ui/t09-cek-reservasi`: `Components/CekStatus.jsx` + `.cek*` di `app.css` — field `BMF-001` + tombol Cek status, `periksaKode()` diekspor, format benar dijawab jujur "pencarian ke server belum ada", arti status dari enum `pemesanan`; **BELUM di-merge**.
-- T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
-- T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
-- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
+- Tahap 1 merge PR #1. T0 `830c17a`→`f50e2b4`; T1 `fd3be6e`→`ac92298`; T2 `4c9bc71`→`87f6b98`; T3 `71896f4`→`f790328`; T4 `55ab91b`→`639dc3e`; T5 `8fe8723`→`1000074`; T6 `e0ba9c6`→`29239b1`; T7 `cefa793`→`3a7723c`; T8 `603431b`→`3b18619`; T9 `789dc9a`→`88bbf44`; T10 `808581a`→`3ddbc2d`; T11 `ca4b92d`→merge ke-11 di `tahap-2-ui`.
+- T12 `ui/t12-alur-hero`: `Components/Hero.jsx` + `Components/Alur.jsx` + `.hero*`/`.alr*` di `app.css`; scaffold tahap 1 di `Home.jsx` dibuang; hero memakai `--surface` (template gelap, token gelap belum ada); **BELUM di-merge**.
+- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500) + `bmf.jpg` sumber; varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Galeri **35/35**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
-- Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T11 → T12 `ui/t12-alur-hero`.
+- Uji SSR giliran ini: Alur+hero **60/60**, Galeri **35/35**, Grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. Build exit 0 (CSS 16,94 kB).
+- Belum teruji: tampilan visual + mode gelap + animasi; port 8000 mati.
+- Berikutnya: "lanjut" = merge T12 → T13 (varians hero + potongan gambar / `scene:hero`) — cek daftar tugas sebelum mulai.
