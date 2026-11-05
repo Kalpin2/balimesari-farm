@@ -27,8 +27,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
-| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | **menunggu persetujuan merge** |
-| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | **menunggu persetujuan merge** |
 | T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
 | T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
 | T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T6 `ui/t06-paket-wisata`**.
+Task berikutnya: **T7 `ui/t07-jadwal-kunjungan`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -414,7 +414,7 @@ Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiann
 | Tautan (lokasi) | Tujuan | Status | Dibuat di |
 |---|---|---|---|
 | Paket wisata (footer, nav) | `#paket` | **ada** | T6 |
-| Jadwal kunjungan (footer, nav) | `#jadwal` | belum dibuat | T7 |
+| Jadwal kunjungan (footer, nav) | `#jadwal` | **ada** | T7 |
 | Galeri kegiatan (footer) | `#galeri` | belum dibuat | T11 |
 | Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
 | Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
@@ -462,6 +462,30 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 
 **Total 38/38 lolos.** Uji lama tetap hijau: T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 10,62 kB).
 
+## Jadwal kunjungan (T7)
+
+`resources/js/Components/Jadwal.jsx` (baru) + `resources/js/mock/jadwal.js` (baru) + blok `.jdw*` di `app.css` (+104 baris). Dipasang di `Pages/Home.jsx` antara `<Paket />` dan `<Faq />`.
+
+**Asal bentuk**: section `school` template (daftar bertanggal + satu foto), tetapi isinya jadwal per paket (bukan kelas workshop). Satu baris = satu baris tabel `jadwal`.
+
+**Bentuk data = kolom tabel `jadwal`**: `id_jadwal`, `id_paket`, `tanggal`, `jam_mulai`, `jam_selesai`, `kuota`, `sisa_kuota`. Nama paket diambil dari `mock/paket.js` lewat `id_paket` — dua file dummy tidak saling menyalin nama.
+
+**Isi tiap baris**: `<time datetime>` tanggal, sesi jam (ikon jam), nama paket, sisa kuota ("Sisa kuota 12 dari 20"), tombol **Pilih** → `#alur`. Sesi dengan `sisa_kuota = 0` ditandai **teks "Penuh" + tebal**, tombolnya `<button disabled aria-disabled="true">` tanpa `href` — bukan penanda warna saja.
+
+**Yang ditandai contoh**: tanggal, jam, dan angka kuota adalah **`[CONTOH]`**, ditulis di catatan di atas daftar: "Tanggal, jam, dan angka kuota di bawah masih contoh [CONTOH] — kuota per sesi menyusul [ISI]". Tidak ada jadwal atau kuota nyata yang dikarang sebagai fakta.
+
+**Nama hari/bulan ditulis manual** (`HARI`/`BULAN` + `new Date('YYYY-MM-DDT00:00:00')`), bukan `Intl.DateTimeFormat`. Alasannya: hasil ICU di Node bisa beda dengan browser → peringatan hidrasi. Ada uji yang memastikan `Intl.` tidak muncul di `Jadwal.jsx`.
+
+**Tata letak**: 1 kolom di ponsel (tanggal satu baris penuh, tombol di kanan), baris jadi 5 kolom mulai 768px, daftar + foto dua kolom mulai 900px. Foto placeholder slot 23 (`school`, rasio 3/2, label "Foto: Kelas Edukasi Anak"). Sudut 0, garis 1px, tanpa shadow.
+
+**Catatan teknis**: React 19 menulis atribut `<time>` sebagai `dateTime="..."` pada HTML hasil SSR. Di HTML nama atribut tidak peka huruf besar/kecil, jadi browser membacanya sebagai `datetime` — bukan bug, dan ujinya menerima kedua penulisan.
+
+### Uji SSR jadwal (T7)
+
+`Jadwal` + `Pages/Home` dirender dengan `react-dom/server` (43 uji): struktur section/judul/daftar, 6 baris `<time>`, bentuk data = kolom `jadwal`, `id_paket` valid terhadap `PAKET`, `sisa_kuota ≤ kuota`, `jam_mulai < jam_selesai`, label tanggal manual (3 tanggal dicek), tanpa `Intl.`, teks sisa kuota lengkap, 1 sesi penuh dengan tombol `disabled` tanpa `href` + `aria-disabled`, 5 tombol Pilih berupa `<a href="#alur">`, aria-label menyebut paket/tanggal/jam, penanda `[CONTOH]`/`[ISI]`, placeholder foto 3/2, dan 4 uji bundle CSS (grid, 5 kolom @768px, 2 kolom @900px, tanpa `box-shadow`).
+
+**Total 43/43 lolos.** Uji lama tetap hijau: Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 11,81 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -481,10 +505,10 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; `tahap-2-ui` = `1000074`.
-- T6 `ui/t06-paket-wisata`: `Components/Paket.jsx` + `mock/paket.js` + `.paket*` di `app.css` (4 paket, harga 0 → "Harga menyusul", durasi/kuota `[ISI]`, foto placeholder 3/4, tombol Detail → `#alur`); **BELUM di-merge**.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; `tahap-2-ui` = `29239b1`.
+- T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 10,62 kB).
+- Uji SSR giliran ini: Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 11,81 kB).
 - Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T6 → T7 `ui/t07-jadwal-kunjungan`.
+- Berikutnya: "lanjut" = merge T7 → T8 `ui/t08-ulasan`.

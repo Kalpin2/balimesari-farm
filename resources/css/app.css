@@ -538,6 +538,112 @@ button {
     text-decoration: underline;
 }
 
+/* --- Jadwal kunjungan (T7) ---
+   Daftar baris bertanggal + satu foto. Satu kolom di ponsel, dua mulai 900px.
+   Tidak ada warna baru: "Penuh" ditandai teks + tombol nonaktif, bukan warna. */
+.jdw {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.jdw__note {
+    margin-bottom: 1rem;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.jdw__tag {
+    font-family: var(--font-body);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+.jdw__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.jdw__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.75rem;
+    padding: 1rem 0;
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.jdw__date {
+    grid-column: 1 / -1;
+    font-family: var(--font-heading);
+    font-size: 17px;
+    color: var(--text);
+}
+
+.jdw__sesi {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.jdw__paket {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.jdw__sisa {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.jdw__cta {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    min-height: 40px;
+    padding: 0 1rem;
+}
+
+/* Sesi penuh: teks tebal, bukan warna berbeda (kontras & buta warna aman). */
+.jdw__row--penuh .jdw__sisa,
+.jdw__row--penuh .jdw__date {
+    font-weight: 700;
+}
+
+.jdw__ph {
+    align-self: stretch;
+}
+
+@media (min-width: 768px) {
+    .jdw__row {
+        grid-template-columns: 1.4fr 0.9fr 1fr 1.3fr auto;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .jdw__date {
+        grid-column: auto;
+        font-size: 16px;
+    }
+
+    .jdw__cta {
+        grid-row: auto;
+        grid-column: auto;
+    }
+}
+
+@media (min-width: 900px) {
+    .jdw {
+        grid-template-columns: 1.7fr 1fr;
+    }
+}
+
 /* --- Paket wisata (T6) ---
    Grid: 1 kolom di ponsel, 2 mulai 640px, 4 mulai 1024px.
    Kartu = .ui-card (surface + garis 1px, sudut 0, tanpa shadow). */
