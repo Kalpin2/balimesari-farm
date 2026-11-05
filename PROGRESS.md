@@ -28,8 +28,8 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
-| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | **menunggu persetujuan merge** |
-| T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
+| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
 | T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
 | T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
 | T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T7 `ui/t07-jadwal-kunjungan`**.
+Task berikutnya: **T8 `ui/t08-ulasan`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -486,6 +486,26 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 
 **Total 43/43 lolos.** Uji lama tetap hijau: Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 11,81 kB).
 
+## Ulasan (T8)
+
+`resources/js/Components/Ulasan.jsx` (baru) + blok `.uls*` di `app.css` (+45 baris). Dipasang antara `<Jadwal />` dan `<Faq />`.
+
+**Asal bentuk**: section `notes` template (satu foto + satu blok teks). Isinya diganti total.
+
+**Bagian ini sengaja KOSONG**: tidak ada testimoni contoh, nama pengunjung, bintang, jumlah ulasan, atau kutipan. Yang tampil: `<h3>Belum ada ulasan</h3>` + penjelasan bahwa bagian ini dibiarkan kosong dengan sengaja karena ulasan tidak boleh dikarang + daftar isi ulasan nanti (nama paket, tanggal kunjungan, nilai dan isi ulasan) + tombol **Lihat paket wisata** → `#paket`.
+
+**Alasan**: ulasan adalah klaim orang lain. Mengarang testimoni untuk prototipe tugas = memalsukan bukti. Keadaan kosong yang jujur lebih benar daripada tiga kartu ulasan palsu yang lebih enak dilihat.
+
+**Kalau ulasan asli tersedia nanti**: ganti isi `.ui-card.uls__empty` dengan daftar kartu ulasan; grid luar + foto tidak perlu diubah.
+
+**Tata letak**: 1 kolom di ponsel, blok + foto dua kolom mulai 900px. Blok kosong bergaris **putus-putus** (penanda "belum terisi") — tetap 1px `--border`, sudut 0, tanpa shadow. Foto placeholder slot 24 (`notes`, rasio 3/4, label "Foto: Suasana Kebun untuk Ulasan").
+
+### Uji SSR ulasan (T8)
+
+`Ulasan` + `Pages/Home` dirender dengan `react-dom/server` (33 uji): struktur section/judul/`<h3>`, blok `.ui-card.uls__empty`, **tidak ada** nama pengunjung / kutipan `“”` / `★☆` / angka "N ulasan" / penanda `[CONTOH]` (diuji pada teks, bukan atribut), kalimat "belum ada ulasan yang masuk" + "tidak boleh dikarang", 3 butir daftar isi, tombol `#paket` berupa `<a>` tanpa `href="#"`/tautan admin/eksternal, placeholder 3/4, 4 uji bundle CSS (grid, 2 kolom @900px, `border-style:dashed`, tanpa `box-shadow`).
+
+**Total 33/33 lolos.** Uji lama hijau: Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 12,27 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -505,10 +525,11 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; `tahap-2-ui` = `29239b1`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; `tahap-2-ui` = `3a7723c`.
+- T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
 - T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 11,81 kB).
+- Uji SSR giliran ini: Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 12,27 kB).
 - Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T7 → T8 `ui/t08-ulasan`.
+- Berikutnya: "lanjut" = merge T8 → T9 `ui/t09-form-reservasi`.
