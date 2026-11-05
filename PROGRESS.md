@@ -25,14 +25,14 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
 | T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
-| T4 | `ui/t04-faq` | FAQ (`<details>`) | **menunggu persetujuan merge** |
-| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [ ] |
-| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [ ] |
-| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [ ] |
-| T8 | `ui/t08-ulasan` | bagian ulasan (kosong) | [ ] |
-| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
-| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
-| T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
+| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | **menunggu persetujuan merge** |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | **menunggu persetujuan merge** |
+| T11 | `ui/t11-galeri` | galeri kegiatan | **menunggu persetujuan merge** |
 | T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
 | H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
 | H02 | `ui/h02-layout-admin` | layout admin | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T4 `ui/t04-faq`**.
+Task berikutnya: **T11 `ui/t11-galeri`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -326,6 +326,260 @@ Uji SSR FAQ: **22/22 lolos** (21 uji sebelumnya + `name="faq"` pada keenam `<det
 
 Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpolate-size`, `transition-behavior: allow-discrete`, `::details-content`). Firefox saat ini belum mendukung `::details-content`, jadi otomatis jatuh ke mode tanpa animasi; itu perilaku yang diinginkan, bukan bug.
 
+## Navigasi + layout (T5)
+
+`resources/js/Components/Navigation.jsx` (baru) + aturan `.nav*` di `app.css` (+176 baris) + revisi `Footer.jsx`. Dipasang di `Pages/Home.jsx` sebelum `<main>`.
+
+**Isi navigasi**: merek (menuju `#main`), tautan Paket `#paket`, Jadwal `#jadwal`, Alur `#alur`, FAQ `#faq`, Cek Reservasi `#cek-status`, tombol "Reservasi" (`#alur`), pengalih tema, menu mobile. **Tanpa** tautan "Masuk Admin" dan **tanpa** animasi.
+
+**Logo** (`Components/Logo.jsx`, baru): `<img src="/images/logo/bmf.png" width="500" height="500">` ditampilkan setinggi 44px (`width:auto`, `object-fit: contain`) — atribut `width`/`height` asli dipertahankan supaya browser tahu rasio sebelum gambar termuat (tidak ada pergeseran tata letak). Tanpa `src`, komponen jatuh ke monogram teks "BMF" dalam kotak bergaris 1px `var(--border)`, sudut 0, tanpa shadow (`aria-hidden`). Aset: lihat bagian "Logo" di bawah.
+
+**Nama merek & breakpoint 640px**: di bawah 640px hanya logo; mulai 640px logo + nama lengkap "Bali Mesari Farm" satu baris (`white-space: nowrap` — tidak pecah per suku kata seperti bug sebelumnya). Tautan merek diberi `aria-label="Bali Mesari Farm - ke beranda"` karena nama bisa tersembunyi secara visual. Baris tautan desktop tetap baru muncul di 1024px.
+
+**Menu mobile**: `<details>`/`<summary>` bawaan HTML, tanpa state React. Panel ditutup oleh handler kecil `tutupMenu()` setelah sebuah tautan ditekan **atau** tombol Escape — fokus dikembalikan ke `summary` supaya navigasi keyboard tetap benar. Handler diekspor dan diuji langsung tanpa browser (uji SSR T5).
+
+**Pengalih tema**: `aria-label="Ganti tema"` + `aria-pressed` sebagai status yang terbaca pembaca layar. Nilai `aria-pressed` diisi setelah mount (`useEffect`) mengikuti tema nyata (sistem atau `data-theme`), sehingga render server dan render pertama klien identik — tidak ada peringatan hidrasi. Ikon matahari/bulan tetap dipilih CSS.
+
+**scroll-padding-top: 65px** pada `html` — judul bagian tidak tertutup bar navigasi sticky saat tautan jangkar ditekan.
+
+**Tata letak**: baris tautan desktop disembunyikan di bawah 1024px (`@media (min-width: 1024px)` menampilkannya). Alasannya nyata: merek + 5 tautan + pengalih tema + tombol Reservasi bertabrakan di 768–1023px. Di bawah 1024px hanya merek, pengalih tema, tombol Reservasi, dan menu mobile.
+
+**Pengalih tema** — logikanya:
+
+```js
+function temaSekarang() {
+    const root = document.documentElement;
+    return root.dataset.theme
+        ? root.dataset.theme === 'dark'
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function toggleTheme() {
+    const jadiGelap = !temaSekarang();
+    document.documentElement.dataset.theme = jadiGelap ? 'dark' : 'light';
+    setGelap(jadiGelap); // untuk aria-pressed
+}
+```
+
+`setGelap` diisi asli setelah mount (`useEffect`) supaya render server dan render pertama klien sama-sama `false` — tidak ada peringatan hidrasi.
+
+Pilihan tema **TIDAK disimpan setelah refresh**, karena `localStorage` dilarang di tahap ini. Setiap muat halaman kembali ke setelan sistem (`prefers-color-scheme`). Setelah refresh, tombol mulai lagi dari keadaan sistem — bukan bug, batasan yang disengaja. `data-theme` ditulis langsung ke `<html>`; ikon matahari/bulan dipilih lewat CSS (`:root[data-theme="dark"] .nav__theme-icon--moon{display:none}`). Satu-satunya state React adalah status `aria-pressed` tombol tema.
+
+### Logo (T5, revisi gabungan)
+
+| Butir | Keputusan |
+|---|---|
+| Format akhir | **PNG transparan** — `public/images/logo/bmf.png` (500×500, ±140 KB), dipakai lewat `<img>` tinggi 44px |
+| Asal berkas | **Dibuat pemilik** di luar repo, lalu diletakkan di `public/images/logo/` (bersama `bmf.jpg` sumber). Agent tidak mengubah isi gambar |
+| Warna latar JPEG sumber | **Putih polos `#FFFFFF`** — 288 piksel tepi semua `(255,255,255)`, stdev 0,0 (terukur, bukan perkiraan) |
+| Tile `--logo-bg` | Tidak dibuat — hanya cadangan bila PNG tidak ada; PNG ada, jadi tile dicadangkan sebagai monogram "BMF" di `Logo.jsx` |
+| Varian mode gelap / SVG | **Menyusul jika perlu** (logo saat ini bergaya untuk latar terang) |
+
+Catatan jujur soal aset: pengukuran piksel menunjukkan bidang putih **di dalam** lingkaran lambang juga menjadi transparan pada PNG ini (di JPEG sumber bidang itu putih `#FFFFFF` penuh; ±5.000 px di dalam radius lingkaran). Akibatnya di mode gelap anggur dan pisang tampak duduk langsung di latar gelap, bukan di bidang putih. Pada ukuran navigasi (48px) pemeriksaan visual komposit di `#08140D`: lambang masih terbaca, tanpa pinggiran putih, tulisan terbaca. Jika pemilik menganggap ini masalah, solusinya varian khusus mode gelap (butir terakhir tabel) — tidak diperbaiki diam-diam karena aset milik pemilik.
+
+### Uji SSR navigasi + footer (T5, setelah revisi gabungan)
+
+Rangkaian diganti `t5b` (47 uji) — mencakup semuanya di atas **plus** butir revisi:
+
+| Kelompok | Jumlah | Cakupan |
+|---|---|---|
+| Logo | 6 | `<img src="/images/logo/bmf.png">`, `width`+`height` 500 (anti-CLS), `alt`, monogram `aria-hidden` "BMF" tanpa `<img>`, logo terpakai di navigasi |
+| Struktur navigasi | 9 | `data-8b-section="navigation"`, merek → `#main` + `aria-label` lengkap + `.nav__brand-name`, 5 tautan tujuan, tombol Reservasi, tanpa `#reservasi`/`href="#"` |
+| Kontrol | 3 | `aria-label="Ganti tema"` + `aria-pressed`, menu mobile `<details>` + `summary` berlabel |
+| Handler tutup menu | 3 | `tutupMenu()` diekspor dan dipanggil langsung: menghapus `open`, mengembalikan fokus ke `summary`, aman bila bukan di dalam `<details>` |
+| Bundle CSS | 4 | `scroll-padding-top: 65px`, `.logo--img`, `.nav__brand-name` sembunyi bawaan, media query 640px |
+| Footer | 13 | judul "Alamat dan Kontak", tahun hak cipta benar, kredit 8B, alamat 3 baris, tanpa `.ft__muted`, 4+3 tautan jangkar, `#main`, tanpa admin/hex liar |
+| Halaman | 4 | navigasi sebelum `<main>`, footer sesudah `</main>`, FAQ sebelum footer, tiga `data-8b-section` |
+
+**Total 47/47 lolos, 0 gagal.** Uji lama tetap hijau: Footer **21/21**, FAQ **22/22**.
+
+Catatan: berkas uji T2 (`entry2.jsx`, 36 uji) sudah tidak ada lagi di folder scratch (dibersihkan otomatis karena tidak dipakai >24 jam), jadi uji komponen dasar tidak bisa dijalankan ulang giliran ini. Komponen T2 tidak diubah dalam revisi ini — satu-satunya perubahan yang menyentuhnya adalah `Button`/`Icon` yang dipakai `Navigation` dan keduanya lolos lewat uji T5b.
+
+### Baris bawah footer: kontras (diminta pemilik)
+
+Baris bawah memakai `--text-muted` di atas `--surface` (`.ft` berlatar `--surface`).
+
+| Bagian | Warna / latar | Terang | Gelap | Status |
+|---|---|---|---|---|
+| Hak cipta + "Design: 8B" | `--text-muted` / `--surface` | **5,83** | **7,26** | AA |
+| Tautan "Kembali ke atas" | `--text-muted` / `--surface` | **5,83** | **7,26** | AA |
+| Isi kolom "Alamat dan Kontak" | `--text` / `--surface` | **13,39** | **13,94** | AA |
+
+Tautan baris bawah diberi garis bawah supaya bisa dibedakan tanpa mengandalkan warna saja (`--text-muted` sama dengan teks sekitarnya). Hover menggelap ke `--text` (13,39/13,94).
+
+### Tautan jangkar footer + navigasi (dicek ulang di T23)
+
+Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiannya ditandai **belum dibuat** beserta task pembuatnya.
+
+| Tautan (lokasi) | Tujuan | Status | Dibuat di |
+|---|---|---|---|
+| Paket wisata (footer, nav) | `#paket` | **ada** | T6 |
+| Jadwal kunjungan (footer, nav) | `#jadwal` | **ada** | T7 |
+| Galeri kegiatan (footer) | `#galeri` | **ada** | T11 |
+| Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
+| Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
+| Cek status reservasi (footer, nav) | `#cek-status` | **ada** | T9 |
+| Kunjungan grup (footer) | `#grup` | **ada** | T10 |
+| Reservasi (tombol nav + menu mobile) | `#alur` | belum dibuat | T12 |
+| Kembali ke atas (footer) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
+| Merek "Bali Mesari Farm" (nav) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
+
+Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya menunggu task masing-masing. Dicek ulang di **T23** (verifikasi akhir) — semua harus berstatus "ada" sebelum tahap 2 ditutup.
+
+## Perubahan footer karena permintaan pemilik (T5)
+
+1. Judul kolom "Kunjungi" → **"Alamat dan Kontak"**.
+2. Warna teks dan jarak baris kolom itu disamakan: semua baris `--text`, jarak `0.5rem` dari `.ft__col`. Jam buka tidak lagi lebih redup (`.ft__muted` dihapus).
+3. Alamat jadi satu blok `<address class="ft__addr">` berisi tiga baris utuh: `Kelurahan Kesiman` / `Kecamatan Denpasar Timur` / `Denpasar, Bali [ISI: kode pos]`. Tiap baris fakta lengkap, jadi tidak ada kata yang jatuh sendirian di 1440px. `font-style` address dimatikan (browser memiringkan bawaan).
+4. Baris bawah footer: hak cipta `© {tahun berjalan} Bali Mesari Farm` (tahun dihitung `new Date().getFullYear()`, tanpa mengarang tahun lain) + kredit `Design: 8B` → `https://8b.com/`. Kontras AA terang & gelap (tabel di atas).
+5. Tautan jangkar footer tidak dihapus, tidak diberi tujuan palsu; daftar status ada di tabel atas, dicek ulang T23.
+
+**Diminta pemilik: tautan admin dicabut dari footer, akses lewat /admin/login langsung.** (T4, tetap berlaku.) Navigasi T5 tidak menambahkan tautan admin.
+
+## Paket wisata (T6)
+
+`resources/js/Components/Paket.jsx` (baru) + `resources/js/mock/paket.js` (baru) + blok `.paket*` di `app.css` (+108 baris). Dipasang di `Pages/Home.jsx` **sebelum** `<FAQ>`.
+
+**Empat paket, bukan enam.** Template florist punya 6 baris hayati; proposal hanya punya 4 paket wisata. Nama dan urutannya ikut seeder tahap 1: Wisata Anggur, Wisata Sayur, Wisata Lele, Wisata Kambing.
+
+**Bentuk data = kolom tabel `paket_wisata`** (`id_paket`, `nama_paket`, `deskripsi`, `harga`, `status_aktif`) + dua kolom tampilan yang belum ada di DB (`durasi`, `kuota`, `foto`). Field nama sengaja memakai nama kolom asli, jadi saat data asli disambungkan tidak perlu memetakan ulang. Isi `resources/js/mock/paket.js`, bukan komponen — pemisahan yang sama akan dipakai T7 nanti.
+
+**Yang ditampilkan per kartu**: foto placeholder 3/4 (`Photo.jsx`), nama paket `<h3>` (huruf judul), deskripsi [CONTOH] dari fakta proposal, durasi + kuota, harga, tombol "Detail".
+
+**Harga**: `harga` = 0 pada data dummy → ditampilkan **"Harga menyusul"**. Format rupiah (`Rp1.234`) ikut disiapkan dan otomatis muncul begitu harga diisi; tidak ada angka karangan di layar.
+
+**Durasi & kuota**: belum ada di proposal → `null` → tampil `[ISI]`, bukan dikarang.
+
+**Tautan "Detail"** → `#alur` (bukan `#paket` sendiri, bukan halaman detail yang belum ada). Label `aria-label="Lihat alur reservasi paket <nama>"` karena empat tautan berlabel sama.
+
+**Tata letak**: 1 kolom → 2 kolom @640px → 4 kolom @1024px. Kartu `.ui-card` (surface + garis 1px, sudut 0, **tanpa shadow**); foto menempel ke tepi kartu, `--surface` kartu dipakai apa adanya. Harga + tombol menempel ke dasar kartu (`margin-top: auto`) supaya keempat kartu rata bawah walau deskripsi beda panjang.
+
+**Aksesibilitas**: satu `<section id="paket">` + `<h2>`, tiap kartu `<article>` dengan `<h3>` (urutan judul benar), daftar `<ul>/<li>`, foto placeholder `role="img"` + `aria-label` berisi label foto, tombol `Detail` berupa `<a>` (bukan `<button>`) karena berpindah tempat.
+
+### Uji SSR paket (T6)
+
+`Paket` + `Pages/Home` dirender dengan `react-dom/server` (38 uji): struktur section/judul/daftar, 4 paket sesuai seeder, bentuk data = kolom DB, harga 0 → "Harga menyusul" (dan tidak ada `Rp` angka), durasi/kuota `[ISI]`, 4 placeholder foto 3/4 tanpa `<img src>` karangan, semua tautan `#alur` + aria-label unik, tanpa `href="#"`/admin/hex, dan 4 uji bundle CSS (grid, 2 kolom @640px, 4 kolom @1024px, tanpa `box-shadow` di blok paket).
+
+**Total 38/38 lolos.** Uji lama tetap hijau: T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 10,62 kB).
+
+## Jadwal kunjungan (T7)
+
+`resources/js/Components/Jadwal.jsx` (baru) + `resources/js/mock/jadwal.js` (baru) + blok `.jdw*` di `app.css` (+104 baris). Dipasang di `Pages/Home.jsx` antara `<Paket />` dan `<Faq />`.
+
+**Asal bentuk**: section `school` template (daftar bertanggal + satu foto), tetapi isinya jadwal per paket (bukan kelas workshop). Satu baris = satu baris tabel `jadwal`.
+
+**Bentuk data = kolom tabel `jadwal`**: `id_jadwal`, `id_paket`, `tanggal`, `jam_mulai`, `jam_selesai`, `kuota`, `sisa_kuota`. Nama paket diambil dari `mock/paket.js` lewat `id_paket` — dua file dummy tidak saling menyalin nama.
+
+**Isi tiap baris**: `<time datetime>` tanggal, sesi jam (ikon jam), nama paket, sisa kuota ("Sisa kuota 12 dari 20"), tombol **Pilih** → `#alur`. Sesi dengan `sisa_kuota = 0` ditandai **teks "Penuh" + tebal**, tombolnya `<button disabled aria-disabled="true">` tanpa `href` — bukan penanda warna saja.
+
+**Yang ditandai contoh**: tanggal, jam, dan angka kuota adalah **`[CONTOH]`**, ditulis di catatan di atas daftar: "Tanggal, jam, dan angka kuota di bawah masih contoh [CONTOH] — kuota per sesi menyusul [ISI]". Tidak ada jadwal atau kuota nyata yang dikarang sebagai fakta.
+
+**Nama hari/bulan ditulis manual** (`HARI`/`BULAN` + `new Date('YYYY-MM-DDT00:00:00')`), bukan `Intl.DateTimeFormat`. Alasannya: hasil ICU di Node bisa beda dengan browser → peringatan hidrasi. Ada uji yang memastikan `Intl.` tidak muncul di `Jadwal.jsx`.
+
+**Tata letak**: 1 kolom di ponsel (tanggal satu baris penuh, tombol di kanan), baris jadi 5 kolom mulai 768px, daftar + foto dua kolom mulai 900px. Foto placeholder slot 23 (`school`, rasio 3/2, label "Foto: Kelas Edukasi Anak"). Sudut 0, garis 1px, tanpa shadow.
+
+**Catatan teknis**: React 19 menulis atribut `<time>` sebagai `dateTime="..."` pada HTML hasil SSR. Di HTML nama atribut tidak peka huruf besar/kecil, jadi browser membacanya sebagai `datetime` — bukan bug, dan ujinya menerima kedua penulisan.
+
+### Uji SSR jadwal (T7)
+
+`Jadwal` + `Pages/Home` dirender dengan `react-dom/server` (43 uji): struktur section/judul/daftar, 6 baris `<time>`, bentuk data = kolom `jadwal`, `id_paket` valid terhadap `PAKET`, `sisa_kuota ≤ kuota`, `jam_mulai < jam_selesai`, label tanggal manual (3 tanggal dicek), tanpa `Intl.`, teks sisa kuota lengkap, 1 sesi penuh dengan tombol `disabled` tanpa `href` + `aria-disabled`, 5 tombol Pilih berupa `<a href="#alur">`, aria-label menyebut paket/tanggal/jam, penanda `[CONTOH]`/`[ISI]`, placeholder foto 3/2, dan 4 uji bundle CSS (grid, 5 kolom @768px, 2 kolom @900px, tanpa `box-shadow`).
+
+**Total 43/43 lolos.** Uji lama tetap hijau: Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 11,81 kB).
+
+## Ulasan (T8)
+
+`resources/js/Components/Ulasan.jsx` (baru) + blok `.uls*` di `app.css` (+45 baris). Dipasang antara `<Jadwal />` dan `<Faq />`.
+
+**Asal bentuk**: section `notes` template (satu foto + satu blok teks). Isinya diganti total.
+
+**Bagian ini sengaja KOSONG**: tidak ada testimoni contoh, nama pengunjung, bintang, jumlah ulasan, atau kutipan. Yang tampil: `<h3>Belum ada ulasan</h3>` + penjelasan bahwa bagian ini dibiarkan kosong dengan sengaja karena ulasan tidak boleh dikarang + daftar isi ulasan nanti (nama paket, tanggal kunjungan, nilai dan isi ulasan) + tombol **Lihat paket wisata** → `#paket`.
+
+**Alasan**: ulasan adalah klaim orang lain. Mengarang testimoni untuk prototipe tugas = memalsukan bukti. Keadaan kosong yang jujur lebih benar daripada tiga kartu ulasan palsu yang lebih enak dilihat.
+
+**Kalau ulasan asli tersedia nanti**: ganti isi `.ui-card.uls__empty` dengan daftar kartu ulasan; grid luar + foto tidak perlu diubah.
+
+**Tata letak**: 1 kolom di ponsel, blok + foto dua kolom mulai 900px. Blok kosong bergaris **putus-putus** (penanda "belum terisi") — tetap 1px `--border`, sudut 0, tanpa shadow. Foto placeholder slot 24 (`notes`, rasio 3/4, label "Foto: Suasana Kebun untuk Ulasan").
+
+### Uji SSR ulasan (T8)
+
+`Ulasan` + `Pages/Home` dirender dengan `react-dom/server` (33 uji): struktur section/judul/`<h3>`, blok `.ui-card.uls__empty`, **tidak ada** nama pengunjung / kutipan `“”` / `★☆` / angka "N ulasan" / penanda `[CONTOH]` (diuji pada teks, bukan atribut), kalimat "belum ada ulasan yang masuk" + "tidak boleh dikarang", 3 butir daftar isi, tombol `#paket` berupa `<a>` tanpa `href="#"`/tautan admin/eksternal, placeholder 3/4, 4 uji bundle CSS (grid, 2 kolom @900px, `border-style:dashed`, tanpa `box-shadow`).
+
+**Total 33/33 lolos.** Uji lama hijau: Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 12,27 kB).
+
+## Cek status reservasi (T9)
+
+`resources/js/Components/CekStatus.jsx` (baru) + blok `.cek*` di `app.css` (+89 baris). Dipasang antara `<Ulasan />` dan `<Faq />`.
+
+**Asal bentuk**: section `contact` template (kartu form + daftar keterangan). Isinya diganti form kode + arti status.
+
+**Form**: satu field `#cek-kode` + tombol **Cek status** (`type="submit"`), `noValidate`, `autoComplete="off"`, `autoCapitalize="characters"`, placeholder `BMF-001`, hint "Format: BMF diikuti 3 angka, contoh BMF-001." Format diambil dari `docs/FLOW.md` (`BMF-xxx`), bukan dikarang.
+
+**Jujur soal kemampuan**: form belum bisa mencari apa pun — pencarian butuh backend + data reservasi (tahap 3). Jadi setelah format diperiksa:
+- kosong → "Kode reservasi belum diisi."
+- format salah → "Format kode: BMF diikuti 3 angka, contoh BMF-001." (garis `--primary-dark` + ikon `alert`, `aria-invalid`, `aria-describedby` → `#cek-kode-error`)
+- format benar → **"Kode BMF-001 formatnya benar, tetapi pencarian ke server belum ada di tahap ini. Data reservasi baru tersimpan setelah backend dibuat, jadi status kode ini belum bisa ditampilkan."** (`role="status"`)
+
+Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu (`TKT-`, `kode_qr`).
+
+**Daftar arti status** memakai nilai kolom `status` tabel `pemesanan` apa adanya — `menunggu` / `lunas` / `batal` (`enum` di `2026_01_01_000005_create_pemesanan_table.php`), ditulis di `<dl>`. Bukan istilah karangan tampilan.
+
+**Catatan**: halaman pemesanan (yang menerbitkan kode) baru dibuat tahap 3, jadi sekarang belum ada kode yang bisa dicek — dinyatakan terlihat di bagian bawah, ditandai `[ISI]`.
+
+**Fungsi `periksaKode(nilai)` diekspor** supaya logika format bisa diuji tanpa browser (trim + uppercase dulu, lalu pola `^BMF-\d{3}$`).
+
+**Tata letak**: kartu form + daftar keterangan, 1 kolom di ponsel, 2 kolom mulai 900px. Sudut 0, garis 1px, tanpa shadow.
+
+### Uji SSR cek status (T9)
+
+`CekStatus` + `Pages/Home` + `periksaKode` (42 uji): 7 uji logika kode (valid, 2 angka, kosong, spasi + huruf kecil), struktur section/form, atribut input (`type`, `placeholder`, `autoComplete`, `autoCapitalize`, `aria-describedby`, `for`), tombol `type="submit"` tidak disabled, 3 arti status + nilainya (`<code>menunggu</code>`/`lunas`/`batal`), catatan tabel `pemesanan`, penanda `[ISI]`, tanpa status karangan / `TKT-` / `kode_qr` / tautan admin, dan 4 uji bundle CSS.
+
+**Total 42/42 lolos.** Uji lama hijau: Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 13,49 kB).
+
+**Belum teruji**: perilaku submit di browser (state React) — tidak ada browser di sini; yang diuji hanya fungsi `periksaKode` yang dipanggil submit.
+
+## Kunjungan grup (T10)
+
+`resources/js/Components/KunjunganGrup.jsx` (baru) + blok `.grp*` di `app.css` (+82 baris). Dipasang antara `<Jadwal />` dan `<Ulasan />`.
+
+**Asal bentuk**: section `events` template (kepala dua kolom + papan 6 foto). Isinya diganti kunjungan sekolah, instansi, dan edukasi anak.
+
+**Tiga jenis kunjungan**: Kunjungan sekolah (rombongan murid + pendamping guru), Kunjungan instansi (kantor/komunitas/perguruan tinggi), Edukasi anak (kelas singkat menanam dan memberi pakan). Tiap jenis punya baris syarat bertanda `[ISI]`:
+- sekolah — minimal peserta dan harga per murid
+- instansi — minimal peserta dan harga per rombongan
+- edukasi anak — usia peserta dan durasi
+
+**Yang tidak dikarang**: minimal peserta, harga grup, durasi, dan kuota. Semuanya `[ISI]` di tempatnya, plus catatan: "Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup juga belum punya formulir sendiri — jalurnya menyusul `[ISI]`." Tidak ada "minimal 20 orang" atau "Rp 25.000/anak" yang masuk akal tapi karangan — masuk daftar isian wajib no. 11 di atas.
+
+**Tanpa CTA**: tombol "Ajukan kunjungan grup" sengaja belum ada karena belum ada formulir/jalur resminya. Tombol ke jangkar kosong = janji palsu.
+
+**Papan foto**: 6 slot (17–22) rasio 3/4, label sesuai daftar foto: Kunjungan Sekolah, Kunjungan Instansi, Peserta Edukasi Anak, Kegiatan Kelompok di Kebun, Foto Bersama Pengunjung, Pemandu Menjelaskan Paket. Papan 2 kolom di ponsel → 3 @640px → 6 @1024px.
+
+### Uji SSR kunjungan grup (T10)
+
+`KunjunganGrup` + `Pages/Home` (36 uji): struktur section/judul/eyebrow, 3 jenis + keterangannya, 3 baris syarat `[ISI]`, catatan "belum ditetapkan"/"belum punya formulir", **tidak ada** minimal peserta / harga `Rp` / durasi / kuota karangan, tanpa tautan jangkar kosong, 6 slot foto 3/4 dengan 6 label yang benar, tanpa `<img>` karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
+
+**Total 36/36 lolos.** Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
+
+## Galeri kegiatan (T11)
+
+`resources/js/Components/Galeri.jsx` (baru) + blok `.gal*` di `app.css` (+42 baris). Dipasang antara `<KunjunganGrup />` dan `<Ulasan />`.
+
+**Asal bentuk**: section `work` template (grid 6 foto berjudul). Isinya diganti kegiatan kebun.
+
+**6 butir**: Deretan anggur di para-para, Panen sayur, Pemberian pakan lele, Interaksi dengan kambing, Pengunjung edukasi anak, Menanam bibit. Tiap butir `<li><figure>` + `Photo` 3/4 (slot 6–11) + `<figcaption>` nama kegiatan.
+
+**Jujur soal foto**: intro menyatakan "Fotonya menyusul; yang tampil sekarang kotak berlabel." Caption menyebut kegiatan, bukan klaim kejadian — tidak ada tanggal, nama pengunjung, atau jumlah peserta karangan.
+
+**Tanpa tautan Instagram**: sosial media pemilik masih `[ISI]` (daftar isian no. 5), jadi tautan "lihat semua di Instagram" tidak dibuat. Tautan ke halaman kosong = janji palsu.
+
+**Grid**: 2 kolom di ponsel → 3 @640px → 6 @1024px. Sudut 0, tanpa shadow.
+
+### Uji SSR galeri (T11)
+
+`Galeri` + `Pages/Home` (35 uji): struktur section/judul/eyebrow, 6 `<li>` + 6 `<figure>` + 6 `<figcaption>`, 6 slot 3/4 `role="img"` tanpa `<img>`, 6 label foto benar, 6 caption benar, kalimat "Fotonya menyusul", tanpa tautan Instagram/eksternal, tanpa tanggal/nama/jumlah peserta karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
+
+**Total 35/35 lolos.** Uji lama hijau: Grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -337,16 +591,22 @@ Catatan: animasi hanya aktif di browser yang mendukung **ketiganya** (`interpola
 ## Belum teruji
 
 - **Tampilan token di browser: BELUM TERUJI.** Server port 8000 (PID 11188) sudah tidak hidup saat T1 (`curl` → exit 7, connection refused). Browser otomatis juga tidak bisa membuka `127.0.0.1`. Yang terbukti hanya: `npm.cmd run build` exit 0 dan isi bundle `public/build/assets/app-DMkTsZeI.css` memuat ketiga blok token (`:root` terang, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`).
+- **Navigasi T5 (menu mobile, pengalih tema, sticky) tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah menu mobile benar-benar terbuka/menutup dan panelnya tidak terpotong di layar 360px; apakah `position: sticky` pada `.nav` menempel dan `scroll-padding-top: 65px` pas (tidak terlalu kecil/besar); apakah tombol tema benar-benar mengganti seluruh token saat diklik (`toggleTheme` teruji strukturnya, tidak dieksekusi di browser); apakah ikon matahari/bulan bertukar; apakah nama merek tidak pecah dan tidak bertabrakan di 360, 375, 640, 768, dan 1024px (SSR + aturan CSS `white-space: nowrap` + breakpoint 640px sudah terbukti ada di bundle, tampilan nyata belum); bagaimana logo terlihat di mode terang vs gelap pada 360–1024px (komposit gambar di luar repo sudah diperiksa: 48px terbaca di `#FDFDFB` dan `#08140D`, tanpa pinggiran putih; interior transparan — lihat catatan "Logo"). Baca-juga: pilihan tema hilang setelah refresh — disengaja.
 - **Animasi FAQ T4 tidak bisa diperiksa tanpa browser.** Yang belum terbukti: apakah transisi `block-size` benar-benar halus (tidak melompat/berkedip), fade jawaban terasa pas, chevron berbalik seirama, item lain menutup mulus saat accordion eksklusif aktif. Juga belum diuji `prefers-reduced-motion: reduce` di OS sungguhan. Yang terbukti hanya: aturan CSS ada di bundle, berada di dalam dua `@supports`, dan tidak ada nilai shadow/radius/hex liar.
 - **Komponen T2 + footer T3 + FAQ T4 baru terbukti lewat render SSR** (esbuild + `react-dom/server`). Footer & FAQ sudah diimpor `Pages/Home.jsx` sehingga ikut ter-bundle Vite, tetapi **tampilan visual di browser BELUM TERUJI**: server port 8000 mati (PID 11188), browser otomatis tidak bisa membuka `127.0.0.1`. Yang belum dicek: ukuran tombol, jarak antar kolom, perilaku 3 kolom → 1 kolom di ponsel, mode gelap (`--surface` gelap `#122617`), **putaran chevron 180° dan latar `--surface` pada `details[open]`** — keduanya murni CSS, tidak bisa dilihat dari SSR.
 - `npm.cmd run build` lolos di `ui/t00-prasyarat-skill` (Vite 7.3.7, 782 modul, 8,87 s). Rendering browser untuk komponen baru belum ada (belum ada komponen baru).
 - Skill `karpathy-guidelines`: hanya dibaca isinya; tidak ada script sehingga tidak ada yang perlu dijalankan. Efek pedoman pada kode belum bisa dibuktikan sebelum task kode pertama (T1).
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
-- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; `tahap-2-ui` = `87f6b98`.
-- T3 `ui/t03-footer` `71896f4` → merge `f790328`; `tahap-2-ui` = `f790328`.
-- T4 `ui/t04-faq`: `Components/Faq.jsx` + aturan `.faq*` di `app.css`, dipasang di `Pages/Home.jsx`; `<details name="faq">` (accordion eksklusif), item pertama `open`, animasi CSS berlapis `@supports`, pengantar netral, 4 `[ISI]` di jawaban; **BELUM di-merge**.
-- Tautan admin dicabut dari footer (diminta pemilik); `/admin/login` tetap ada, `routes/web.php` tidak diubah.
-- Uji SSR terakhir: T2 **36/36**, Footer **18/18**, FAQ **22/22** = total 76/76 lolos. `npm.cmd run build` exit 0 (2,87 s, CSS 6,74 kB).
-- Belum teruji: tampilan visual + **kehalusan animasi** di browser (port 8000 mati; hanya render SSR + isi bundle yang terbukti).
-- Berikutnya: "lanjut" = merge T4 (commit di HEAD `ui/t04-faq`) → T5 `ui/t05-layout-navigasi`.
+- T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; T9 `ui/t09-cek-reservasi` `789dc9a` → merge `88bbf44`; T10 `ui/t10-kunjungan-grup` `808581a` → merge `3ddbc2d`; `tahap-2-ui` = `3ddbc2d`.
+- T11 `ui/t11-galeri`: `Components/Galeri.jsx` + `.gal*` di `app.css` — 6 foto 3/4 (slot 6–11) + 6 `<figcaption>` nama kegiatan; foto masih placeholder (dinyatakan terlihat), tanpa tautan Instagram; **BELUM di-merge**.
+- T10 `ui/t10-kunjungan-grup`: `Components/KunjunganGrup.jsx` + `.grp*` di `app.css` — 3 jenis kunjungan, syarat/minimal peserta/harga `[ISI]` (tidak dikarang), papan 6 foto 3/4 (slot 17–22), tanpa CTA karena formulir grup belum ada; **BELUM di-merge**.
+- T9 `ui/t09-cek-reservasi`: `Components/CekStatus.jsx` + `.cek*` di `app.css` — field `BMF-001` + tombol Cek status, `periksaKode()` diekspor, format benar dijawab jujur "pencarian ke server belum ada", arti status dari enum `pemesanan`; **BELUM di-merge**.
+- T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
+- T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
+- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
+- Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
+- Uji SSR giliran ini: Galeri **35/35**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
+- Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
+- Berikutnya: "lanjut" = merge T11 → T12 `ui/t12-alur-hero`.
