@@ -96,6 +96,12 @@ body {
     padding: 0;
 }
 
+/* Judul bagian tidak tertutup bar navigasi yang sticky saat tautan jangkar ditekan.
+   Nilai = tinggi .nav__inner (64px) + border bawah. */
+html {
+    scroll-padding-top: 65px;
+}
+
 body {
     background: var(--background);
     color: var(--text);
@@ -339,6 +345,212 @@ button {
     flex: none;
 }
 
+/* ----------------------------------------------------------- navigasi -- */
+
+.nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--background);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.nav__inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.5rem 1.25rem;
+    min-height: 64px;
+}
+
+/* Merek = logo + nama, satu tautan beranda (menuju #main). Tidak ada item
+   "Beranda" terpisah. Di bawah 640px hanya logo; nama muncul mulai 640px. */
+.nav__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.nav__brand-name {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    line-height: 1.2;
+    white-space: nowrap; /* nama lengkap tidak pecah per suku kata */
+}
+
+.nav__brand:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+/* --- logo (Components/Logo.jsx) --- */
+.logo {
+    display: inline-block;
+    flex: none;
+}
+
+.logo--img {
+    width: auto; /* tinggi tetap 44px, lebar mengikuti rasio asli */
+    object-fit: contain;
+}
+
+/* Cadangan bila berkas logo tidak ada: monogram teks di kotak bergaris. */
+.logo--mono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: var(--border-width) solid var(--border);
+    border-radius: 0;
+    font-family: var(--font-display);
+    font-weight: var(--fw-display);
+    font-size: 14px;
+    color: var(--text);
+}
+
+/* Nama lengkap disembunyikan di bawah 640px; logo tetap tampil. */
+.nav__brand-name {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .nav__brand-name {
+        display: inline;
+    }
+}
+
+/* Baris tautan desktop disembunyikan di bawah 1024px: merek + 5 tautan +
+   pengalih tema + tombol Reservasi bertabrakan di 768-1023px. */
+.nav__links {
+    display: none;
+}
+
+.nav__links a {
+    color: var(--text);
+    text-decoration: none;
+    padding: 0.5rem 0.25rem;
+}
+
+.nav__links a:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+.nav__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+/* Pengalih tema. mode terang → ikon bulan; mode gelap → ikon matahari.
+   Tombol tanpa teks, jadi aria-label wajib (lihat Navigation.jsx). */
+.nav__theme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+}
+
+.nav__theme:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.nav__theme-icon--sun {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nav__theme-icon--moon {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .nav__theme-icon--sun {
+        display: block;
+    }
+}
+
+:root[data-theme="dark"] .nav__theme-icon--moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .nav__theme-icon--sun {
+    display: block;
+}
+
+/* Menu mobile: <details> bawaan, tanpa state React. */
+.nav__menu {
+    position: relative;
+}
+
+.nav__menu > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    list-style: none;
+}
+
+.nav__menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.nav__menu[open] > summary {
+    border-color: var(--primary);
+}
+
+.nav__mobile {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    display: grid;
+    gap: 0.25rem;
+    min-width: 220px;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+}
+
+.nav__mobile a {
+    padding: 0.5rem 0.25rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.nav__mobile a:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+@media (min-width: 1024px) {
+    .nav__links {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        margin-left: 1rem;
+    }
+
+    .nav__menu {
+        display: none;
+    }
+}
+
 /* --------------------------------------------------------------- footer -- */
 
 .ft {
@@ -415,8 +627,21 @@ button {
     text-decoration: underline;
 }
 
-.ft__muted {
-    color: var(--text-muted);
+/* T5: kolom "Alamat dan Kontak" — semua baris satu warna (--text, 13,39/13,94
+   di atas --surface) dan satu jarak (0.5rem dari .ft__col). Jam buka tidak lagi
+   lebih redup dari baris lain. */
+.ft__contact p,
+.ft__addr {
+    color: var(--text);
+}
+
+/* Alamat dipecah per baris sendiri: tidak ada baris yang bergantung pada
+   panjang 1440px, jadi tidak ada kata yatim. Font address dimiringkan browser
+   secara bawaan → dimatikan. */
+.ft__addr {
+    display: grid;
+    gap: 0.5rem;
+    font-style: normal;
 }
 
 .ft__base {
@@ -432,8 +657,14 @@ button {
     color: var(--text-muted);
 }
 
+/* Baris bawah: --text-muted di atas --surface = 5,83 terang / 7,26 gelap (AA). */
 .ft__base a {
     color: var(--text-muted);
+    text-decoration: underline;
+}
+
+.ft__base a:hover {
+    color: var(--text);
 }
 
 /* ------------------------------------------------------------------ faq -- */
