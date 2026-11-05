@@ -538,6 +538,79 @@ button {
     text-decoration: underline;
 }
 
+/* --- Login admin (H01) ---
+   Satu kartu di tengah, tanpa navigasi landing. Di halaman admin tidak ada
+   Lenis/ScrollTrigger (aturan animasi: hanya landing page). */
+.login {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 3rem 1.25rem;
+}
+
+.login__box {
+    width: 100%;
+    max-width: 380px;
+}
+
+.login__mark {
+    display: block;
+    margin-bottom: 1.25rem;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.login__mark:hover {
+    color: var(--primary-dark);
+}
+
+.login__card {
+    max-width: 100%;
+    padding: 1.5rem;
+}
+
+.login__title {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.login__sub {
+    margin-top: 0.35rem;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.login__form {
+    display: grid;
+    gap: 1rem;
+    justify-items: stretch;
+    margin-top: 1.5rem;
+}
+
+.login__submit {
+    width: 100%;
+    margin-top: 0.25rem;
+}
+
+.login__back {
+    margin-top: 1rem;
+    font-size: 13px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.login__back a {
+    color: var(--text-muted);
+}
+
+.login__back a:hover {
+    color: var(--primary-dark);
+}
+
 /* --- Hero statis (T12b) ---
    Wordmark + 2 tagline + 2 aksi + foto; panel pernyataan memakai --surface. */
 .hero {

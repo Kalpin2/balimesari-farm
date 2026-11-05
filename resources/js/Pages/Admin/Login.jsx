@@ -1,5 +1,15 @@
 import { Head, useForm } from '@inertiajs/react';
+import Card from '../../Components/Card';
+import FormField from '../../Components/FormField';
+import Button from '../../Components/Button';
 
+/*
+ * H01 — restyle halaman login admin memakai tokens + komponen T2.
+ * Logika auth TIDAK diubah: useForm({username,password}) → post('/admin/login').
+ *
+ * Tanpa navigasi landing dan tanpa foto: halaman ini untuk pengelola, bukan
+ * pengunjung. Hanya wordmark teks + kartu form + jalan kembali ke beranda.
+ */
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm({
         username: '',
@@ -15,52 +25,49 @@ export default function Login() {
         <>
             <Head title="Masuk Admin" />
 
-            <main style={{ maxWidth: 380, margin: '0 auto', padding: '6rem 1.25rem' }}>
-                <h1 style={{ fontSize: 26, margin: '0 0 .35rem' }}>Masuk Admin</h1>
-                <p style={{ margin: '0 0 2rem', fontSize: 14, opacity: .65 }}>
-                    Bali Mesari Farm
-                </p>
+            <main className="login">
+                <div className="login__box">
+                    <a className="login__mark" href="/">
+                        Bali Mesari Farm
+                    </a>
 
-                <form onSubmit={submit} noValidate>
-                    <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }} htmlFor="username">
-                        Username
-                    </label>
-                    <input
-                        id="username"
-                        type="text"
-                        value={data.username}
-                        onChange={(e) => setData('username', e.target.value)}
-                        autoComplete="username"
-                        autoFocus
-                        style={{ width: '100%', padding: '.6rem .7rem', boxSizing: 'border-box', marginBottom: 4 }}
-                    />
-                    {errors.username && (
-                        <p style={{ color: '#b42318', fontSize: 12, margin: '0 0 12px' }}>{errors.username}</p>
-                    )}
+                    <Card className="login__card">
+                        <h1 className="login__title">Masuk Admin</h1>
+                        <p className="login__sub">Halaman pengelola, bukan untuk pengunjung.</p>
 
-                    <label style={{ display: 'block', fontSize: 13, margin: '10px 0 6px' }} htmlFor="password">
-                        Password
-                    </label>
-                    <input
-                        id="password"
-                        type="password"
-                        value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
-                        autoComplete="current-password"
-                        style={{ width: '100%', padding: '.6rem .7rem', boxSizing: 'border-box', marginBottom: 18 }}
-                    />
-                    {errors.password && (
-                        <p style={{ color: '#b42318', fontSize: 12, margin: '0 0 12px' }}>{errors.password}</p>
-                    )}
+                        <form className="login__form" onSubmit={submit} noValidate>
+                            <FormField
+                                id="username"
+                                name="username"
+                                label="Username"
+                                value={data.username}
+                                onChange={(e) => setData('username', e.target.value)}
+                                autoComplete="username"
+                                autoFocus
+                                error={errors.username}
+                            />
 
-                    <button
-                        type="submit"
-                        disabled={processing}
-                        style={{ width: '100%', padding: '.7rem', fontSize: 15, cursor: 'pointer' }}
-                    >
-                        {processing ? 'Memproses...' : 'Masuk'}
-                    </button>
-                </form>
+                            <FormField
+                                id="password"
+                                name="password"
+                                type="password"
+                                label="Password"
+                                value={data.password}
+                                onChange={(e) => setData('password', e.target.value)}
+                                autoComplete="current-password"
+                                error={errors.password}
+                            />
+
+                            <Button type="submit" variant="primary" disabled={processing} className="login__submit">
+                                {processing ? 'Memproses...' : 'Masuk'}
+                            </Button>
+                        </form>
+                    </Card>
+
+                    <p className="login__back">
+                        <a href="/">Kembali ke beranda</a>
+                    </p>
+                </div>
             </main>
         </>
     );
