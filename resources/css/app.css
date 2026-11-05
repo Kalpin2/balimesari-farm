@@ -538,6 +538,178 @@ button {
     text-decoration: underline;
 }
 
+/* --- Hero statis (T12b) ---
+   Wordmark + 2 tagline + 2 aksi + foto; panel pernyataan memakai --surface. */
+.hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 3rem 1.25rem 0;
+}
+
+.hero__top {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.hero__eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.hero__mark {
+    margin: 0.5rem 0 0.75rem;
+    font-family: var(--font-heading);
+    font-size: clamp(34px, 8vw, var(--fs-display));
+    line-height: 1.05;
+    color: var(--text);
+    /* Nama panjang tanpa spasi di layar sempit tetap utuh */
+    overflow-wrap: break-word;
+}
+
+.hero__tag {
+    font-size: 17px;
+    color: var(--text-muted);
+}
+
+.hero__tag + .hero__tag {
+    margin-top: 0.25rem;
+}
+
+.hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.hero__night {
+    max-width: 1120px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+}
+
+.hero__label {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+.hero__statement {
+    max-width: 62ch;
+    font-size: 17px;
+    color: var(--text);
+}
+
+.hero__close {
+    max-width: 62ch;
+    margin-top: 0.75rem;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* --- Alur reservasi (T12a) ---
+   5 langkah bernomor: 1 kolom -> 2 @640px -> 5 @1024px. */
+.alr__list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alr__step {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    padding-top: 1rem;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.alr__num {
+    font-family: var(--font-heading);
+    font-size: 28px;
+    line-height: 1;
+    color: var(--text-muted);
+}
+
+.alr__title {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--text);
+}
+
+.alr__text {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.alr__ph {
+    margin-top: 0.25rem;
+}
+
+/* Nomor sudah aria-hidden; "Langkah N:" hanya untuk pembaca layar. */
+.alr__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.alr__foot {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.alr__note {
+    max-width: 62ch;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+    .alr__list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 900px) {
+    .hero {
+        padding: 4rem 1.25rem 0;
+    }
+
+    .hero__top {
+        grid-template-columns: 1.15fr 1fr;
+        gap: 2rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .alr__list {
+        grid-template-columns: repeat(5, 1fr);
+    }
+}
+
 /* --- Galeri kegiatan (T11) ---
    Grid 6 foto berjudul: 2 kolom -> 3 @640px -> 6 @1024px. */
 .gal {
