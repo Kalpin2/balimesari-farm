@@ -30,7 +30,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
 | T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
-| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [ ] |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | **menunggu persetujuan merge** |
 | T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
 | T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
 | T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T8 `ui/t08-ulasan`**.
+Task berikutnya: **T9 `ui/t09-cek-reservasi`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -418,7 +418,7 @@ Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiann
 | Galeri kegiatan (footer) | `#galeri` | belum dibuat | T11 |
 | Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
 | Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
-| Cek status reservasi (footer, nav) | `#cek-status` | belum dibuat | T9 |
+| Cek status reservasi (footer, nav) | `#cek-status` | **ada** | T9 |
 | Kunjungan grup (footer) | `#grup` | belum dibuat | T10 |
 | Reservasi (tombol nav + menu mobile) | `#alur` | belum dibuat | T12 |
 | Kembali ke atas (footer) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
@@ -506,6 +506,37 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 
 **Total 33/33 lolos.** Uji lama hijau: Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 12,27 kB).
 
+## Cek status reservasi (T9)
+
+`resources/js/Components/CekStatus.jsx` (baru) + blok `.cek*` di `app.css` (+89 baris). Dipasang antara `<Ulasan />` dan `<Faq />`.
+
+**Asal bentuk**: section `contact` template (kartu form + daftar keterangan). Isinya diganti form kode + arti status.
+
+**Form**: satu field `#cek-kode` + tombol **Cek status** (`type="submit"`), `noValidate`, `autoComplete="off"`, `autoCapitalize="characters"`, placeholder `BMF-001`, hint "Format: BMF diikuti 3 angka, contoh BMF-001." Format diambil dari `docs/FLOW.md` (`BMF-xxx`), bukan dikarang.
+
+**Jujur soal kemampuan**: form belum bisa mencari apa pun — pencarian butuh backend + data reservasi (tahap 3). Jadi setelah format diperiksa:
+- kosong → "Kode reservasi belum diisi."
+- format salah → "Format kode: BMF diikuti 3 angka, contoh BMF-001." (garis `--primary-dark` + ikon `alert`, `aria-invalid`, `aria-describedby` → `#cek-kode-error`)
+- format benar → **"Kode BMF-001 formatnya benar, tetapi pencarian ke server belum ada di tahap ini. Data reservasi baru tersimpan setelah backend dibuat, jadi status kode ini belum bisa ditampilkan."** (`role="status"`)
+
+Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu (`TKT-`, `kode_qr`).
+
+**Daftar arti status** memakai nilai kolom `status` tabel `pemesanan` apa adanya — `menunggu` / `lunas` / `batal` (`enum` di `2026_01_01_000005_create_pemesanan_table.php`), ditulis di `<dl>`. Bukan istilah karangan tampilan.
+
+**Catatan**: halaman pemesanan (yang menerbitkan kode) baru dibuat tahap 3, jadi sekarang belum ada kode yang bisa dicek — dinyatakan terlihat di bagian bawah, ditandai `[ISI]`.
+
+**Fungsi `periksaKode(nilai)` diekspor** supaya logika format bisa diuji tanpa browser (trim + uppercase dulu, lalu pola `^BMF-\d{3}$`).
+
+**Tata letak**: kartu form + daftar keterangan, 1 kolom di ponsel, 2 kolom mulai 900px. Sudut 0, garis 1px, tanpa shadow.
+
+### Uji SSR cek status (T9)
+
+`CekStatus` + `Pages/Home` + `periksaKode` (42 uji): 7 uji logika kode (valid, 2 angka, kosong, spasi + huruf kecil), struktur section/form, atribut input (`type`, `placeholder`, `autoComplete`, `autoCapitalize`, `aria-describedby`, `for`), tombol `type="submit"` tidak disabled, 3 arti status + nilainya (`<code>menunggu</code>`/`lunas`/`batal`), catatan tabel `pemesanan`, penanda `[ISI]`, tanpa status karangan / `TKT-` / `kode_qr` / tautan admin, dan 4 uji bundle CSS.
+
+**Total 42/42 lolos.** Uji lama hijau: Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 13,49 kB).
+
+**Belum teruji**: perilaku submit di browser (state React) — tidak ada browser di sini; yang diuji hanya fungsi `periksaKode` yang dipanggil submit.
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -525,11 +556,12 @@ Saat ini hanya 2 dari 8 tujuan jangkar yang sudah ada bagiannya; enam sisanya me
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; `tahap-2-ui` = `3a7723c`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; `tahap-2-ui` = `3b18619`.
+- T9 `ui/t09-cek-reservasi`: `Components/CekStatus.jsx` + `.cek*` di `app.css` — field `BMF-001` + tombol Cek status, `periksaKode()` diekspor, format benar dijawab jujur "pencarian ke server belum ada", arti status dari enum `pemesanan`; **BELUM di-merge**.
 - T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
 - T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 12,27 kB).
+- Uji SSR giliran ini: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 13,49 kB).
 - Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T8 → T9 `ui/t09-form-reservasi`.
+- Berikutnya: "lanjut" = merge T9 → T10 `ui/t10-kunjungan-grup`.
