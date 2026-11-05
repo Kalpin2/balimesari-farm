@@ -538,6 +538,101 @@ button {
     text-decoration: underline;
 }
 
+/* --- Cek status reservasi (T9) ---
+   Kartu form kode + daftar arti status. Satu kolom di ponsel, dua mulai 900px. */
+.cek {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.cek__form {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+}
+
+.cek__form > .ui-field {
+    width: 100%;
+}
+
+.cek__status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    max-width: 52ch;
+    padding: 0.75rem 0.875rem;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--background);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+}
+
+.cek__sub {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--text);
+}
+
+.cek__dl {
+    margin: 0 0 1rem;
+    border-top: var(--border-width) solid var(--border);
+}
+
+.cek__dl > div {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.75rem;
+    padding: 0.625rem 0;
+    border-bottom: var(--border-width) solid var(--border);
+    font-size: 14px;
+}
+
+.cek__dl dt {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.cek__dl dd {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.cek__note {
+    max-width: 52ch;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.cek__note + .cek__note {
+    margin-top: 0.75rem;
+}
+
+.cek__note code {
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 0.05em 0.3em;
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: 0;
+}
+
+.cek__tag {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+@media (min-width: 900px) {
+    .cek {
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+}
+
 /* --- Ulasan (T8) ---
    Keadaan kosong: satu blok penjelasan + satu foto. Tidak ada kartu ulasan
    palsu; saat ulasan asli ada, isi .uls__empty diganti daftar. */
