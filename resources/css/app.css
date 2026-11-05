@@ -538,6 +538,108 @@ button {
     text-decoration: underline;
 }
 
+/* --- Paket wisata (T6) ---
+   Grid: 1 kolom di ponsel, 2 mulai 640px, 4 mulai 1024px.
+   Kartu = .ui-card (surface + garis 1px, sudut 0, tanpa shadow). */
+.paket {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.paket__item {
+    display: flex;
+}
+
+.paket__card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0; /* foto menempel ke tepi kartu; jarak isi diatur .paket__body */
+    overflow: hidden;
+}
+
+.paket__ph {
+    border: 0;
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.paket__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.625rem;
+    padding: 1.25rem;
+}
+
+.paket__name {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    line-height: 1.25;
+    color: var(--text);
+}
+
+.paket__desc {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.paket__meta {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    font-size: 14px;
+}
+
+.paket__meta div {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.paket__meta dt {
+    min-width: 4.5rem;
+    color: var(--text-muted);
+}
+
+.paket__meta dd {
+    margin: 0;
+    color: var(--text);
+}
+
+/* Harga menonjol tapi tidak pakai warna baru: --text + huruf display. */
+.paket__price {
+    margin-top: auto; /* harga & tombol menempel ke dasar kartu */
+    padding-top: 0.75rem;
+    border-top: var(--border-width) solid var(--border);
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.paket__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .paket {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .paket {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
 @media (min-width: 1024px) {
     .nav__links {
         display: flex;
