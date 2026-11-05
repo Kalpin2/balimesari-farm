@@ -31,7 +31,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
 | T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
 | T9 | `ui/t09-cek-reservasi` | form cek status reservasi | **menunggu persetujuan merge** |
-| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [ ] |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | **menunggu persetujuan merge** |
 | T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
 | T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
 | H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T9 `ui/t09-cek-reservasi`**.
+Task berikutnya: **T10 `ui/t10-kunjungan-grup`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -419,7 +419,7 @@ Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiann
 | Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
 | Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
 | Cek status reservasi (footer, nav) | `#cek-status` | **ada** | T9 |
-| Kunjungan grup (footer) | `#grup` | belum dibuat | T10 |
+| Kunjungan grup (footer) | `#grup` | **ada** | T10 |
 | Reservasi (tombol nav + menu mobile) | `#alur` | belum dibuat | T12 |
 | Kembali ke atas (footer) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
 | Merek "Bali Mesari Farm" (nav) | `#main` | **ada** | T1 (`Pages/Home.jsx`) |
@@ -537,6 +537,29 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 
 **Belum teruji**: perilaku submit di browser (state React) — tidak ada browser di sini; yang diuji hanya fungsi `periksaKode` yang dipanggil submit.
 
+## Kunjungan grup (T10)
+
+`resources/js/Components/KunjunganGrup.jsx` (baru) + blok `.grp*` di `app.css` (+82 baris). Dipasang antara `<Jadwal />` dan `<Ulasan />`.
+
+**Asal bentuk**: section `events` template (kepala dua kolom + papan 6 foto). Isinya diganti kunjungan sekolah, instansi, dan edukasi anak.
+
+**Tiga jenis kunjungan**: Kunjungan sekolah (rombongan murid + pendamping guru), Kunjungan instansi (kantor/komunitas/perguruan tinggi), Edukasi anak (kelas singkat menanam dan memberi pakan). Tiap jenis punya baris syarat bertanda `[ISI]`:
+- sekolah — minimal peserta dan harga per murid
+- instansi — minimal peserta dan harga per rombongan
+- edukasi anak — usia peserta dan durasi
+
+**Yang tidak dikarang**: minimal peserta, harga grup, durasi, dan kuota. Semuanya `[ISI]` di tempatnya, plus catatan: "Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup juga belum punya formulir sendiri — jalurnya menyusul `[ISI]`." Tidak ada "minimal 20 orang" atau "Rp 25.000/anak" yang masuk akal tapi karangan — masuk daftar isian wajib no. 11 di atas.
+
+**Tanpa CTA**: tombol "Ajukan kunjungan grup" sengaja belum ada karena belum ada formulir/jalur resminya. Tombol ke jangkar kosong = janji palsu.
+
+**Papan foto**: 6 slot (17–22) rasio 3/4, label sesuai daftar foto: Kunjungan Sekolah, Kunjungan Instansi, Peserta Edukasi Anak, Kegiatan Kelompok di Kebun, Foto Bersama Pengunjung, Pemandu Menjelaskan Paket. Papan 2 kolom di ponsel → 3 @640px → 6 @1024px.
+
+### Uji SSR kunjungan grup (T10)
+
+`KunjunganGrup` + `Pages/Home` (36 uji): struktur section/judul/eyebrow, 3 jenis + keterangannya, 3 baris syarat `[ISI]`, catatan "belum ditetapkan"/"belum punya formulir", **tidak ada** minimal peserta / harga `Rp` / durasi / kuota karangan, tanpa tautan jangkar kosong, 6 slot foto 3/4 dengan 6 label yang benar, tanpa `<img>` karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
+
+**Total 36/36 lolos.** Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -556,12 +579,13 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; `tahap-2-ui` = `3b18619`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; T9 `ui/t09-cek-reservasi` `789dc9a` → merge `88bbf44`; `tahap-2-ui` = `88bbf44`.
+- T10 `ui/t10-kunjungan-grup`: `Components/KunjunganGrup.jsx` + `.grp*` di `app.css` — 3 jenis kunjungan, syarat/minimal peserta/harga `[ISI]` (tidak dikarang), papan 6 foto 3/4 (slot 17–22), tanpa CTA karena formulir grup belum ada; **BELUM di-merge**.
 - T9 `ui/t09-cek-reservasi`: `Components/CekStatus.jsx` + `.cek*` di `app.css` — field `BMF-001` + tombol Cek status, `periksaKode()` diekspor, format benar dijawab jujur "pencarian ke server belum ada", arti status dari enum `pemesanan`; **BELUM di-merge**.
 - T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
 - T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 13,49 kB).
+- Uji SSR giliran ini: Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
 - Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T9 → T10 `ui/t10-kunjungan-grup`.
+- Berikutnya: "lanjut" = merge T10 → T11 `ui/t11-galeri`.
