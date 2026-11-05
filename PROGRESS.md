@@ -29,12 +29,12 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
 | T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
 | T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
-| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
-| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | **menunggu persetujuan merge** |
-| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | **menunggu persetujuan merge** |
-| T11 | `ui/t11-galeri` | galeri kegiatan | **menunggu persetujuan merge** |
-| T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
-| H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
+| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | [x] merge `3b18619` |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [x] merge `88bbf44` |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [x] merge `3ddbc2d` |
+| T11 | `ui/t11-galeri` | galeri kegiatan | [x] merge `0ddf23c` |
+| T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] merge `f3c4f9b` |
+| H01 | `ui/h01-login-admin` | restyle login admin | [x] branch selesai, menunggu merge |
 | H02 | `ui/h02-layout-admin` | layout admin | [ ] |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
@@ -627,11 +627,32 @@ Nomor besar `aria-hidden`; judul tiap langkah diawali `<span class="alr__sr">Lan
 
 **Belum teruji**: tampilan visual (lebar 360–1024, mode gelap), karena server port 8000 mati.
 
+## Login admin (H01)
+
+`resources/js/Pages/Admin/Login.jsx` ditulis ulang + blok `.login*` di `app.css` (+72 baris). **Logika auth tidak disentuh**: `useForm({ username, password })` → `post('/admin/login')` → `processing` / `errors` seperti sebelumnya; tidak ada `fetch`, `axios`, atau `localStorage` yang ditambahkan.
+
+**Yang berubah**: tiga gaya inline per field (`<label>`/`<input>` manual, `style` 8 tempat, `#b42318` hard-code) diganti `FormField`, `Card`, `Button` dari T2. Pesan galat kini memakai `.ui-field__error` (teks + ikon `alert` + `role="alert"` + `aria-invalid`) — bukan warna saja. Tombol: `ui-btn--primary` selebar kartu, `disabled` saat `processing`, label "Memproses..." → "Masuk".
+
+**Struktur**: `<main class="login">` (grid `place-items:center`, `min-height:100vh`) → `.login__box` (maks 380px) → wordmark teks ke `/`, kartu (`ui-card`), catatan "Halaman pengelola, bukan untuk pengunjung.", tautan "Kembali ke beranda". Tanpa navigasi landing, tanpa foto, tanpa Lenis/ScrollTrigger (aturan: animasi hanya di landing page).
+
+**Tidak dikarang**: tidak ada tautan "lupa password", tidak ada tombol daftar, tidak ada login Google — belum ada di backend tahap 1 dan tidak diminta.
+
+### Uji SSR login admin (H01)
+
+`Pages/Admin/Login` dirender `react-dom/server` + stub `@inertiajs/react` yang kini juga menyediakan `useForm` (nilai `errors`/`processing` diatur lewat `globalThis.__inertiaMock`) — 40 uji: 9 uji logika auth tak berubah (source dicek: `useForm`, dua field, `post('/admin/login')`, `processing`, `errors`, tanpa `fetch`/`axios`/`localStorage`/URL lain), struktur (satu `<h1>`, satu `<main>`, `noValidate`, `.ui-card login__card`, 2 `.ui-field`), atribut (label `for`, `type="password"`, `autoComplete`, `autoFocus`, `aria-describedby` → `-error`, `aria-invalid`), tombol (`type="submit"`, `.ui-btn--primary`, disabled + "Memproses..."), galat (pesan, `role="alert"`, ikon, `.ui-field--error`), disiplin (tanpa `style="`, tanpa hex, tanpa `<img>`, semua `value=""`), dan 4 uji bundle CSS.
+
+**Total 40/40 lolos.** Regresi hijau: Alur+hero **60/60**, Galeri **35/35**, Cek status **42/42**. `npm.cmd run build` exit 0 (CSS 17,73 kB).
+
+**Catatan uji**: React 19 menulis atribut sebagai `noValidate=""` dan `autoComplete="…"` di HTML hasil SSR. Di HTML nama atribut tidak peka huruf besar/kecil, jadi browser tetap membacanya `novalidate`/`autocomplete` — bukan bug; uji menerima kedua penulisan.
+
+**Belum teruji**: tampilan visual + perilaku submit nyata (butuh browser & akun admin; port 8000 mati).
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
-- Tahap 1 merge PR #1. T0 `830c17a`→`f50e2b4`; T1 `fd3be6e`→`ac92298`; T2 `4c9bc71`→`87f6b98`; T3 `71896f4`→`f790328`; T4 `55ab91b`→`639dc3e`; T5 `8fe8723`→`1000074`; T6 `e0ba9c6`→`29239b1`; T7 `cefa793`→`3a7723c`; T8 `603431b`→`3b18619`; T9 `789dc9a`→`88bbf44`; T10 `808581a`→`3ddbc2d`; T11 `ca4b92d`→merge ke-11 di `tahap-2-ui`.
-- T12 `ui/t12-alur-hero`: `Components/Hero.jsx` + `Components/Alur.jsx` + `.hero*`/`.alr*` di `app.css`; scaffold tahap 1 di `Home.jsx` dibuang; hero memakai `--surface` (template gelap, token gelap belum ada); **BELUM di-merge**.
-- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500) + `bmf.jpg` sumber; varian mode gelap menyusul jika perlu.
+- Tahap 1 merge PR #1. T0 `830c17a`→`f50e2b4`; T1 `fd3be6e`→`ac92298`; T2 `4c9bc71`→`87f6b98`; T3 `71896f4`→`f790328`; T4 `55ab91b`→`639dc3e`; T5 `8fe8723`→`1000074`; T6 `e0ba9c6`→`29239b1`; T7 `cefa793`→`3a7723c`; T8 `603431b`→`3b18619`; T9 `789dc9a`→`88bbf44`; T10 `808581a`→`3ddbc2d`; T11 `ca4b92d`→`0ddf23c`; T12 `fb1ac87`→`f3c4f9b`.
+- H01 `ui/h01-login-admin`: `Admin/Login.jsx` pakai `FormField`/`Card`/`Button`, logika auth tetap; **BELUM di-merge**. Branch T12 aktual `ui/t12-alur-hero` (rencana `ui/t12-alur-reservasi-dan-hero`).
+- Urutan resmi (RULES.md): T0–T12 → **H01–H15** → T13–T22 animasi → T23 verifikasi → T24 foto. Animasi belum boleh dikerjakan sebelum seri H selesai.
+- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500) + `bmf.jpg` sumber; varian mode gelap menyusul bila perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Alur+hero **60/60**, Galeri **35/35**, Grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. Build exit 0 (CSS 16,94 kB).
-- Belum teruji: tampilan visual + mode gelap + animasi; port 8000 mati.
-- Berikutnya: "lanjut" = merge T12 → T13 (varians hero + potongan gambar / `scene:hero`) — cek daftar tugas sebelum mulai.
+- Uji SSR giliran ini: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, Cek status **42/42**. Build exit 0 (CSS 17,73 kB).
+- Belum teruji: tampilan visual, mode gelap, animasi, perilaku submit — port 8000 mati, tidak ada browser.
+- Berikutnya: "lanjut" = merge H01 → H02 `ui/h02-layout-admin` (sidebar, header, menu mobile, pengalih tema, tombol keluar tampilan saja).
