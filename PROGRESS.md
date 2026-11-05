@@ -32,7 +32,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | **menunggu persetujuan merge** |
 | T9 | `ui/t09-cek-reservasi` | form cek status reservasi | **menunggu persetujuan merge** |
 | T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | **menunggu persetujuan merge** |
-| T11 | `ui/t11-galeri` | galeri kegiatan | [ ] |
+| T11 | `ui/t11-galeri` | galeri kegiatan | **menunggu persetujuan merge** |
 | T12 | `ui/t12-alur-reservasi-dan-hero` | alur reservasi 5 langkah + hero statis | [ ] |
 | H01 | `ui/h01-login-admin` | restyle login admin | [ ] |
 | H02 | `ui/h02-layout-admin` | layout admin | [ ] |
@@ -62,7 +62,7 @@ Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa u
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T10 `ui/t10-kunjungan-grup`**.
+Task berikutnya: **T11 `ui/t11-galeri`**.
 
 ## Pemetaan bagian template → fitur
 
@@ -415,7 +415,7 @@ Tidak ada tautan yang dihapus dan tidak ada tujuan palsu. Yang belum ada bagiann
 |---|---|---|---|
 | Paket wisata (footer, nav) | `#paket` | **ada** | T6 |
 | Jadwal kunjungan (footer, nav) | `#jadwal` | **ada** | T7 |
-| Galeri kegiatan (footer) | `#galeri` | belum dibuat | T11 |
+| Galeri kegiatan (footer) | `#galeri` | **ada** | T11 |
 | Pertanyaan umum (footer, nav) | `#faq` | **ada** | T4 |
 | Alur reservasi (footer, nav) | `#alur` | belum dibuat | T12 |
 | Cek status reservasi (footer, nav) | `#cek-status` | **ada** | T9 |
@@ -560,6 +560,26 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 
 **Total 36/36 lolos.** Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
 
+## Galeri kegiatan (T11)
+
+`resources/js/Components/Galeri.jsx` (baru) + blok `.gal*` di `app.css` (+42 baris). Dipasang antara `<KunjunganGrup />` dan `<Ulasan />`.
+
+**Asal bentuk**: section `work` template (grid 6 foto berjudul). Isinya diganti kegiatan kebun.
+
+**6 butir**: Deretan anggur di para-para, Panen sayur, Pemberian pakan lele, Interaksi dengan kambing, Pengunjung edukasi anak, Menanam bibit. Tiap butir `<li><figure>` + `Photo` 3/4 (slot 6–11) + `<figcaption>` nama kegiatan.
+
+**Jujur soal foto**: intro menyatakan "Fotonya menyusul; yang tampil sekarang kotak berlabel." Caption menyebut kegiatan, bukan klaim kejadian — tidak ada tanggal, nama pengunjung, atau jumlah peserta karangan.
+
+**Tanpa tautan Instagram**: sosial media pemilik masih `[ISI]` (daftar isian no. 5), jadi tautan "lihat semua di Instagram" tidak dibuat. Tautan ke halaman kosong = janji palsu.
+
+**Grid**: 2 kolom di ponsel → 3 @640px → 6 @1024px. Sudut 0, tanpa shadow.
+
+### Uji SSR galeri (T11)
+
+`Galeri` + `Pages/Home` (35 uji): struktur section/judul/eyebrow, 6 `<li>` + 6 `<figure>` + 6 `<figcaption>`, 6 slot 3/4 `role="img"` tanpa `<img>`, 6 label foto benar, 6 caption benar, kalimat "Fotonya menyusul", tanpa tautan Instagram/eksternal, tanpa tanggal/nama/jumlah peserta karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
+
+**Total 35/35 lolos.** Uji lama hijau: Grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
+
 ## Temuan / pertanyaan terbuka
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
@@ -579,13 +599,14 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - T0 `ui/t00-prasyarat-skill` `830c17a` → merge `f50e2b4`; T1 `ui/t01-design-tokens` `fd3be6e` → merge `ac92298`.
 - T2 `ui/t02-komponen-dasar` `4c9bc71` → merge `87f6b98`; T3 `ui/t03-footer` `71896f4` → merge `f790328`.
-- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; T9 `ui/t09-cek-reservasi` `789dc9a` → merge `88bbf44`; `tahap-2-ui` = `88bbf44`.
+- T4 `ui/t04-faq` `55ab91b` → merge `639dc3e`; T5 `ui/t05-layout-navigasi` `8fe8723` → merge `1000074`; T6 `ui/t06-paket-wisata` `e0ba9c6` → merge `29239b1`; T7 `ui/t07-jadwal-kunjungan` `cefa793` → merge `3a7723c`; T8 `ui/t08-ulasan` `603431b` → merge `3b18619`; T9 `ui/t09-cek-reservasi` `789dc9a` → merge `88bbf44`; T10 `ui/t10-kunjungan-grup` `808581a` → merge `3ddbc2d`; `tahap-2-ui` = `3ddbc2d`.
+- T11 `ui/t11-galeri`: `Components/Galeri.jsx` + `.gal*` di `app.css` — 6 foto 3/4 (slot 6–11) + 6 `<figcaption>` nama kegiatan; foto masih placeholder (dinyatakan terlihat), tanpa tautan Instagram; **BELUM di-merge**.
 - T10 `ui/t10-kunjungan-grup`: `Components/KunjunganGrup.jsx` + `.grp*` di `app.css` — 3 jenis kunjungan, syarat/minimal peserta/harga `[ISI]` (tidak dikarang), papan 6 foto 3/4 (slot 17–22), tanpa CTA karena formulir grup belum ada; **BELUM di-merge**.
 - T9 `ui/t09-cek-reservasi`: `Components/CekStatus.jsx` + `.cek*` di `app.css` — field `BMF-001` + tombol Cek status, `periksaKode()` diekspor, format benar dijawab jujur "pencarian ke server belum ada", arti status dari enum `pemesanan`; **BELUM di-merge**.
 - T8 `ui/t08-ulasan`: `Components/Ulasan.jsx` + `.uls*` di `app.css` — **keadaan kosong**: "Belum ada ulasan", tanpa testimoni/nama/bintang karangan, daftar isi ulasan nanti, tombol → `#paket`, foto 3/4 slot 24; **BELUM di-merge**.
 - T7 `ui/t07-jadwal-kunjungan`: `Components/Jadwal.jsx` + `mock/jadwal.js` + `.jdw*` di `app.css` (6 baris contoh `[CONTOH]`: tanggal, sesi, paket, sisa kuota, tombol Pilih → `#alur`; sesi penuh = teks "Penuh" + tombol nonaktif); **BELUM di-merge**.
 - Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500 ±140 KB) + `bmf.jpg` sumber. Varian mode gelap menyusul jika perlu.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
+- Uji SSR giliran ini: Galeri **35/35**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
 - Belum teruji: tampilan visual (termasuk grid paket 1/2/4 kolom), buka/tutup menu mobile, animasi, mode gelap nyata (port 8000 mati).
-- Berikutnya: "lanjut" = merge T10 → T11 `ui/t11-galeri`.
+- Berikutnya: "lanjut" = merge T11 → T12 `ui/t12-alur-hero`.

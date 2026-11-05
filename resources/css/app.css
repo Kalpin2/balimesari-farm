@@ -538,6 +538,44 @@ button {
     text-decoration: underline;
 }
 
+/* --- Galeri kegiatan (T11) ---
+   Grid 6 foto berjudul: 2 kolom -> 3 @640px -> 6 @1024px. */
+.gal {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gal__fig {
+    margin: 0;
+}
+
+.gal__fig .ui-ph {
+    border-radius: 0;
+}
+
+.gal__cap {
+    margin-top: 0.5rem;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+    .gal {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .gal {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 1rem;
+    }
+}
+
 /* --- Kunjungan grup (T10) ---
    Kepala + daftar jenis + papan 6 foto. Papan: 2 kolom -> 3 @640px -> 6 @1024px. */
 .grp__head {

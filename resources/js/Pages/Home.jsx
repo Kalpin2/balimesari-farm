@@ -5,6 +5,7 @@ import Jadwal from '../Components/Jadwal';
 import Ulasan from '../Components/Ulasan';
 import CekStatus from '../Components/CekStatus';
 import KunjunganGrup from '../Components/KunjunganGrup';
+import Galeri from '../Components/Galeri';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 
@@ -41,6 +42,7 @@ export default function Home({ app }) {
             <Paket />
             <Jadwal />
             <KunjunganGrup />
+            <Galeri />
             <Ulasan />
             <CekStatus />
             <Faq />
