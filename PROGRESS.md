@@ -40,7 +40,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
 | H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
-| H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
+| H03 | `ui/h03-dashboard-admin` | dashboard admin | [x] branch selesai, menunggu persetujuan merge |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
@@ -775,6 +775,27 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 | 12 | CATATAN | `ThemeToggle` default `className='nav__theme'` | dibiarkan — disengaja agar admin memakai ukuran tombol yang sama; tidak ada risiko hidrasi (`useState(false)` + `useEffect`) |
 
 **Bukti perbaikan**: uji SSR **62/62** (naik dari 45; 17 uji baru mengunci tiap temuan: 3 track grid, `.adm__menu` relative + `top`, hover tanpa `--primary-dark`, batas `--text-muted`, `tutupMenu`, satu landmark terlihat, satu `<h1>`, `Link` Inertia, butir aktif dari `url`, newline), `routes/web.php` tetap tidak berubah, build exit 0.
+
+## Dashboard admin (H03)
+
+`Pages/Admin/Dashboard.jsx` ditulis ulang (3 kartu ringkasan + tabel pemesanan terbaru), `mock/pemesanan.js` baru (PESESANAN + PENUNJUNG dummy, bentuk sesuai tabel `pemesanan`/`pengunjung` tahap 1), `mock/jadwal.js` +1 baris jadwal "hari ini" [CONTOH] (id_jadwal 7, kuota 45, sisa 21), blok `.dsh*` + `.sr-only` di `app.css` (+127 baris). Route/controller tidak disentuh.
+
+**Keputusan yang diterapkan**:
+
+- **Sisa kuota kartu = jumlah `sisa_kuota` SEMUA jadwal ber tanggal "hari ini"** dari mock jadwal (21 dari 45 [CONTOH]), bukan angka terpisah.
+- **"Menunggu verifikasi" dihitung dari status pemesanan `menunggu` (2)** — mock pembayaran belum ada, jadi bukan dari tabel pembayaran.
+- **Format ID `PM-001` sementara [CONTOH]** — format ID pemesanan belum ditetapkan pemilik; ganti satu fungsi `idTampil` saat ditetapkan.
+- **Kolom Total diisi "Harga menyusul"** (total_biaya null di mock), tidak ada rupiah karangan.
+- "Hari ini" = tanggal tetap `2026-11-09` [CONTOH] (bukan `new Date()`) supaya render deterministik dan uji SSR stabil.
+- Keadaan memuat tidak dirender: data statis mock, tanpa jaringan — komentar alasannya ada di kode. Keadaan kosong (`Belum ada pemesanan pada contoh ini.`) ada di kode dan teruji lewat sumber, karena mock berisi 4 baris.
+- Kartu 3 kolom mulai breakpoint 1024px (sama dengan layout admin) — memenuhi spesifikasi 1440px sejajar; 375px tetap bertumpuk.
+- Nama pengunjung dummy ("Pengunjung Contoh N") disimpan di `PENUNJUNG` dalam `mock/pemesanan.js` (bukan `mock/pengunjung.js`) karena hanya dipakai H03; pindah ke file sendiri di H05.
+
+**Kontras (dihitung WCAG, terang/gelap)**: teks kartu & tabel `--text`/`--background` 15,16/16,43; `--text`/`--surface` 13,39/13,94; label & th `--text-muted`/`--surface` 5,83/7,26; badge & fokus (garis) `--text-muted` dan `--focus-ring` di `--background` ≥5,33/5,28 (≥3:1 non-teks). Tanpa teks `--primary` di atas `--surface`.
+
+**Uji SSR**: 30/30 lolos (bundle esbuild + `react-dom/server`, berkas di luar repo). Regresi: `npm.cmd run build` exit 0 (CSS 21,99 kB, JS 474,83 kB).
+
+**Belum teruji**: tampilan visual 375/1440, scroll horizontal tabel di ponsel, mode gelap, hover kartu/baris di browser nyata.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
