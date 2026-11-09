@@ -9,32 +9,36 @@ Tahap 1: selesai, sudah di `origin/main` (PR #1). Tidak diulang.
 
 | Branch | Peran | Dibuat dari |
 |---|---|---|
-| `main` | DILARANG disentuh (tidak commit/merge/rebase/pull/-f) | — |
-| `tahap-1-setup` | DILARANG disentuh | — |
-| `tahap-2-ui` | integrasi; hanya menerima `merge --no-ff` setelah disetujui | `origin/main` @ `2320f4a` |
-| `ui/tNN-nama`, `ui/hNN-nama` | satu branch per task; commit task di sini | `tahap-2-ui` |
+| `main` | **branch integrasi**; pemilik menggabung lewat PR di GitHub | `origin/main` |
+| `tahap-1-setup` | arsip tahap 1 | — |
+| `tahap-2-ui` | **diarsipkan** — tidak dipakai lagi, tidak di-push, tidak di-reset | `origin/main` @ `2320f4a` |
+| `ui/tNN-nama`, `ui/hNN-nama` | satu branch per task; commit task di sini | `main` terbaru |
 
-Aturan: satu task per giliran, berhenti setelah lapor, merge hanya bila user menulis "lanjut".
-Push dilarang sampai diminta; hanya ke branch yang disebut; tanpa force; tanpa ubah remote; `main` lewat PR.
+**Integrasi di `main`** (digabung lewat PR oleh pemilik). Branch task dibuat dari `main` terbaru.
+Agent **tidak pernah** merge ke `main` dan **tidak push `main`**; agent hanya menyelaraskan `main` lokal
+dengan `git merge --ff-only origin/main` setelah pemilik menulis "sudah merge". `tahap-2-ui` diarsipkan.
+
+Aturan: satu task per giliran, berhenti setelah lapor. Push hanya bila diminta, hanya ke branch task, tanpa force,
+tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 
 ## Status task
 
 | # | Branch | Task | Status |
 |---|---|---|---|
-| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] merge `f50e2b4` |
-| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] merge `ac92298` |
-| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] merge `87f6b98` |
-| T3 | `ui/t03-footer` | footer statis | [x] merge `f790328` |
-| T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] merge `639dc3e` |
-| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] merge `1000074` |
-| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] merge `29239b1` |
-| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] merge `3a7723c` |
-| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | [x] merge `3b18619` |
-| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [x] merge `88bbf44` |
-| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [x] merge `3ddbc2d` |
-| T11 | `ui/t11-galeri` | galeri kegiatan | [x] merge `0ddf23c` |
-| T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] merge `f3c4f9b` |
-| H01 | `ui/h01-login-admin` | restyle login admin | [x] branch selesai, menunggu merge |
+| T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] main (PR #2, 2026-11-04) |
+| T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] main (PR #2, 2026-11-04) |
+| T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] main (PR #2, 2026-11-04) |
+| T3 | `ui/t03-footer` | footer statis | [x] main (PR #2, 2026-11-04) |
+| T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] main (PR #3, 2026-11-04) |
+| T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] main (PR #4, 2026-11-05) |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] main (PR #4, 2026-11-05) |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] main (PR #4, 2026-11-05) |
+| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | [x] main (PR #4, 2026-11-05) |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [x] main (PR #4, 2026-11-05) |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [x] main (PR #4, 2026-11-05) |
+| T11 | `ui/t11-galeri` | galeri kegiatan | [x] main (PR #4, 2026-11-05) |
+| T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
+| H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
 | H02 | `ui/h02-layout-admin` | layout admin | [ ] |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
@@ -647,12 +651,46 @@ Nomor besar `aria-hidden`; judul tiap langkah diawali `<span class="alr__sr">Lan
 
 **Belum teruji**: tampilan visual + perilaku submit nyata (butuh browser & akun admin; port 8000 mati).
 
+## Perubahan alur integrasi (2026-11-05)
+
+Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integrasi**. `tahap-2-ui` diarsipkan.
+
+**Bukti pemeriksaan** (`git fetch origin --prune` lebih dulu):
+
+| Ref | Hash |
+|---|---|
+| `main` lokal (sebelum) | `2320f4a` |
+| `origin/main` | `f05b97a` |
+| `tahap-2-ui` lokal (arsip) | `f3c4f9b` |
+| `origin/tahap-2-ui` | `f790328` |
+| `ui/h01-login-admin` lokal & origin | `1dbe704` |
+
+- `git merge-base --is-ancestor ui/h01-login-admin origin/main` → **berhasil (exit 0)**
+- `git merge-base --is-ancestor ui/t12-alur-hero origin/main` → **berhasil (exit 0)**
+- 14 branch kerja (`ui/t00` … `ui/h01`) semuanya ancestor `origin/main` → semua pekerjaan sudah masuk.
+- `git diff --stat ui/h01-login-admin origin/main` → **kosong** (isi identik).
+- `git merge --ff-only origin/main` di `main` → maju 39 commit, tanpa merge commit, tanpa force. `main` = `origin/main` = `f05b97a`.
+- `npm.cmd run build` exit 0 (CSS 17,73 kB, JS 469,10 kB). `git status` bersih.
+
+**Pemetaan PR & tanggal** (dari `git log --merges`):
+
+| PR | Tanggal | Isi |
+|---|---|---|
+| #2 | 2026-11-04 | T0–T3 (`tahap-2-ui`) |
+| #3 | 2026-11-04 | T4 (`ui/t04-faq`) |
+| #4 | 2026-11-05 | T5–T11 (`ui/t11-galeri` — membawa T5–T10 yang sudah ada di branch itu) |
+| #5 | 2026-11-05 | T12 (`ui/t12-alur-hero`) |
+| #6 | 2026-11-05 | H01 (`ui/h01-login-admin`) |
+
+**Aturan baru**: branch task dibuat dari `main` terbaru; agent tidak pernah merge ke `main` dan tidak push `main`; agent hanya menyelaraskan `main` lokal dengan `git merge --ff-only origin/main` setelah pemilik menulis "sudah merge". Tanpa force push, tanpa reset, tanpa rebase.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
-- Tahap 1 merge PR #1. T0 `830c17a`→`f50e2b4`; T1 `fd3be6e`→`ac92298`; T2 `4c9bc71`→`87f6b98`; T3 `71896f4`→`f790328`; T4 `55ab91b`→`639dc3e`; T5 `8fe8723`→`1000074`; T6 `e0ba9c6`→`29239b1`; T7 `cefa793`→`3a7723c`; T8 `603431b`→`3b18619`; T9 `789dc9a`→`88bbf44`; T10 `808581a`→`3ddbc2d`; T11 `ca4b92d`→`0ddf23c`; T12 `fb1ac87`→`f3c4f9b`.
-- H01 `ui/h01-login-admin`: `Admin/Login.jsx` pakai `FormField`/`Card`/`Button`, logika auth tetap; **BELUM di-merge**. Branch T12 aktual `ui/t12-alur-hero` (rencana `ui/t12-alur-reservasi-dan-hero`).
-- Urutan resmi (RULES.md): T0–T12 → **H01–H15** → T13–T22 animasi → T23 verifikasi → T24 foto. Animasi belum boleh dikerjakan sebelum seri H selesai.
-- Logo: PNG transparan buatan pemilik (`public/images/logo/bmf.png`, 500×500) + `bmf.jpg` sumber; varian mode gelap menyusul bila perlu.
+- Integrasi pindah ke `main` (PR pemilik). `main` lokal = `origin/main` = `f05b97a`. `tahap-2-ui` diarsipkan (`f3c4f9b` lokal / `f790328` origin) — jangan dipakai, jangan di-push.
+- T0–T3 PR #2 (2026-11-04); T4 PR #3 (2026-11-04); T5–T11 PR #4 (2026-11-05); T12 PR #5 (2026-11-05); H01 PR #6 (2026-11-05). Semua branch `ui/*` = ancestor `origin/main`.
+- Aturan: branch task dari `main` terbaru; agent tidak merge ke `main`, tidak push `main`; sinkron hanya `git merge --ff-only origin/main` setelah pemilik bilang "sudah merge".
+- Urutan resmi (RULES.md): T0–T12 ✅ → **H02–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
+- Animasi template belum ada sama sekali: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`, folder `hooks/` belum dibuat.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR giliran ini: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, Cek status **42/42**. Build exit 0 (CSS 17,73 kB).
-- Belum teruji: tampilan visual, mode gelap, animasi, perilaku submit — port 8000 mati, tidak ada browser.
-- Berikutnya: "lanjut" = merge H01 → H02 `ui/h02-layout-admin` (sidebar, header, menu mobile, pengalih tema, tombol keluar tampilan saja).
+- Uji SSR terakhir: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, Cek status **42/42**. Build exit 0 (CSS 17,73 kB).
+- Belum teruji: tampilan visual, mode gelap, animasi, submit login — port 8000 mati, tak ada browser.
+- Berikutnya: **H02** `ui/h02-layout-admin` — menunggu perintah "kerjakan H02" (jangan mulai sendiri).
