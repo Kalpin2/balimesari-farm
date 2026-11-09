@@ -39,7 +39,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T11 | `ui/t11-galeri` | galeri kegiatan | [x] main (PR #4, 2026-11-05) |
 | T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
-| H02 | `ui/h02-layout-admin` | layout admin | [x] branch selesai, menunggu merge ke main (PR) |
+| H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
@@ -682,6 +682,7 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 | #4 | 2026-11-05 | T5–T11 (`ui/t11-galeri` — membawa T5–T10 yang sudah ada di branch itu) |
 | #5 | 2026-11-05 | T12 (`ui/t12-alur-hero`) |
 | #6 | 2026-11-05 | H01 (`ui/h01-login-admin`) |
+| #8 | 2026-11-09 | H02 (`ui/h02-layout-admin`) |
 
 **Aturan baru**: branch task dibuat dari `main` terbaru; agent tidak pernah merge ke `main` dan tidak push `main`; agent hanya menyelaraskan `main` lokal dengan `git merge --ff-only origin/main` setelah pemilik menulis "sudah merge". Tanpa force push, tanpa reset, tanpa rebase.
 
