@@ -538,6 +538,186 @@ button {
     text-decoration: underline;
 }
 
+/* --- Layout admin (H02) ---
+   Sidebar + header + isi. Ponsel: satu kolom (sidebar di atas, menu lewat
+   <details> di header). >=1024px: sidebar 2 kolom tetap (sticky), menu header
+   disembunyikan karena menu sudah terlihat utuh di sidebar. */
+.adm {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 100vh;
+}
+
+.adm__side {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+}
+
+.adm__brand-txt {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    color: var(--text);
+}
+
+.adm__nav {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.adm__item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.6rem;
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+}
+
+.adm__item--on {
+    color: var(--text);
+    border-left-color: var(--primary);
+}
+
+.adm__item--on:hover {
+    color: var(--primary-dark);
+}
+
+.adm__item--soon {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.adm__badge {
+    margin-left: auto;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border: var(--border-width) solid var(--border);
+    padding: 0.15rem 0.35rem;
+}
+
+.adm__body {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+}
+
+.adm__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__judul {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--text);
+}
+
+.adm__bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.adm__menu summary {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem;
+    cursor: pointer;
+    list-style: none;
+    border: var(--border-width) solid var(--border);
+}
+
+.adm__menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.adm__menu[open] summary {
+    background: var(--surface);
+}
+
+.adm__menu nav {
+    position: absolute;
+    right: 1.25rem;
+    z-index: 20;
+    min-width: 210px;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    background: var(--background);
+    border: var(--border-width) solid var(--border);
+}
+
+.adm__out {
+    padding: 0.45rem 0.8rem;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    border: var(--border-width) solid var(--border);
+    cursor: pointer;
+}
+
+.adm__out:hover {
+    color: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+.adm__main {
+    padding: 1.5rem 1.25rem 3rem;
+}
+
+.adm__h1 {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    color: var(--text);
+}
+
+.adm__note {
+    max-width: 62ch;
+    margin-top: 0.5rem;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+@media (min-width: 1024px) {
+    .adm {
+        grid-template-columns: 240px 1fr;
+    }
+
+    .adm__side {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        min-height: 100vh;
+        padding: 1.25rem 1rem;
+        border-bottom: 0;
+        border-right: var(--border-width) solid var(--border);
+    }
+
+    /* Menu sudah utuh di sidebar; tombol <details> hanya untuk ponsel. */
+    .adm__menu {
+        display: none;
+    }
+}
+
 /* --- Login admin (H01) ---
    Satu kartu di tengah, tanpa navigasi landing. Di halaman admin tidak ada
    Lenis/ScrollTrigger (aturan animasi: hanya landing page). */

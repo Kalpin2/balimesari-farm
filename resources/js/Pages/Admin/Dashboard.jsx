@@ -1,20 +1,17 @@
-import { Head, router } from '@inertiajs/react';
+import AdminLayout from '../../Layouts/AdminLayout';
 
+/*
+ * H02 — hanya memindahkan halaman ke AdminLayout. Isi dashboard (kartu ringkasan
+ * dan daftar pemesanan) dikerjakan di H03; tombol Keluar sudah ada di layout.
+ */
 export default function Dashboard() {
     return (
-        <>
-            <Head title="Dashboard" />
-
-            <main style={{ maxWidth: 760, margin: '0 auto', padding: '4rem 1.25rem' }}>
-                <h1 style={{ fontSize: 28, margin: '0 0 .5rem' }}>Dashboard</h1>
-                <p style={{ opacity: .7, marginBottom: '2rem' }}>
-                    Halaman kosong. Fondasi admin sudah terpasang (tahap 1).
-                </p>
-
-                <button type="button" onClick={() => router.post('/admin/logout')} style={{ padding: '.55rem 1rem', cursor: 'pointer' }}>
-                    Keluar
-                </button>
-            </main>
-        </>
+        <AdminLayout judul="Dashboard">
+            <h1 className="adm__h1">Dashboard</h1>
+            <p className="adm__note">
+                Kerangka admin sudah terpasang: sidebar, menu mobile, pengalih tema, dan tombol keluar. Kartu
+                ringkasan dan daftar pemesanan terbaru menyusul di H03 — halaman ini sekarang sengaja kosong.
+            </p>
+        </AdminLayout>
     );
 }

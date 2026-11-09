@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react';
 import Button from './Button';
 import Icon from './Icon';
 import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
 
 /*
  * Navigasi (T5). Tanpa animasi, tanpa tautan admin.
  * Logo: PNG transparan pemilik (lihat PROGRESS.md bagian Logo).
  * Menu mobile memakai <details>/<summary> bawaan HTML; ditutup oleh handler kecil
  * setelah tautan ditekan atau Escape — bukan state React.
- * Pengalih tema: menulis data-theme di <html>. Pilihan TIDAK disimpan
- * (localStorage dilarang) → kembali ke setelan sistem setelah refresh.
- * Status tema dibaca setelah mount (useEffect) supaya render server dan klien
- * identik — tidak ada peringatan hidrasi.
+ * Pengalih tema dipindah ke ThemeToggle (H02) supaya panel admin memakai tombol
+ * yang sama; perilakunya tidak berubah.
  */
 const LINKS = [
     ['#paket', 'Paket'],
@@ -22,14 +20,6 @@ const LINKS = [
 ];
 
 const LOGO_SRC = '/images/logo/bmf.png';
-
-function temaSekarang() {
-    const root = document.documentElement;
-
-    return root.dataset.theme
-        ? root.dataset.theme === 'dark'
-        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
 
 /* Tutup panel menu mobile: <details> dibuka/ditutup lewat atribut open saja.
    Diekspor supaya uji SSR bisa memanggilnya langsung (tanpa browser). */
@@ -43,21 +33,6 @@ export function tutupMenu(e) {
 }
 
 export default function Navigation() {
-    // false saat server dan render pertama klien; disamakan dengan tema nyata
-    // setelah mount. aria-pressed jadi status yang terbaca pembaca layar.
-    const [gelap, setGelap] = useState(false);
-
-    useEffect(() => {
-        setGelap(temaSekarang());
-    }, []);
-
-    function toggleTheme() {
-        const jadiGelap = !temaSekarang();
-
-        document.documentElement.dataset.theme = jadiGelap ? 'dark' : 'light';
-        setGelap(jadiGelap);
-    }
-
     return (
         <header className="nav" data-8b-section="navigation">
             <div className="nav__inner">
@@ -81,16 +56,7 @@ export default function Navigation() {
                 </nav>
 
                 <div className="nav__actions">
-                    <button
-                        type="button"
-                        className="nav__theme"
-                        aria-label="Ganti tema"
-                        aria-pressed={gelap}
-                        onClick={toggleTheme}
-                    >
-                        <Icon name="moon" className="nav__theme-icon nav__theme-icon--moon" />
-                        <Icon name="sun" className="nav__theme-icon nav__theme-icon--sun" />
-                    </button>
+                    <ThemeToggle />
 
                     {/* Tujuan: bagian alur reservasi (#alur, dibuat di T12). Bukan tujuan palsu—lihat tabel jangkar di PROGRESS.md. */}
                     <Button href="#alur">Reservasi</Button>

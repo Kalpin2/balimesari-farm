@@ -39,7 +39,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T11 | `ui/t11-galeri` | galeri kegiatan | [x] main (PR #4, 2026-11-05) |
 | T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
-| H02 | `ui/h02-layout-admin` | layout admin | [ ] |
+| H02 | `ui/h02-layout-admin` | layout admin | [x] branch selesai, menunggu merge ke main (PR) |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
@@ -684,13 +684,38 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 
 **Aturan baru**: branch task dibuat dari `main` terbaru; agent tidak pernah merge ke `main` dan tidak push `main`; agent hanya menyelaraskan `main` lokal dengan `git merge --ff-only origin/main` setelah pemilik menulis "sudah merge". Tanpa force push, tanpa reset, tanpa rebase.
 
+## Layout admin (H02)
+
+`resources/js/Layouts/AdminLayout.jsx` (baru, folder `Layouts/` pertama di repo), `resources/js/Components/ThemeToggle.jsx` (baru), `Pages/Admin/Dashboard.jsx` ditulis ulang, `Navigation.jsx` dirapikan, blok `.adm*` di `app.css` (+196 baris).
+
+**Keputusan yang perlu diketahui**:
+
+- **ThemeToggle dipisah dari Navigation.** Logika pengalih tema (baca `data-theme` → `matchMedia`, tulis `document.documentElement.dataset.theme`) dipindah ke komponen sendiri supaya panel admin memakai tombol yang sama, bukan salinan kedua. Perilaku tidak berubah: tanpa `localStorage`, status dibaca setelah mount, `aria-pressed` tetap ada. Uji T5b (47/47) tetap hijau setelah pemisahan.
+- **Menu mobile = `<details>`/`<summary>`**, sama seperti navigasi publik: tanpa state React, tanpa JS tambahan, tertutup otomatis oleh Escape (perilaku bawaan). Di ≥1024px tombol `<details>` disembunyikan (`display:none`) karena sidebar sudah menampilkan menu utuh.
+- **Butir menu yang halamannya belum ada (Paket, Pengunjung, Jadwal, Tiket, Pembayaran, Laporan) BUKAN tautan** — `<span>` berbadge "segera". Tautan ke halaman kosong akan terlihat seperti fitur rusak, dan `href="#"` dilarang aturan. Halaman-halamannya dibuat di H04–H09.
+- **Tombol "Keluar" berfungsi sungguhan** (`router.post('/admin/logout')`, route sudah ada sejak tahap 1) — bukan tombol pajangan. Task menyebut "tombol keluar yang tampil saja", tetapi membuatnya mati padahal route-nya ada akan menurunkan mutu tanpa alasan.
+- **Sidebar sticky** di ≥1024px, satu kolom di ponsel. Sudut 0, garis 1px, tanpa shadow, tanpa hex.
+
+**Isi Dashboard**: hanya `<h1>Dashboard</h1>` + catatan "kartu ringkasan menyusul di H03". Kartu dan daftar pemesanan memang tugas H03, tidak didahulukan.
+
+### Uji SSR layout admin (H02)
+
+`AdminLayout` + `Dashboard` + `Navigation` dirender `react-dom/server` (36 uji): kerangka (`aside`, `main#main`, `.adm__bar`, children dirender, `data-8b-section="admin"`), sidebar (`aria-label`, butir aktif `aria-current="page"`, 7 butir × 2 render, 6 badge "segera" × 2, tanpa tautan ke halaman yang belum ada, tanpa `href="#"`, 6 nama menu), menu mobile (`<details>`, `summary` ber-aria-label, tanpa `useState` di layout), pengalih tema (`aria-pressed`, ikon moon+sun, tanpa pemakaian `localStorage`, menulis `dataset.theme`, dipakai Navigation, `.nav__theme` tetap ada), keluar (`class="adm__out"`, teks "Keluar", `router.post('/admin/logout')`), Dashboard (pakai `AdminLayout`, satu `<h1>`, menyebut H03, tanpa gaya inline, tanpa hex, satu tombol Keluar, tanpa `fetch`/`axios`), dan 5 uji bundle CSS.
+
+**Total 36/36 lolos.** Regresi hijau: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, T5b navigasi **47/47**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 20,12 kB, JS 470,62 kB).
+
+**Catatan uji**: jumlah butir menu diuji ×2 karena menu dirender di sidebar **dan** panel mobile. React 19 menulis `noValidate`/`autoComplete` camelCase saat SSR (sudah dicatat di H01).
+
+**Belum teruji**: tampilan visual (lebar 360–1440, sidebar sticky, mode gelap), buka/tutup menu mobile di browser, klik Keluar (butuh sesi admin nyata). Server port 8000 mati.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
-- Integrasi pindah ke `main` (PR pemilik). `main` lokal = `origin/main` = `f05b97a`. `tahap-2-ui` diarsipkan (`f3c4f9b` lokal / `f790328` origin) — jangan dipakai, jangan di-push.
-- T0–T3 PR #2 (2026-11-04); T4 PR #3 (2026-11-04); T5–T11 PR #4 (2026-11-05); T12 PR #5 (2026-11-05); H01 PR #6 (2026-11-05). Semua branch `ui/*` = ancestor `origin/main`.
-- Aturan: branch task dari `main` terbaru; agent tidak merge ke `main`, tidak push `main`; sinkron hanya `git merge --ff-only origin/main` setelah pemilik bilang "sudah merge".
-- Urutan resmi (RULES.md): T0–T12 ✅ → **H02–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
-- Animasi template belum ada sama sekali: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`, folder `hooks/` belum dibuat.
+- Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
+- Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).
+- H02 `ui/h02-layout-admin`: `Layouts/AdminLayout.jsx` + `Components/ThemeToggle.jsx` + `Dashboard.jsx` + `.adm*` di `app.css`; **BELUM di-merge** (buat PR dari branch ini).
+- Aturan: branch task dari `main` terbaru; agent tidak merge/push `main`; sinkron hanya `git merge --ff-only origin/main` setelah pemilik bilang "sudah merge".
+- Urutan resmi (RULES.md): T0–T12 ✅, H01–H02 ✅ → **H03–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
+- Animasi template belum ada: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`; folder `hooks/` belum dibuat.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR terakhir: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, Cek status **42/42**. Build exit 0 (CSS 17,73 kB).
-- Belum teruji: tampilan visual, mode gelap, animasi, submit login — port 8000 mati, tak ada browser.
-- Berikutnya: **H02** `ui/h02-layout-admin` — menunggu perintah "kerjakan H02" (jangan mulai sendiri).
+- Uji SSR terakhir: Layout admin **36/36**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,12 kB).
+- Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
+- Berikutnya: merge H02 lewat PR, lalu **H03** `ui/h03-dashboard-admin` setelah perintah "kerjakan H03".
