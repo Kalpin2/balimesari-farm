@@ -538,6 +538,225 @@ button {
     text-decoration: underline;
 }
 
+/* --- Layout admin (H02) ---
+   Sidebar + header + isi. Ponsel: satu kolom (sidebar di atas, menu lewat
+   <details> di header). >=1024px: sidebar 2 kolom tetap (sticky), menu header
+   disembunyikan karena menu sudah terlihat utuh di sidebar. */
+.adm {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 100vh;
+}
+
+.adm__side {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+}
+
+.adm__brand-txt {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    color: var(--text);
+}
+
+.adm__nav {
+    display: grid;
+    gap: 0.25rem;
+}
+
+/* Ponsel: sidebar hanya merek (jangan dua menu sekaligus); menu lewat <details>. */
+.adm__side .adm__nav {
+    display: none;
+}
+
+.adm__item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.6rem;
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+}
+
+.adm__item--on {
+    color: var(--text);
+    border-left-color: var(--primary);
+}
+
+/* Hover butir aktif: TIDAK pakai --primary-dark (2,94:1 di atas --surface gelap).
+   Teks tetap --text; penanda garis yang menyala. */
+.adm__item--on:hover {
+    border-left-color: var(--text);
+}
+
+.adm__item--soon {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.adm__badge {
+    margin-left: auto;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    /* --border di sini hanya 1,20:1 (terang) / 1,34:1 (gelap) → gagal 3:1 untuk
+       batas komponen. --text-muted: 5,83 / 7,26. */
+    border: var(--border-width) solid var(--text-muted);
+    padding: 0.15rem 0.35rem;
+}
+
+.adm__body {
+    display: grid;
+    /* header, banner prototipe, isi — tiga anak, bukan dua. */
+    grid-template-rows: auto auto 1fr;
+    min-width: 0;
+}
+
+.adm__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__judul {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--text);
+}
+
+.adm__bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.adm__menu {
+    position: relative;
+}
+
+.adm__menu summary {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem;
+    cursor: pointer;
+    list-style: none;
+    /* Kontrol ikon-saja: batas wajib 3:1 (WCAG 1.4.11). --border hanya
+       1,20:1 / 1,34:1; --text-muted 5,83 / 7,26. */
+    border: var(--border-width) solid var(--text-muted);
+}
+
+.adm__menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.adm__menu[open] summary {
+    background: var(--surface);
+}
+
+.adm__menu nav {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 20;
+    min-width: 210px;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    background: var(--background);
+    border: var(--border-width) solid var(--border);
+}
+
+.adm__out {
+    padding: 0.45rem 0.8rem;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    /* Batas tombol = batas komponen (3:1): --border gagal, --text-muted lolos. */
+    border: var(--border-width) solid var(--text-muted);
+    cursor: pointer;
+}
+
+/* Hover: warna teks TIDAK diubah ke --primary-dark (3,46:1 di mode gelap → gagal
+   AA). Teks tetap --text (15,16 / 16,43); hanya garis yang menyala ke --primary. */
+.adm__out:hover {
+    border-color: var(--primary);
+}
+
+/* Banner mode prototipe: satu-satunya penanda bahwa panel ini belum berisi data. */
+.adm__proto {
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__proto strong {
+    font-family: var(--font-heading);
+    letter-spacing: 0.02em;
+}
+
+.adm__main {
+    padding: 1.5rem 1.25rem 3rem;
+}
+
+.adm__h1 {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    color: var(--text);
+}
+
+.adm__note {
+    max-width: 62ch;
+    margin-top: 0.5rem;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+@media (min-width: 1024px) {
+    .adm {
+        grid-template-columns: 240px 1fr;
+    }
+
+    .adm__side {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        min-height: 100vh;
+        padding: 1.25rem 1rem;
+        border-bottom: 0;
+        border-right: var(--border-width) solid var(--border);
+    }
+
+    /* >=1024px: menu utuh di sidebar, tombol <details> disembunyikan. */
+    .adm__menu {
+        display: none;
+    }
+
+    /* Sidebar = merek + menu; di ponsel sidebar hanya merek. */
+    .adm__side .adm__nav {
+        display: grid;
+    }
+}
+
 /* --- Login admin (H01) ---
    Satu kartu di tengah, tanpa navigasi landing. Di halaman admin tidak ada
    Lenis/ScrollTrigger (aturan animasi: hanya landing page). */

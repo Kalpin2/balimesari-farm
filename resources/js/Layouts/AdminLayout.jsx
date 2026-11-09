@@ -1,0 +1,120 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import Icon from '../Components/Icon';
+import Logo from '../Components/Logo';
+import ThemeToggle from '../Components/ThemeToggle';
+import { tutupMenu } from '../Components/Navigation';
+
+/*
+ * Layout admin (H02). Sidebar + header + menu ringkas (ponsel) + pengalih tema + tombol keluar.
+ *
+ * Menu: satu daftar, dua tempat. >=1024px terlihat di sidebar (sticky), di bawah
+ * 1024px sidebar hanya menampilkan merek dan menu pindah ke <details> di header.
+ * Tidak pernah keduanya tampil bersamaan, jadi tidak ada dua landmark bernama sama.
+ *
+ * Escape ditangani `tutupMenu` yang sama dengan navigasi publik — <details> TIDAK
+ * menutup sendiri dengan Escape (itu perilaku <dialog>).
+ *
+ * Butir menu yang halamannya belum ada (H04–H09) BUKAN tautan: <span> berbadge
+ * "segera". Tautan ke halaman kosong terlihat seperti fitur rusak, dan href="#"
+ * dilarang aturan.
+ *
+ * Tombol "Keluar" berfungsi sungguhan (route logout tahap 1) — satu-satunya POST
+ * di tahap UI, disetujui pemilik.
+ */
+const MENU = [
+    { label: 'Dashboard', href: '/admin/dashboard', icon: 'check' },
+    { label: 'Paket', icon: 'ticket' },
+    { label: 'Pengunjung', icon: 'user' },
+    { label: 'Jadwal', icon: 'calendar' },
+    { label: 'Tiket', icon: 'ticket' },
+    { label: 'Pembayaran', icon: 'info' },
+    { label: 'Laporan', icon: 'info' },
+];
+
+function MenuAdmin({ ariaLabel, onKlik }) {
+    const { url } = usePage();
+
+    return (
+        <nav className="adm__nav" aria-label={ariaLabel}>
+            {MENU.map(({ label, href, icon }) =>
+                href ? (
+                    <Link
+                        key={label}
+                        href={href}
+                        className={`adm__item${url === href ? ' adm__item--on' : ''}`}
+                        aria-current={url === href ? 'page' : undefined}
+                        onClick={onKlik}
+                    >
+                        <Icon name={icon} size={18} />
+                        {label}
+                    </Link>
+                ) : (
+                    <span key={label} className="adm__item adm__item--soon">
+                        <Icon name={icon} size={18} />
+                        {label}
+                        <span className="adm__badge">segera</span>
+                    </span>
+                ),
+            )}
+        </nav>
+    );
+}
+
+export default function AdminLayout({ judul = 'Admin', children }) {
+    return (
+        <>
+            <Head title={`${judul} — Admin`} />
+
+            <div className="adm" data-8b-section="admin">
+                <aside className="adm__side">
+                    <Link className="adm__brand" href="/admin/dashboard">
+                        <Logo height={36} />
+                        <span className="adm__brand-txt">Bali Mesari Farm</span>
+                    </Link>
+
+                    <MenuAdmin ariaLabel="Navigasi admin" />
+                </aside>
+
+                <div className="adm__body">
+                    <header className="adm__bar">
+                        {/* Bukan <h1>: judul halaman diisi <h1> oleh tiap halaman,
+                            dan dua heading bernama sama membingungkan pembaca layar. */}
+                        <p className="adm__judul">{judul}</p>
+
+                        <div className="adm__bar-actions">
+                            <ThemeToggle />
+
+                            <details
+                                className="adm__menu"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') tutupMenu(e);
+                                }}
+                            >
+                                <summary aria-label="Buka menu admin">
+                                    <Icon name="menu" />
+                                </summary>
+                                <MenuAdmin ariaLabel="Navigasi admin ringkas" onKlik={tutupMenu} />
+                            </details>
+
+                            <button
+                                type="button"
+                                className="adm__out"
+                                onClick={() => router.post('/admin/logout')}
+                            >
+                                Keluar
+                            </button>
+                        </div>
+                    </header>
+
+                    <p className="adm__proto" role="note">
+                        <strong>Mode prototipe</strong> — tampilan saja, belum ada data yang tersimpan.
+                    </p>
+
+                    <main className="adm__main" id="main">
+                        {children}
+                    </main>
+                </div>
+            </div>
+        </>
+    );
+}
