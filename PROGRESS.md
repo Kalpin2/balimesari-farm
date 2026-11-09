@@ -255,6 +255,7 @@ Berkas uji ada di scratch (di luar repo), tidak di-commit.
 ### Perubahan di luar permintaan, disetujui pemilik
 
 - **`FormField.jsx`: `id` dibuat opsional.** `fieldId = id || name || undefined`. Alasan: `id` wajib dulu membuat `id` bantuan (`${id}-hint`) bisa menjadi `undefined-hint` saat dipanggil tanpa `id`, dan semua field tanpa `id` akan bertabrakan. Sekarang: ada `id` → pakai `id`; tanpa `id` tapi ada `name` → pakai `name` (`email-hint`); tanpa keduanya → tanpa atribut `id`/`for`/`aria-describedby`, label & pesan galat tetap tampil. Diuji di kelompok D. Disetujui pemilik 2026-11-02.
+- **`AdminLayout.jsx`: tombol "Keluar" benar-benar memanggil `router.post('/admin/logout')` (H02).** Task menyebut "tombol keluar yang tampil saja", tetapi route logout sudah ada sejak tahap 1 dan dilindungi middleware `auth`. Membuatnya mati padahal tujuannya ada akan menurunkan mutu tanpa alasan, jadi dipakai sungguhan. Batasnya: **satu-satunya panggilan POST di seluruh tahap UI**, hanya ke route tahap 1 yang sudah ada dan ber-middleware — bukan endpoint baru, bukan route baru, `routes/web.php` tidak disentuh (dibuktikan `git diff --stat main..ui/h02-layout-admin`: hanya 6 berkas UI/dokumentasi). Disetujui pemilik 2026-11-09.
 
 ## Footer (T3)
 
@@ -562,7 +563,9 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 
 `KunjunganGrup` + `Pages/Home` (36 uji): struktur section/judul/eyebrow, 3 jenis + keterangannya, 3 baris syarat `[ISI]`, catatan "belum ditetapkan"/"belum punya formulir", **tidak ada** minimal peserta / harga `Rp` / durasi / kuota karangan, tanpa tautan jangkar kosong, 6 slot foto 3/4 dengan 6 label yang benar, tanpa `<img>` karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
 
-**Total 36/36 lolos.** Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
+**`routes/web.php` tidak berubah** — `git diff --stat main..ui/h02-layout-admin` hanya 6 berkas: `PROGRESS.md`, `app.css`, `Navigation.jsx`, `ThemeToggle.jsx`, `AdminLayout.jsx`, `Dashboard.jsx`. Nol perubahan route/controller/middleware; POST Keluar memakai route tahap 1.
+
+**Total 45/45 lolos** (36 kerangka + 5 banner + 4 bundle). Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
 
 ## Galeri kegiatan (T11)
 
@@ -698,11 +701,56 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 
 **Isi Dashboard**: hanya `<h1>Dashboard</h1>` + catatan "kartu ringkasan menyusul di H03". Kartu dan daftar pemesanan memang tugas H03, tidak didahulukan.
 
+### Daftar butir menu "segera" dan task yang membuat halamannya
+
+Enam butir ditulis sebagai `<span class="adm__item adm__item--soon">` + badge "segera" — bukan tautan, karena halamannya belum ada. `href="#"` dan tautan ke halaman kosong dilarang aturan.
+
+| Butir sidebar | Halaman dibuat di |
+|---|---|
+| Paket | **H04** `ui/h04-kelola-paket` |
+| Pengunjung | **H05** `ui/h05-data-pengunjung` |
+| Jadwal | **H06** `ui/h06-kelola-jadwal` |
+| Tiket | **H07** `ui/h07-kelola-tiket` |
+| Pembayaran | **H08** `ui/h08-verifikasi-pembayaran` |
+| Laporan | **H09** `ui/h09-laporan` |
+
+Saat halaman itu dibuat, butir berubah dari `<span>` menjadi `<a href>` dan badge dihapus (satu tempat: array `MENU` di `AdminLayout.jsx`).
+
+### Banner mode prototipe
+
+`<p class="adm__proto" role="note"><strong>Mode prototipe</strong> — tampilan saja, belum ada data yang tersimpan.</p>` — diletakkan di `.adm__body` **di antara header dan `<main>`**, jadi terlihat di semua lebar dan di setiap halaman admin yang memakai layout ini. Bukan di dalam `Dashboard.jsx`: H03 akan menulis isi halaman dan banner tidak boleh hilang. `role="note"` supaya pembaca layar mengumumkannya sebagai catatan, bukan isi halaman.
+
+### Kontras layout admin (dihitung, bukan dikira)
+
+Rumus WCAG 2.1 (luminans relatif). Ambang: teks normal 4,5:1, batas komponen/ikon 3:1.
+
+| Unsur | Pasangan warna | Terang | Gelap |
+|---|---|---|---|
+| Teks sidebar (butir tidak aktif) | `--text-muted` / `--surface` | **5,83** | **7,26** |
+| Butir menu aktif (teks) | `--text` / `--surface` | **13,39** | **13,94** |
+| Butir menu aktif (garis kiri penanda) | `--primary` / `--surface` | **4,71** | **4,48** |
+| Butir "segera" (teks) | `--text-muted` / `--surface` | **5,83** | **7,26** |
+| Badge "segera" (teks) | `--text-muted` / `--surface` | **5,83** | **7,26** |
+| Badge "segera" (garis kotak) | `--text-muted` / `--surface` | **5,83** | **7,26** |
+| Header judul (`.adm__judul`) | `--text` / `--background` | **15,16** | **16,43** |
+| Header tombol Keluar | `--text` / `--background` | **15,16** | **16,43** |
+| Header tombol Keluar saat hover | `--primary-dark` / `--background` | **8,55** | **3,46** |
+| Banner prototipe | `--text` / `--surface` | **13,39** | **13,94** |
+| Teks sidebar di atas latar halaman (bila sidebar transparan) | `--text-muted` / `--background` | 6,60 | 8,55 |
+
+Semua ≥ 4,5:1 untuk teks. Catatan:
+
+- **Garis badge diperbaiki**: awalnya `--border` (`1,20` terang / `1,34` gelap) — gagal 3:1 sebagai batas komponen. Diganti `--text-muted` → 5,83 / 7,26.
+- **Garis kiri butir aktif** 4,48 di mode gelap — lolos ambang 3:1 untuk unsur non-teks, dan lebih tinggi dari 4,5 hanya di mode terang. Jangan diganti `--primary-dark` (2,94 di mode gelap).
+- **Hover tombol Keluar diperbaiki**: awalnya teks hover jadi `--primary-dark` → 8,55 di terang tetapi **3,46 di gelap** (gagal 4,5:1). Sekarang teks hover tetap `--text` (15,16 / 16,43) dan hanya garisnya menyala ke `--primary`. Baris "hover" di tabel atas karenanya dibaca sebagai `--primary` 4,71 / 4,48 — itu warna **garis**, bukan teks.
+
 ### Uji SSR layout admin (H02)
 
 `AdminLayout` + `Dashboard` + `Navigation` dirender `react-dom/server` (36 uji): kerangka (`aside`, `main#main`, `.adm__bar`, children dirender, `data-8b-section="admin"`), sidebar (`aria-label`, butir aktif `aria-current="page"`, 7 butir × 2 render, 6 badge "segera" × 2, tanpa tautan ke halaman yang belum ada, tanpa `href="#"`, 6 nama menu), menu mobile (`<details>`, `summary` ber-aria-label, tanpa `useState` di layout), pengalih tema (`aria-pressed`, ikon moon+sun, tanpa pemakaian `localStorage`, menulis `dataset.theme`, dipakai Navigation, `.nav__theme` tetap ada), keluar (`class="adm__out"`, teks "Keluar", `router.post('/admin/logout')`), Dashboard (pakai `AdminLayout`, satu `<h1>`, menyebut H03, tanpa gaya inline, tanpa hex, satu tombol Keluar, tanpa `fetch`/`axios`), dan 5 uji bundle CSS.
 
-**Total 36/36 lolos.** Regresi hijau: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, T5b navigasi **47/47**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 20,12 kB, JS 470,62 kB).
+**`routes/web.php` tidak berubah** — `git diff --stat main..ui/h02-layout-admin` hanya 6 berkas: `PROGRESS.md`, `app.css`, `Navigation.jsx`, `ThemeToggle.jsx`, `AdminLayout.jsx`, `Dashboard.jsx`. Nol perubahan route/controller/middleware; POST Keluar memakai route tahap 1.
+
+**Total 45/45 lolos** (36 kerangka + 5 banner + 4 bundle). Regresi hijau: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, T5b navigasi **47/47**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 20,32 kB, JS 470,78 kB).
 
 **Catatan uji**: jumlah butir menu diuji ×2 karena menu dirender di sidebar **dan** panel mobile. React 19 menulis `noValidate`/`autoComplete` camelCase saat SSR (sudah dicatat di H01).
 
@@ -716,6 +764,6 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 - Urutan resmi (RULES.md): T0–T12 ✅, H01–H02 ✅ → **H03–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
 - Animasi template belum ada: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`; folder `hooks/` belum dibuat.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR terakhir: Layout admin **36/36**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,12 kB).
+- Uji SSR terakhir: Layout admin **45/45**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,32 kB).
 - Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
 - Berikutnya: merge H02 lewat PR, lalu **H03** `ui/h03-dashboard-admin` setelah perintah "kerjakan H03".

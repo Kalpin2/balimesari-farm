@@ -606,7 +606,9 @@ button {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-muted);
-    border: var(--border-width) solid var(--border);
+    /* --border di sini hanya 1,20:1 (terang) / 1,34:1 (gelap) → gagal 3:1 untuk
+       batas komponen. --text-muted: 5,83 / 7,26. */
+    border: var(--border-width) solid var(--text-muted);
     padding: 0.15rem 0.35rem;
 }
 
@@ -675,9 +677,25 @@ button {
     cursor: pointer;
 }
 
+/* Hover: warna teks TIDAK diubah ke --primary-dark (3,46:1 di mode gelap → gagal
+   AA). Teks tetap --text (15,16 / 16,43); hanya garis yang menyala ke --primary. */
 .adm__out:hover {
-    color: var(--primary-dark);
-    border-color: var(--primary-dark);
+    border-color: var(--primary);
+}
+
+/* Banner mode prototipe: satu-satunya penanda bahwa panel ini belum berisi data. */
+.adm__proto {
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__proto strong {
+    font-family: var(--font-heading);
+    letter-spacing: 0.02em;
 }
 
 .adm__main {

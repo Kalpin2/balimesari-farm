@@ -91,6 +91,10 @@ export default function AdminLayout({ judul = 'Admin', children }) {
                         </div>
                     </header>
 
+                    <p className="adm__proto" role="note">
+                        <strong>Mode prototipe</strong> — tampilan saja, belum ada data yang tersimpan.
+                    </p>
+
                     <main className="adm__main" id="main">
                         {children}
                     </main>
