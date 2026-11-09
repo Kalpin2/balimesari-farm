@@ -1,20 +1,25 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import Icon from '../Components/Icon';
 import Logo from '../Components/Logo';
 import ThemeToggle from '../Components/ThemeToggle';
+import { tutupMenu } from '../Components/Navigation';
 
 /*
- * Layout admin (H02). Sidebar + header + menu mobile + pengalih tema + tombol keluar.
+ * Layout admin (H02). Sidebar + header + menu ringkas (ponsel) + pengalih tema + tombol keluar.
  *
- * Sengaja memakai <details>/<summary> untuk menu mobile — sama seperti navigasi
- * publik: tanpa state React, tanpa JS tambahan, dan otomatis bisa ditutup Escape.
+ * Menu: satu daftar, dua tempat. >=1024px terlihat di sidebar (sticky), di bawah
+ * 1024px sidebar hanya menampilkan merek dan menu pindah ke <details> di header.
+ * Tidak pernah keduanya tampil bersamaan, jadi tidak ada dua landmark bernama sama.
  *
- * Butir menu yang halamannya belum ada (H04–H09) BUKAN tautan: ditulis sebagai
- * <span> berbadge "segera". Tautan ke halaman kosong akan terlihat seperti fitur
- * rusak, dan href="#" dilarang aturan.
+ * Escape ditangani `tutupMenu` yang sama dengan navigasi publik — <details> TIDAK
+ * menutup sendiri dengan Escape (itu perilaku <dialog>).
  *
- * Tombol "Keluar" memang berfungsi (route logout sudah ada sejak tahap 1);
- * labelnya tidak dibuat-buat jadi "tampilan saja" karena POST-nya nyata.
+ * Butir menu yang halamannya belum ada (H04–H09) BUKAN tautan: <span> berbadge
+ * "segera". Tautan ke halaman kosong terlihat seperti fitur rusak, dan href="#"
+ * dilarang aturan.
+ *
+ * Tombol "Keluar" berfungsi sungguhan (route logout tahap 1) — satu-satunya POST
+ * di tahap UI, disetujui pemilik.
  */
 const MENU = [
     { label: 'Dashboard', href: '/admin/dashboard', icon: 'check' },
@@ -26,20 +31,23 @@ const MENU = [
     { label: 'Laporan', icon: 'info' },
 ];
 
-function MenuAdmin({ aktif }) {
+function MenuAdmin({ ariaLabel, onKlik }) {
+    const { url } = usePage();
+
     return (
-        <nav className="adm__nav" aria-label="Navigasi admin">
+        <nav className="adm__nav" aria-label={ariaLabel}>
             {MENU.map(({ label, href, icon }) =>
                 href ? (
-                    <a
+                    <Link
                         key={label}
                         href={href}
-                        className="adm__item adm__item--on"
-                        aria-current="page"
+                        className={`adm__item${url === href ? ' adm__item--on' : ''}`}
+                        aria-current={url === href ? 'page' : undefined}
+                        onClick={onKlik}
                     >
                         <Icon name={icon} size={18} />
                         {label}
-                    </a>
+                    </Link>
                 ) : (
                     <span key={label} className="adm__item adm__item--soon">
                         <Icon name={icon} size={18} />
@@ -59,26 +67,33 @@ export default function AdminLayout({ judul = 'Admin', children }) {
 
             <div className="adm" data-8b-section="admin">
                 <aside className="adm__side">
-                    <a className="adm__brand" href="/admin/dashboard">
+                    <Link className="adm__brand" href="/admin/dashboard">
                         <Logo height={36} />
                         <span className="adm__brand-txt">Bali Mesari Farm</span>
-                    </a>
+                    </Link>
 
-                    <MenuAdmin />
+                    <MenuAdmin ariaLabel="Navigasi admin" />
                 </aside>
 
                 <div className="adm__body">
                     <header className="adm__bar">
-                        <h2 className="adm__judul">{judul}</h2>
+                        {/* Bukan <h1>: judul halaman diisi <h1> oleh tiap halaman,
+                            dan dua heading bernama sama membingungkan pembaca layar. */}
+                        <p className="adm__judul">{judul}</p>
 
                         <div className="adm__bar-actions">
                             <ThemeToggle />
 
-                            <details className="adm__menu">
+                            <details
+                                className="adm__menu"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') tutupMenu(e);
+                                }}
+                            >
                                 <summary aria-label="Buka menu admin">
                                     <Icon name="menu" />
                                 </summary>
-                                <MenuAdmin />
+                                <MenuAdmin ariaLabel="Navigasi admin ringkas" onKlik={tutupMenu} />
                             </details>
 
                             <button

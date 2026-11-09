@@ -575,6 +575,11 @@ button {
     gap: 0.25rem;
 }
 
+/* Ponsel: sidebar hanya merek (jangan dua menu sekaligus); menu lewat <details>. */
+.adm__side .adm__nav {
+    display: none;
+}
+
 .adm__item {
     display: flex;
     align-items: center;
@@ -591,8 +596,10 @@ button {
     border-left-color: var(--primary);
 }
 
+/* Hover butir aktif: TIDAK pakai --primary-dark (2,94:1 di atas --surface gelap).
+   Teks tetap --text; penanda garis yang menyala. */
 .adm__item--on:hover {
-    color: var(--primary-dark);
+    border-left-color: var(--text);
 }
 
 .adm__item--soon {
@@ -614,7 +621,8 @@ button {
 
 .adm__body {
     display: grid;
-    grid-template-rows: auto 1fr;
+    /* header, banner prototipe, isi — tiga anak, bukan dua. */
+    grid-template-rows: auto auto 1fr;
     min-width: 0;
 }
 
@@ -639,13 +647,19 @@ button {
     gap: 0.5rem;
 }
 
+.adm__menu {
+    position: relative;
+}
+
 .adm__menu summary {
     display: flex;
     align-items: center;
     padding: 0.35rem;
     cursor: pointer;
     list-style: none;
-    border: var(--border-width) solid var(--border);
+    /* Kontrol ikon-saja: batas wajib 3:1 (WCAG 1.4.11). --border hanya
+       1,20:1 / 1,34:1; --text-muted 5,83 / 7,26. */
+    border: var(--border-width) solid var(--text-muted);
 }
 
 .adm__menu summary::-webkit-details-marker {
@@ -658,7 +672,8 @@ button {
 
 .adm__menu nav {
     position: absolute;
-    right: 1.25rem;
+    top: calc(100% + 0.25rem);
+    right: 0;
     z-index: 20;
     min-width: 210px;
     margin-top: 0.25rem;
@@ -673,7 +688,8 @@ button {
     font-size: 13px;
     color: var(--text);
     background: transparent;
-    border: var(--border-width) solid var(--border);
+    /* Batas tombol = batas komponen (3:1): --border gagal, --text-muted lolos. */
+    border: var(--border-width) solid var(--text-muted);
     cursor: pointer;
 }
 
@@ -730,9 +746,14 @@ button {
         border-right: var(--border-width) solid var(--border);
     }
 
-    /* Menu sudah utuh di sidebar; tombol <details> hanya untuk ponsel. */
+    /* >=1024px: menu utuh di sidebar, tombol <details> disembunyikan. */
     .adm__menu {
         display: none;
+    }
+
+    /* Sidebar = merek + menu; di ponsel sidebar hanya merek. */
+    .adm__side .adm__nav {
+        display: grid;
     }
 }
 

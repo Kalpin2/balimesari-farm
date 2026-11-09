@@ -563,9 +563,7 @@ Tidak ada status karangan ("lunas" untuk kode acak), tidak ada data tiket palsu 
 
 `KunjunganGrup` + `Pages/Home` (36 uji): struktur section/judul/eyebrow, 3 jenis + keterangannya, 3 baris syarat `[ISI]`, catatan "belum ditetapkan"/"belum punya formulir", **tidak ada** minimal peserta / harga `Rp` / durasi / kuota karangan, tanpa tautan jangkar kosong, 6 slot foto 3/4 dengan 6 label yang benar, tanpa `<img>` karangan, dan 4 uji bundle CSS (2/3/6 kolom, tanpa `box-shadow`).
 
-**`routes/web.php` tidak berubah** — `git diff --stat main..ui/h02-layout-admin` hanya 6 berkas: `PROGRESS.md`, `app.css`, `Navigation.jsx`, `ThemeToggle.jsx`, `AdminLayout.jsx`, `Dashboard.jsx`. Nol perubahan route/controller/middleware; POST Keluar memakai route tahap 1.
-
-**Total 45/45 lolos** (36 kerangka + 5 banner + 4 bundle). Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,47 kB).
+Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**.
 
 ## Galeri kegiatan (T11)
 
@@ -750,11 +748,32 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 
 **`routes/web.php` tidak berubah** — `git diff --stat main..ui/h02-layout-admin` hanya 6 berkas: `PROGRESS.md`, `app.css`, `Navigation.jsx`, `ThemeToggle.jsx`, `AdminLayout.jsx`, `Dashboard.jsx`. Nol perubahan route/controller/middleware; POST Keluar memakai route tahap 1.
 
-**Total 45/45 lolos** (36 kerangka + 5 banner + 4 bundle). Regresi hijau: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, T5b navigasi **47/47**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 20,32 kB, JS 470,78 kB).
+**Total 62/62 lolos** setelah review: 36 kerangka + 5 banner + 4 bundle + 17 perbaikan review. Regresi hijau: Login **40/40**, Alur+hero **60/60**, Galeri **35/35**, T5b navigasi **47/47**, Kunjungan grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 20,32 kB, JS 470,78 kB).
 
 **Catatan uji**: jumlah butir menu diuji ×2 karena menu dirender di sidebar **dan** panel mobile. React 19 menulis `noValidate`/`autoComplete` camelCase saat SSR (sudah dicatat di H01).
 
 **Belum teruji**: tampilan visual (lebar 360–1440, sidebar sticky, mode gelap), buka/tutup menu mobile di browser, klik Keluar (butuh sesi admin nyata). Server port 8000 mati.
+
+### Review H02 (putaran 1, reviewer terpisah)
+
+12 temuan, 1 blokir. Semua diperbaiki dalam **satu** putaran (batas RULES.md), lalu build + uji ulang.
+
+| # | Tingkat | Temuan | Perbaikan |
+|---|---|---|---|
+| 1 | **BLOKIR** | `.adm__body` `grid-template-rows: auto 1fr` punya **3** anak (header, banner, main) → banner mendapat track `1fr` dan melar setinggi layar | `auto auto 1fr` |
+| 2 | SERIUS | `.adm__menu` tanpa `position:relative`; panel `position:absolute` tanpa `top` → menempel ke viewport, menimpa header | `.adm__menu{position:relative}`, panel `top:calc(100% + .25rem); right:0` |
+| 3 | SERIUS | hover butir aktif `--primary-dark` di `--surface` gelap = **2,94** (gagal 4,5) | hover tak mengubah warna teks; hanya garis penanda ke `--text` |
+| 4 | SERIUS | komentar + PROGRESS mengklaim `<details>` tertutup Escape secara bawaan — **salah**, Escape milik `<dialog>` | pakai `tutupMenu` yang sama dengan navigasi publik (`onKeyDown`), klaim dibetulkan |
+| 5 | RINGAN | dua landmark `<nav>` bernama "Navigasi admin" + 14 tab stop duplikat | menu ponsel berlabel "Navigasi admin ringkas"; menu sidebar **disembunyikan di bawah 1024px** (`display:none`, tampil lagi @1024) → tak pernah dua menu tampak |
+| 6 | RINGAN | `<h2>Dashboard` di header mendahului `<h1>Dashboard` halaman | header jadi `<p class="adm__judul">`; `<h1>` hanya di halaman |
+| 7 | RINGAN | tautan internal pakai `<a>` → muat ulang penuh | `<Link>` Inertia untuk merek + Dashboard |
+| 8 | RINGAN | batas `summary` & tombol Keluar `--border` = 1,20/1,34 (butuh 3:1) | `--text-muted` (5,83/7,26) |
+| 9 | RINGAN | prop `aktif` mati, semua tautan hardcode aktif | `usePage().url` dibandingkan `href`; prop dihapus |
+| 10 | RINGAN | blok hasil H02 salah tempel di bagian T10 (+ ukuran CSS basi) | dipindah/dibuang dari T10 |
+| 11 | RINGAN | tanpa newline akhir berkas (`.editorconfig`) | ditambahkan |
+| 12 | CATATAN | `ThemeToggle` default `className='nav__theme'` | dibiarkan — disengaja agar admin memakai ukuran tombol yang sama; tidak ada risiko hidrasi (`useState(false)` + `useEffect`) |
+
+**Bukti perbaikan**: uji SSR **62/62** (naik dari 45; 17 uji baru mengunci tiap temuan: 3 track grid, `.adm__menu` relative + `top`, hover tanpa `--primary-dark`, batas `--text-muted`, `tutupMenu`, satu landmark terlihat, satu `<h1>`, `Link` Inertia, butir aktif dari `url`, newline), `routes/web.php` tetap tidak berubah, build exit 0.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
@@ -764,6 +783,6 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 - Urutan resmi (RULES.md): T0–T12 ✅, H01–H02 ✅ → **H03–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
 - Animasi template belum ada: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`; folder `hooks/` belum dibuat.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR terakhir: Layout admin **45/45**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,32 kB).
+- Uji SSR terakhir: Layout admin **62/62**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,46 kB).
 - Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
 - Berikutnya: merge H02 lewat PR, lalu **H03** `ui/h03-dashboard-admin` setelah perintah "kerjakan H03".
