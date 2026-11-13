@@ -757,6 +757,133 @@ button {
     }
 }
 
+/* --- Dashboard admin (H03) ---
+   3 kartu ringkasan bertumpuk (ponsel), sejajar 3 kolom >=1024px; tabel
+   bergulir horizontal, min-width 720px. Tanpa transisi (prototipe,
+   reduced-motion aman). */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.dsh {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.dsh__cards {
+    display: grid;
+    gap: 1rem;
+}
+
+/* Kartu dari Card (ui-card); hover = garis --primary (non-teks, 3:1 ok). */
+.dsh__card:hover {
+    border-color: var(--primary);
+}
+
+.dsh__card-label {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.dsh__card-value {
+    margin: 0.35rem 0 0;
+    font-family: var(--font-heading);
+    font-size: 26px;
+    color: var(--text);
+}
+
+.dsh__card-note {
+    margin: 0.35rem 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.dsh__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.dsh__h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    color: var(--text);
+}
+
+.dsh__kosong {
+    padding: 1rem;
+    border: var(--border-width) solid var(--border);
+    color: var(--text-muted);
+}
+
+.dsh__scroll {
+    overflow-x: auto;
+    border: var(--border-width) solid var(--border);
+}
+
+.dsh__table {
+    width: 100%;
+    min-width: 720px;
+    background: var(--background);
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.dsh__table th,
+.dsh__table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: var(--border-width) solid var(--border);
+    text-align: left;
+}
+
+.dsh__table th {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.dsh__table tbody tr:hover {
+    background: var(--surface);
+}
+
+/* Badge status: teks + ikon + garis (status tidak hanya lewat warna). */
+.dsh__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.4rem;
+    color: var(--text);
+    border: var(--border-width) solid var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Fokus keyboard terlihat di seluruh blok dashboard. */
+.dsh a:focus-visible,
+.dsh button:focus-visible,
+.dsh [tabindex]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+    .dsh__cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
 /* --- Login admin (H01) ---
    Satu kartu di tengah, tanpa navigasi landing. Di halaman admin tidak ada
    Lenis/ScrollTrigger (aturan animasi: hanya landing page). */
