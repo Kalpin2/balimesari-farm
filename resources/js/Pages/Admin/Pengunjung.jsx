@@ -26,8 +26,9 @@ export default function Pengunjung() {
       </FormField>
       <p className="pgn__count" aria-live="polite">Menampilkan {hasil.length} dari {pengunjung.length} pengunjung.</p>
     </div>
-    {!pengunjung.length ? <p className="pgn__count">Belum ada data pengunjung pada contoh ini.</p> : null}
-    <div className="pgn__scroll"><table className="pgn__table"><caption className="sr-only">Daftar pengunjung [CONTOH]</caption><thead><tr><th scope="col">Nama</th><th scope="col">No. HP</th><th scope="col">Email</th><th scope="col">Instansi</th></tr></thead><tbody>
+    <div className="pgn__scroll" tabIndex={0} role="region" aria-label="Tabel daftar pengunjung"><table className="pgn__table">
+      {/* Nama kelas alr__sr diseragamkan setelah H03/H04 merge; utang dicatat di PROGRESS.md. */}
+      <caption className="alr__sr">Daftar pengunjung [CONTOH]</caption><thead><tr><th scope="col">Nama</th><th scope="col">No. HP</th><th scope="col">Email</th><th scope="col">Instansi</th></tr></thead><tbody>
       {hasil.length ? hasil.map((item) => <tr key={item.id_pengunjung}><td>{item.nama}</td><td>{item.no_hp}</td><td>{item.email}</td><td>{item.instansi || '[ISI]'}</td></tr>) : <tr><td colSpan="4">Tidak ada pengunjung yang cocok. Hapus kata pencarian atau pilih Semua.</td></tr>}
     </tbody></table></div>
     {/* Data statis: keadaan memuat/galat tidak berlaku tanpa jaringan. */}
