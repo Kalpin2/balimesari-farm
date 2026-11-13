@@ -42,7 +42,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
-| H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
+| H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
 | H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
 | H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
@@ -776,6 +776,27 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 
 **Bukti perbaikan**: uji SSR **62/62** (naik dari 45; 17 uji baru mengunci tiap temuan: 3 track grid, `.adm__menu` relative + `top`, hover tanpa `--primary-dark`, batas `--text-muted`, `tutupMenu`, satu landmark terlihat, satu `<h1>`, `Link` Inertia, butir aktif dari `url`, newline), `routes/web.php` tetap tidak berubah, build exit 0.
 
+
+## Data pengunjung (H05)
+
+**Branch** `ui/h05-data-pengunjung` (dari `main` = `0e6902a`). **Berkas**: `Pages/Admin/Pengunjung.jsx` (baru), `mock/pengunjung.js` (baru, 6 baris), `Layouts/AdminLayout.jsx` (1 baris di array `MENU`), `routes/web.php` (+1 route GET), `app.css` (+8 baris `.pgn__*`).
+
+**Route GET baru**: `/admin/pengunjung` → `Inertia::render('Admin/Pengunjung')`, middleware `auth:admin`, name `admin.pengunjung`. Hanya GET; tanpa controller.
+
+**Pencarian + filter di klien** (`useState`, tanpa localStorage/package/query URL/debounce/paginasi/urut kolom). Satu `saringPengunjung(daftar, kueri, filter)` diekspor bernama supaya bisa diuji langsung — dipilih daripada menyalin logika ke berkas uji, agar yang diuji persis yang dipakai halaman. Kueri mencocokkan `nama`/`email`/`no_hp` (trim + lowercase, substring); `<select>` Instansi: Semua / Punya instansi / Tanpa instansi; digabung AND. Kolom: Nama · No. HP · Email · Instansi. Instansi null → `[ISI]` (2 baris). Tanpa kolom aksi.
+
+**Badge "segera" 6 → 5 di branch ini.** H04 (`Paket`) belum merge, jadi butir Paket tetap `<span>`; setelah H04 merge jumlahnya menjadi 4. Pengunjung sekarang `<Link href="/admin/pengunjung">` aktif lewat perbandingan `usePage().url`.
+
+**Utang teknis**: `mock/pemesanan.js` belum ada di branch ini (H03 belum merge). Bila H03 masuk lebih dulu, salinan daftar PENGUNJUNG di `Dashboard.jsx`/`mock/pemesanan.js` harus dihapus dan diganti impor `mock/pengunjung.js`, dan kartu Dashboard ikut membaca berkas itu. Jangan disalin balik ke H05.
+
+**Uji SSR** `design-new/ui-ref/uji/h05.jsx` (di-git-ignore, tidak di-commit): **39/39 lolos** — h1, catatan, 2 label tersambung (`for`/`id`), `type="search"`, placeholder, 3 opsi filter, 4 kolom + 4 `scope="col"` + `caption.sr-only`, 7 `<tr>` (1 kepala + 6 baris), `[ISI]` 2×, `aria-live="polite"`, teks "Menampilkan 6 dari 6", teks kosong total + kosong hasil ada di kode, tanpa hex/rgba/`style=`/`fetch`/`axios`/`localStorage` (sumber), pakai `AdminLayout`, `.pgn__scroll`, 10 kemunculan `adm__item--soon` per render (5 butir × 2 menu) ×2 render, tautan `/admin/pengunjung`, dan 8 uji `saringPengunjung` (`contoh3`→1, `0812`→6, `''`/`tanpa`→2, `zzz`→0, `CONTOH 3`→1, trim→6, `punya`→4, mock 6 baris).
+
+**Kontras (dihitung)**: teks `--text-muted`/`--background` **6,60** (gelap 8,55); `--text`/`--surface` (hover baris) **13,39** (gelap 13,94); `--text`/`--background` **15,16**; `--text-muted`/`--surface` 5,83. Garis tabel `--border`/`--background` 1,35 — di bawah 3:1, diterima sebagai batas dekoratif (sama dengan batas tabel/kartu lain di repo); informasi tidak bergantung pada garis. Fokus `--focus-ring` 2px/offset 2px.
+
+**Keputusan**: `.pgn__scroll` (bukan `.pkt__scroll` — H04 belum ada di branch ini, dan `.png__*` menyesatkan). Breakpoint satu-baris memakai 1024px agar sama dengan sidebar.
+
+**BELUM TERUJI**: tampilan visual 375/1440 & mode gelap, mengetik di pencarian dan mengganti select di browser (SSR hanya render awal — logika disaring diuji langsung), rute `/admin/pengunjung` nyata (butuh sesi admin + server), hover/fokus nyata. Server port 8000 mati.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).
@@ -784,6 +805,7 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 - Urutan resmi (RULES.md): T0–T12 ✅, H01–H02 ✅ → **H03–H15** → T13–T22 animasi → T23 verifikasi → T24 foto.
 - Animasi template belum ada: 0 `gsap`/`ScrollTrigger`/`Lenis`/`data-8b-motion` di `resources/`; folder `hooks/` belum dibuat.
 - Tema tidak tersimpan setelah refresh (`localStorage` dilarang) — batasan disengaja, bukan bug.
-- Uji SSR terakhir: Layout admin **62/62**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 20,46 kB).
+- Uji SSR terakhir: Data pengunjung **39/39**, Layout admin **62/62**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 21,02 kB).
 - Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
-- Berikutnya: merge H02 lewat PR, lalu **H03** `ui/h03-dashboard-admin` setelah perintah "kerjakan H03".
+- H05 `ui/h05-data-pengunjung`: `Pages/Admin/Pengunjung.jsx` + `mock/pengunjung.js` + route GET `/admin/pengunjung` + `.pgn__*`; badge segera 6→5 di branch ini (jadi 4 setelah H04 merge); uji 39/39, build exit 0 — **BELUM di-merge**.
+- Berikutnya: PR H03/H04/H05.

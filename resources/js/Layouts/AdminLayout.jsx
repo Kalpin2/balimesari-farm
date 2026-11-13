@@ -24,7 +24,7 @@ import { tutupMenu } from '../Components/Navigation';
 const MENU = [
     { label: 'Dashboard', href: '/admin/dashboard', icon: 'check' },
     { label: 'Paket', icon: 'ticket' },
-    { label: 'Pengunjung', icon: 'user' },
+    { label: 'Pengunjung', href: '/admin/pengunjung', icon: 'user' },
     { label: 'Jadwal', icon: 'calendar' },
     { label: 'Tiket', icon: 'ticket' },
     { label: 'Pembayaran', icon: 'info' },
