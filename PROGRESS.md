@@ -778,7 +778,7 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 
 ## Dashboard admin (H03)
 
-`Pages/Admin/Dashboard.jsx` ditulis ulang (3 kartu ringkasan + tabel pemesanan terbaru), `mock/pemesanan.js` baru (PESESANAN + PENUNJUNG dummy, bentuk sesuai tabel `pemesanan`/`pengunjung` tahap 1), `mock/jadwal.js` +1 baris jadwal "hari ini" [CONTOH] (id_jadwal 7, kuota 45, sisa 21), blok `.dsh*` + `.sr-only` di `app.css` (+127 baris). Route/controller tidak disentuh.
+`Pages/Admin/Dashboard.jsx` ditulis ulang (3 kartu ringkasan + tabel pemesanan terbaru), `mock/pemesanan.js` baru (PEMESANAN + PENGUNJUNG dummy, bentuk sesuai tabel `pemesanan`/`pengunjung` tahap 1), `mock/jadwal.js` +1 baris jadwal "hari ini" [CONTOH] (id_jadwal 7, kuota 45, sisa 21), blok `.dsh*` + `.sr-only` di `app.css` (+127 baris). Route/controller tidak disentuh.
 
 **Keputusan yang diterapkan**:
 
@@ -789,7 +789,11 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 - "Hari ini" = tanggal tetap `2026-11-09` [CONTOH] (bukan `new Date()`) supaya render deterministik dan uji SSR stabil.
 - Keadaan memuat tidak dirender: data statis mock, tanpa jaringan — komentar alasannya ada di kode. Keadaan kosong (`Belum ada pemesanan pada contoh ini.`) ada di kode dan teruji lewat sumber, karena mock berisi 4 baris.
 - Kartu 3 kolom mulai breakpoint 1024px (sama dengan layout admin) — memenuhi spesifikasi 1440px sejajar; 375px tetap bertumpuk.
-- Nama pengunjung dummy ("Pengunjung Contoh N") disimpan di `PENUNJUNG` dalam `mock/pemesanan.js` (bukan `mock/pengunjung.js`) karena hanya dipakai H03; pindah ke file sendiri di H05.
+- Nama pengunjung dummy ("Pengunjung Contoh N") disimpan di `PENGUNJUNG` dalam `mock/pemesanan.js` (bukan `mock/pengunjung.js`) karena hanya dipakai H03; **dipindah ke `mock/pengunjung.js` saat H05** (sudah ACC pemilik).
+- **Typo nama ekspor diperbaiki**: `PESESANAN` → `PEMESANAN`, `PENUNJUNG` → `PENGUNJUNG` (`mock/pemesanan.js` + impor/pemakaian di `Dashboard.jsx`). Tidak ada sisa typo di `resources/js/`.
+- ID `PM-001` = format [CONTOH] SEMENTARA, pemilik belum ditetapkan — pemilik sudah ACC sebagai sementara; ganti satu fungsi `idTampil` saat format resmi ditetapkan.
+- Pola `export default` `mock/pemesanan.js` sudah **konsisten** dengan `mock/jadwal.js` dan `mock/paket.js` (`export const X = [...]` + `export default X`) — tidak ada perubahan.
+- Konvensi font-size blok `.dsh*` mengikuti `.adm*` (px), bukan token `--fs-*`; skala `--fs-*` belum lengkap. Bila skala font ditokenkan, ganti `.adm*` dan `.dsh*` bersama-sama.
 
 **Kontras (dihitung WCAG, terang/gelap)**: teks kartu & tabel `--text`/`--background` 15,16/16,43; `--text`/`--surface` 13,39/13,94; label & th `--text-muted`/`--surface` 5,83/7,26; badge & fokus (garis) `--text-muted` dan `--focus-ring` di `--background` ≥5,33/5,28 (≥3:1 non-teks). Tanpa teks `--primary` di atas `--surface`.
 

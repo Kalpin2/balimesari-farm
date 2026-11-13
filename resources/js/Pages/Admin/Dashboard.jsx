@@ -4,7 +4,7 @@ import Card from '../../Components/Card';
 import Icon from '../../Components/Icon';
 import { PAKET } from '../../mock/paket';
 import { JADWAL } from '../../mock/jadwal';
-import { PESESANAN, PENUNJUNG } from '../../mock/pemesanan';
+import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
 /*
  * H03 — Dashboard admin (prototipe): 3 kartu ringkasan + tabel pemesanan terbaru.
@@ -36,8 +36,8 @@ const totalKuota = jadwalHariIni.reduce((t, j) => t + j.kuota, 0);
 
 // Keputusan PM: menunggu verifikasi dihitung dari status pemesanan (mock
 // pembayaran belum ada), bukan dari tabel pembayaran.
-const pemesananHariIni = PESESANAN.filter((p) => p.tanggal_pemesanan.startsWith(HARI_INI)).length;
-const menungguVerifikasi = PESESANAN.filter((p) => p.status === 'menunggu').length;
+const pemesananHariIni = PEMESANAN.filter((p) => p.tanggal_pemesanan.startsWith(HARI_INI)).length;
+const menungguVerifikasi = PEMESANAN.filter((p) => p.status === 'menunggu').length;
 
 const KARTU = [
     { label: 'Pemesanan hari ini', nilai: `${pemesananHariIni} [CONTOH]`, ket: `${tanggalID(HARI_INI)} [CONTOH]` },
@@ -91,7 +91,7 @@ export default function Dashboard() {
                         </Button>
                     </div>
 
-                    {PESESANAN.length === 0 ? (
+                    {PEMESANAN.length === 0 ? (
                         <p className="dsh__kosong">Belum ada pemesanan pada contoh ini.</p>
                     ) : (
                         <div className="dsh__scroll">
@@ -110,8 +110,8 @@ export default function Dashboard() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {PESESANAN.map((p) => {
-                                        const u = PENUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
+                                    {PEMESANAN.map((p) => {
+                                        const u = PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
                                         return (
                                             <tr key={p.id_pemesanan}>
                                                 <td>{idTampil(p.id_pemesanan)}</td>
