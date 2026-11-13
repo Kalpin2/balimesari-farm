@@ -41,7 +41,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
 | H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
-| H04 | `ui/h04-kelola-paket` | kelola paket | [ ] |
+| H04 | `ui/h04-kelola-paket` | kelola paket | [x] branch selesai, menunggu persetujuan merge |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
 | H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
@@ -704,6 +704,8 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 
 Enam butir ditulis sebagai `<span class="adm__item adm__item--soon">` + badge "segera" — bukan tautan, karena halamannya belum ada. `href="#"` dan tautan ke halaman kosong dilarang aturan.
 
+**Sejak H04 tinggal lima** (Paket sudah jadi tautan `/admin/paket`). Asersi uji H02 "6 badge segera × 2 render" sekarang **5 × 2 = 10**; berkas uji H02 sudah tidak ada, jadi H04 dan uji berikutnya mengasumsikan **5**.
+
 | Butir sidebar | Halaman dibuat di |
 |---|---|
 | Paket | **H04** `ui/h04-kelola-paket` |
@@ -775,6 +777,68 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 | 12 | CATATAN | `ThemeToggle` default `className='nav__theme'` | dibiarkan — disengaja agar admin memakai ukuran tombol yang sama; tidak ada risiko hidrasi (`useState(false)` + `useEffect`) |
 
 **Bukti perbaikan**: uji SSR **62/62** (naik dari 45; 17 uji baru mengunci tiap temuan: 3 track grid, `.adm__menu` relative + `top`, hover tanpa `--primary-dark`, batas `--text-muted`, `tutupMenu`, satu landmark terlihat, satu `<h1>`, `Link` Inertia, butir aktif dari `url`, newline), `routes/web.php` tetap tidak berubah, build exit 0.
+
+## Kelola paket (H04)
+
+`resources/js/Pages/Admin/Paket.jsx` (baru), route GET `/admin/paket` (`admin.paket`, middleware `auth:admin`), butir menu "Paket" jadi tautan di `AdminLayout.jsx` (1 baris `MENU` + 1 baris komentar), blok `.pkt*` + `.sr-only` di `app.css` (+112 baris).
+
+**Keputusan PM yang dieksekusi**:
+
+- **Modal = `<dialog>` native + `showModal()`.** Reset: garis 1px `--border`, radius 0, tanpa shadow, latar `--surface`, `max-width` 560px, padding 1.5rem. **`::backdrop` TIDAK diubah** — selubung bawaan peramban dipakai. Alasan: palet tidak punya token selubung, dan `var(--text)` akan jadi selubung TERANG di mode gelap.
+- **Form modal hanya tampilan.** Tombol simpan `disabled` berlabel "Simpan — Segera hadir"; "Batal" memanggil `dialog.close()`; Esc bawaan peramban. `onClose` mengosongkan state form.
+- **Tanpa komponen Badge baru, `Dashboard.jsx` (H03) tidak disentuh.** Badge status ditulis langsung di `Paket.jsx` memakai `.adm__badge` + variasi `.pkt__status--off`.
+- **Tanpa cari/filter (H05), tanpa hapus, tanpa paginasi, tanpa POST.** Kolom: Nama paket · Deskripsi · Harga · Status · Aksi. Durasi/kuota tidak ditampilkan.
+- **Fokus awal** ke input "Nama paket" lewat `autoFocus` (terbukti menulis `autofocus=""` di SSR), bukan ref+useEffect.
+
+**Route baru**: hanya `GET /admin/paket`. `git diff routes/web.php` = +4 baris (satu route GET, tanpa controller). Tidak ada POST/PUT/DELETE baru.
+
+**Dampak yang perlu diketahui**: badge "segera" di menu admin **6 → 5**. Butir Paket kini `<Link href="/admin/paket">` dengan `aria-current="page"` otomatis saat aktif (mekanisme H02). Asersi uji H02 "6 badge" harus dibaca **5 per menu (10 total karena menu dirender dua kali)**.
+
+**Keadaan layar**: kosong (`Belum ada paket pada contoh ini.`, cabang `PAKET.length === 0`), hover baris `--surface`, fokus `:focus-visible` global 2px `--focus-ring` offset 2px. Memuat/galat/sukses **tidak dibuat** karena halaman statis tanpa submit — ditulis sebagai komentar di kode, bukan banner palsu.
+
+**A11y**: `<caption class="sr-only">`, tiap `<th scope="col">`, status selalu teks + ikon + garis, `aria-label="Ubah paket <nama>"`, `<dialog aria-labelledby="pkt-jdl">` + `<h2 id="pkt-jdl">`, empat field lewat `FormField` (label + hint + `aria-describedby`), `.pkt__scroll` `role="region"` + `aria-label` + `tabIndex={0}` agar tabel bisa digulir dengan papan ketik.
+
+**Token**: hanya `--surface`, `--background`, `--border`, `--text`, `--text-muted`, `--primary` (via `:focus-visible`), `--focus-ring`. Tanpa hex, tanpa rgba, tanpa shadow, radius 0, tanpa `style=` inline.
+
+### Kontras H04 (dihitung sendiri, WCAG 2.1)
+
+| Unsur | Pasangan | Terang | Gelap |
+|---|---|---|---|
+| Teks sel tabel | `--text` / `--background` | **15,16** | **16,43** |
+| Teks sel saat hover baris | `--text` / `--surface` | **13,39** | **13,94** |
+| Kepala kolom + catatan | `--text-muted` / `--background` | **6,60** | **8,55** |
+| Badge Aktif (teks + garis) | `--text-muted` / `--background` | **6,60** | **8,55** |
+| Badge Aktif saat hover baris | `--text-muted` / `--surface` | **5,83** | **7,26** |
+| Badge Nonaktif (teks + garis) | `--text` / `--background` | **15,16** | **16,43** |
+| Dialog (judul + label + isi) | `--text` / `--surface` | **13,39** | **13,94** |
+| Garis pemisah baris | `--border` / `--background` | 1,35 | 1,58 |
+
+Semua teks ≥ 4,5:1; badge ≥ 3:1 untuk batas komponen. Garis pemisah baris 1,35/1,58 hanya dekoratif (baris tetap terpisah oleh teks + padding), bukan batas kontrol — pola yang sama dengan tabel H02; kalau kelak tabel butuh garis tegas, pakai `--text-muted` (6,60/8,55).
+
+### Uji SSR H04 (42 asersi, 42/42 lolos)
+
+Lokasi kanonik baru: `design-new/ui-ref/uji/h04.jsx` (di dalam repo, **ter-git-ignore**, tidak di-commit). Turut disalin ke sana: `h03.jsx` dan `stub-inertia.jsx` (dari cache scratch, agar tidak hilang prune).
+
+```
+./node_modules/@esbuild/win32-x64/esbuild.exe design-new/ui-ref/uji/h04.jsx --bundle --platform=node --format=cjs --jsx=automatic   --alias:react="$PWD/node_modules/react" --alias:react-dom="$PWD/node_modules/react-dom"   --alias:@inertiajs/react="$PWD/design-new/ui-ref/uji/stub-inertia.jsx" --outfile=design-new/ui-ref/uji/h04.cjs
+node design-new/ui-ref/uji/h04.cjs   # LULUS 42, GAGAL 0
+```
+
+Yang diperiksa: kerangka (`<h1>Paket wisata`, catatan [CONTOH], tombol Tambah selebar penuh), tabel (4 baris = 4 paket mock, 5 kolom `scope="col"`, caption `sr-only`, "Harga menyusul" 4×, tanpa Durasi/Kuota), badge (4× "Aktif" teks + `<svg>` + `.adm__badge`), tombol Ubah (4× + `aria-label` per nama), catatan status di bawah tabel (tetap 1 "Nonaktif" di catatan, 0 badge nonaktif karangan), dialog (`aria-labelledby="pkt-jdl"`, `<h2>`), form (4 field `FormField` berlabel, `required`, `autofocus`, `textarea`, `inputmode="numeric"`, hint harga, 2 `<option>`), Batal, simpan `disabled` + "Simpan — Segera hadir", menu admin (5 badge "segera" per menu = 10, `href="/admin/paket"`, Paket bukan `<span>`), sumber `Paket.jsx` (pakai `AdminLayout`, tanpa hex/rgba/`style=`/`fetch`/`axios`/`localStorage`/`router.post`), tanpa `undefined`/`NaN`/banner sukses palsu.
+
+`npm.cmd run build` **exit 0** (Vite 7.3.7, 805 modul, CSS 21,79 kB, JS 474,03 kB). Uji diulang setelah review diri: 42/42, build exit 0.
+
+### [ISI] yang bertambah di H04
+
+Tidak ada placeholder teks baru. Harga tetap "Harga menyusul" (mock `harga: 0`), jadi belum ada [ISI] baru; deskripsi memakai teks [CONTOH] dari `mock/paket.js`.
+
+### Belum teruji H04
+
+- **Tampilan visual 375px dan 1440px BELUM TERUJI.** Server dev tidak dijalankan. Yang terbukti hanya markup SSR + aturan CSS ada di bundle `public/build/assets/app-DoLUupr8.css`.
+- **`showModal()` / Esc / `close()` / `onClose` belum dieksekusi di browser.** SSR hanya membuktikan elemen `<dialog>` dan handler terpasang; perilaku modal native (fokus terperangkap, selubung bawaan, `autofocus` benar-benar memindahkan fokus) tidak bisa dibuktikan tanpa browser.
+- **Selubung `::backdrop` bawaan peramban belum dilihat di mode gelap** — keputusan PM memakai bawaan; kalau ternyata terlalu terang/gelap, perlu token selubung baru (keputusan pemilik).
+- **Gulir horizontal tabel di 375px** (`min-width: 720px` + `overflow-x: auto` + `tabIndex={0}`) belum dicoba dengan papan ketik/sentuh.
+- Klik "Ubah" → judul modal "Ubah paket — <nama>" belum dilihat; hanya jalur state yang terbaca di kode.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
