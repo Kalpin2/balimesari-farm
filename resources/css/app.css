@@ -1976,3 +1976,56 @@ button {
 .pgn__table th,.pgn__table td { border:var(--border-width) solid var(--border); padding:.75rem; text-align:left; }
 .pgn__table tbody tr:hover { background:var(--surface); }
 @media (min-width:1024px) { .pgn__controls { grid-template-columns:1fr 14rem auto; } }
+
+/* ==========================================================================
+   H06 Kelola Jadwal (desain-new/ui-ref/desain/h06.md)
+   Semua warna dari token; tanpa radius tambahan, tanpa bayangan.
+   .jdwa* — jangan tertukar dengan .jdw* milik layar publik T7.
+   ========================================================================== */
+.jdwa__sub { margin: 0.35rem 0 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+/* Penanda [CONTOH]: teks saja, tanpa warna tambahan (cukup --text-muted). */
+.jdwa__note { margin: 0.5rem 0 0; max-width: 62ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.jdwa__bar { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 1.5rem 0; }
+.jdwa__select { width: 100%; min-height: 40px; padding: 0 0.65rem; font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text); background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.jdwa__btn { width: 100%; font-size: var(--fs-md); }
+.jdwa__form { margin: 0 0 1.5rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); }
+.jdwa__grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+.jdwa__hint { margin: 0.75rem 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.jdwa__label { margin: 0 0 0.25rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.jdwa__count { margin: 0 0 0.75rem; font-size: var(--fs-xs); color: var(--text-muted); }
+.jdwa__scroll { overflow-x: auto; }
+.jdwa__table { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; }
+.jdwa__table col:nth-child(1) { width: 130px; }
+.jdwa__table col:nth-child(2) { width: 150px; }
+.jdwa__table col:nth-child(3) { width: 240px; }
+.jdwa__table col:nth-child(4) { width: 240px; }
+.jdwa__table th { padding: 0 0 12px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-align: left; color: var(--text-muted); border-bottom: var(--border-width) solid var(--text); }
+.jdwa__table td { padding: 1.4rem 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); text-align: left; border-top: var(--border-width) solid var(--border); }
+/* Baris pertama: garis pemisahnya sudah jadi garis bawah thead (1 px --text). */
+.jdwa__table tbody tr:first-child td { border-top: 0; }
+.jdwa__table td time { font-weight: 600; color: var(--text); }
+/* Badge: teks selalu ada, warna hanya penguat (bukan penanda tunggal). */
+.jdwa__badge { display: inline-block; padding: 3px 8px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; background: transparent; border-radius: var(--radius); }
+.jdwa__badge--tersedia { color: var(--ok); border: var(--border-width) solid var(--ok); }
+.jdwa__badge--penuh { color: var(--danger); border: var(--border-width) solid var(--danger); }
+.jdwa__cards { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-top: 2.5rem; }
+.jdwa__card { padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.jdwa__card-title { margin: 0 0 1rem; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.jdwa__cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.jdwa__cal-day { display: flex; align-items: center; justify-content: center; min-height: 26px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); background: var(--background); border: var(--border-width) solid var(--border); }
+/* Hari dengan sesi: --background di atas --primary = 5,33 terang / 5,28 gelap. */
+.jdwa__cal-day--on { color: var(--background); background: var(--primary); border-color: var(--primary); }
+.jdwa__rule { margin: 0; }
+.jdwa__rule-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-top: var(--border-width) solid var(--border); }
+.jdwa__rule-row dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.jdwa__rule-row dd { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.jdwa__rule-note { margin: 0.75rem 0 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.jdwa__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 2.5rem; padding-top: 1rem; border-top: var(--border-width) solid var(--border); font-size: var(--fs-xs); color: var(--text-muted); }
+
+@media (min-width: 1024px) {
+  /* 220 / 200 / sisa, tombol rata kanan (frame). */
+  .jdwa__bar { grid-template-columns: 220px 200px 1fr; align-items: center; }
+  .jdwa__btn { width: auto; justify-self: end; }
+  .jdwa__grid { grid-template-columns: repeat(4, 1fr); }
+  .jdwa__cards { grid-template-columns: 1fr 1.5fr; }
+}
