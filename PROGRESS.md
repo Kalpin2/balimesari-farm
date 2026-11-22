@@ -955,7 +955,7 @@ Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 So
 3c. Sidebar 240 px vs frame 268 px — kerangka H02, luar lingkup.
 4. Isi 1160 px, tepi 20 px vs frame 1076 px / tepi 40 px — ikut `.adm__main` yang ada (padding 1.25rem, sidebar 240 px).
 5. Filter bar jadi select 220/200 px + tombol rata kanan (1024 px ke atas) — komponen select yang ada.
-6. Tabel `table-layout: fixed` + `<colgroup>` 130/150/240/240 px, wadah scroll `role="region"` — agar lebar kolom frame dihormati + aksesibel.
+6. Tabel `table-layout: fixed` + `<colgroup>` 130/150/240/320 px (frame), `min-width: 1080px`, wadah scroll `role="region"` — agar lebar kolom frame dihormati + aksesibel.
 7. Hitungan `aria-live="polite"` ditambah di atas tabel (pola Pengunjung) — status saringan tidak boleh hanya visual.
 8. Kalender grid 7 kolom `<ul>/<li>` dengan `aria-label` — frame tidak menetapkan markup.
 9. Form pakai `FormField`/`Button` yang ada — konsistensi repo.
@@ -967,9 +967,14 @@ Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 So
 15. Paragraf aturan bisnis frame diganti `[ISI]` — aturan tidak ada di proposal/mock.
 16. `--border-strong` tidak dipakai H06 (frame tidak punya kartu statistik/stepper) — dipakai H08/H09.
 
-**Keputusan**: status kolom rata kiri (frame tidak sejajar); sel kalender `<ul>/<li>` (bukan kontrol) dengan `aria-label="<n> <Bulan>, ada sesi"`; `colgroup` 5 `<col>` tanpa atribut + `table-layout: fixed`; lebar 130/150/240/240 px lewat `.jdwa__table col:nth-child(n)` (tanpa `style=` di JSX); garis pemisah baris pertama dilepas karena sudah jadi garis bawah `thead`; tombol "+ Tambah sesi" 44 px (`.ui-btn`, frame 40 px).
+**Koreksi setelah ukur ulang frame (FIX 1, sesi verifikasi visual):**
+- Kolom ke-4 `TERISI / KUOTA` = **320 px** (bukan 240) — salah baca `h06.md` §7; `h06.md` sudah dikoreksi. `col:nth-child(4)` → 320px, `min-width` tabel 640 → **1080px** (130+150+240+320+236 STATUS).
+- Tinggi baris tabel **62 px** dicapai dengan `td { padding: 1.05rem 0 }` (1.4rem = 71 px). `h06.md` dikoreksi.
+- `.adm__main { min-width: 0 }` — memperbaiki luapan horizontal 375px (halaman melebar 800px). Bug kerangka H02, bukan H06; H05 kena juga (680px). Diverifikasi: 375px `scrollWidth` = 375, tabel bergulir di wadahnya (1080px dalam 335px).
 
-**BELUM TERUJI**: tampilan visual 375/1440 & mode gelap, klik "+ Tambah sesi" (SSR hanya render form tertutup; `hidden` + `aria-expanded` diuji sebagai markup), kalender 31 vs 35 sel, `table-layout: fixed` pada 375 px, rute `/admin/jadwal` nyata (butuh sesi admin + server — port 8000 mati).
+**Keputusan**: status kolom rata kiri (frame tidak sejajar); sel kalender `<ul>/<li>` (bukan kontrol) dengan `aria-label="<n> <Bulan>, ada sesi"`; `colgroup` 5 `<col>` tanpa atribut + `table-layout: fixed`; lebar 130/150/240/**320** px lewat `.jdwa__table col:nth-child(n)` (tanpa `style=` di JSX); garis pemisah baris pertama dilepas karena sudah jadi garis bawah `thead`; tombol "+ Tambah sesi" 44 px (`.ui-btn`, frame 40 px).
+
+**BELUM TERUJI**: klik "+ Tambah sesi" (SSR hanya render form tertutup; `hidden` + `aria-expanded` diuji sebagai markup), rute `/admin/jadwal` nyata (butuh sesi admin + server — port 8000 mati). Sudah diuji: visual 1440 terang & gelap (screenshot), 375 px tanpa luapan (tabel bergulir 1080 px di wadah 335 px), mode gelap paksa via `data-theme`.
 
 **Uji**: `h06.jsx` 65/65 (git-ignore, `design-new/ui-ref/uji/`); `h05.jsx` tiga angka diperbarui 8 → 6 (`adm__item--soon` baris 45, `>segera<` baris 46–47) karena "Jadwal" kini tautan → h05 43/43; h03 30/30; h04 42/42. `npm.cmd run build` exit 0.
 

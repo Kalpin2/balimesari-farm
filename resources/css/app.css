@@ -762,6 +762,7 @@ button {
 }
 
 .adm__main {
+    min-width: 0;
     padding: 1.5rem 1.25rem 3rem;
 }
 
@@ -1994,13 +1995,13 @@ button {
 .jdwa__label { margin: 0 0 0.25rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
 .jdwa__count { margin: 0 0 0.75rem; font-size: var(--fs-xs); color: var(--text-muted); }
 .jdwa__scroll { overflow-x: auto; }
-.jdwa__table { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; }
+.jdwa__table { width: 100%; min-width: 1080px; table-layout: fixed; border-collapse: collapse; }
 .jdwa__table col:nth-child(1) { width: 130px; }
 .jdwa__table col:nth-child(2) { width: 150px; }
 .jdwa__table col:nth-child(3) { width: 240px; }
-.jdwa__table col:nth-child(4) { width: 240px; }
+.jdwa__table col:nth-child(4) { width: 320px; }
 .jdwa__table th { padding: 0 0 12px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-align: left; color: var(--text-muted); border-bottom: var(--border-width) solid var(--text); }
-.jdwa__table td { padding: 1.4rem 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); text-align: left; border-top: var(--border-width) solid var(--border); }
+.jdwa__table td { padding: 1.05rem 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); text-align: left; border-top: var(--border-width) solid var(--border); }
 /* Baris pertama: garis pemisahnya sudah jadi garis bawah thead (1 px --text). */
 .jdwa__table tbody tr:first-child td { border-top: 0; }
 .jdwa__table td time { font-weight: 600; color: var(--text); }
