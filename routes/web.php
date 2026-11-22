@@ -31,3 +31,7 @@ Route::get('/admin/dashboard', function () {
 Route::get('/admin/paket', function () {
     return Inertia::render('Admin/Paket');
 })->middleware('auth:admin')->name('admin.paket');
+
+Route::get('/admin/pengunjung', function () {
+    return Inertia::render('Admin/Pengunjung');
+})->middleware('auth:admin')->name('admin.pengunjung');

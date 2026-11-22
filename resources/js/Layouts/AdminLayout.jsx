@@ -14,7 +14,8 @@ import { tutupMenu } from '../Components/Navigation';
  * Escape ditangani `tutupMenu` yang sama dengan navigasi publik — <details> TIDAK
  * menutup sendiri dengan Escape (itu perilaku <dialog>).
  *
- * Butir menu yang halamannya belum ada (H05–H09) BUKAN tautan: <span> berbadge
+ * Butir menu yang halamannya belum ada (H06–H09: Jadwal, Tiket, Pembayaran,
+ * Laporan) BUKAN tautan: <span> berbadge
  * "segera". Tautan ke halaman kosong terlihat seperti fitur rusak, dan href="#"
  * dilarang aturan.
  *
@@ -24,7 +25,7 @@ import { tutupMenu } from '../Components/Navigation';
 const MENU = [
     { label: 'Dashboard', href: '/admin/dashboard', icon: 'check' },
     { label: 'Paket', href: '/admin/paket', icon: 'ticket' },
-    { label: 'Pengunjung', icon: 'user' },
+    { label: 'Pengunjung', href: '/admin/pengunjung', icon: 'user' },
     { label: 'Jadwal', icon: 'calendar' },
     { label: 'Tiket', icon: 'ticket' },
     { label: 'Pembayaran', icon: 'info' },
