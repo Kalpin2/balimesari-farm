@@ -1147,6 +1147,36 @@ Branch `ui/h15-wizard-reservasi` mengikuti spek `design-new/ui-ref/desain/h15.md
 - Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**, `h11.cjs` **45/45**.
 - Belum teruji: interaksi klik perpindahan langkah 1→5, validasi input interaktif di browser, gulir horizontal stepper & responsif 390/1440 px terang/gelap, serta rute `/reservasi` lewat server Laravel hidup.
 
+## H10 — publik detail paket
+
+Branch `ui/h10-detail-paket` mengikuti spek `design-new/ui-ref/desain/h10.md`. Halaman **publik** `/paket/{slug}` (shell `Navigation` + `<main id="main" className="pdt">` + `Footer`, tanpa `AdminLayout`, tanpa middleware).
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/PaketDetail.jsx` (baru — halaman publik detail paket; ekspor `MIN_JUMLAH`, `MAKS_JUMLAH`, `CATATAN_KUOTA`, `cariPaketBySlug`, `sesiAwal`, `pilihSesi`, `ubahJumlah`, `formatHarga`, `hitungTotal`).
+- `resources/js/mock/paket.js` (tambah `slug` pada 4 paket serta field konten H10 `[CONTOH]` pada Kebun Anggur: `breadcrumb`, `meta`, `gambarCap`, `deskripsiDetail`, `aktivitas`, `aktivitasCatatan`, `sesi`, `batasMaks`; `harga: 0`, `durasi: null`, `kuota: null` tetap utuh).
+- `resources/css/app.css` (blok `.pdt*` di akhir berkas setelah `.rsv*`, hanya token `var(--*)`, tanpa hex/rgba/`box-shadow`, tanpa `color: var(--warn)`).
+- `routes/web.php` (tambah route publik GET `/paket/{slug}` → `Inertia::render('PaketDetail', ['slug' => $slug])`, `name('paket.detail')`, tanpa middleware).
+- `resources/js/Components/Alur.jsx` (tambah 1 kalimat catatan `"Detail paket sudah ada"` + tautan `/paket/kebun-anggur` di `.alr__note` tanpa mengubah teks/CTA H15).
+- `PROGRESS.md` (bagian ini).
+
+**Keputusan:**
+- Kontainer isi `max-width: 1288px` + `padding-inline: 20px` (area konten bersih 1248 px di desktop 1440 px), grid 2 kolom `minmax(0, 1fr) 364px` gap `24px` (860 px + 24 px + 364 px = 1248 px), turun 1 kolom di `<1024px`.
+- 4 chip sesi ditaruh di `mock/paket.js` (bertanda `[CONTOH]`) karena `mock/jadwal.js` belum memuat 4 slot `09:00/11:00/13:00/15:00`.
+- Chip aktif memakai `--primary` + teks `--background` (kontras 5,33 terang / 5,28 gelap); chip penuh (`15:00`) memakai `--surface-2` + `color: var(--text)` + `border: var(--border-width) solid var(--warn)` (mematuhi aturan wajib H10/H11, tanpa `color: var(--warn)`).
+- Stepper jumlah pengunjung `1..15`, CTA `Lanjut isi data ↗` mengarah ke `/reservasi` tanpa pemindahan state, nol `Rp `, nol `fetch(`/axios/`localStorage`/`style=`/SVG/canvas/`alert`.
+
+**Ringkasan selisih jujur dari frame (§5 `h10.md`):**
+1. Harga `Rp 25.000` / `Rp 50.000` di frame → `"Harga menyusul"` untuk harga per orang dan `"—"` untuk `TOTAL` (`harga = 0`, nol angka rupiah).
+2. Catatan `"Kursi dikunci 60 menit setelah data dikirim."` → diganti `"Kuota sesi belum ditahan server — keputusan pengelola menyusul."`.
+3. Foto besar memakai placeholder blok warna `--surface-2` + overlay caption `"FASE MATANG · TANDAN ANGGUR IMPOR"`, bukan `<img>` foto asli.
+4. Eyebrow/breadcrumb memakai lantai `--fs-xs` (12 px) vs frame 10–11 px; penanda `[CONTOH]` ditambahkan di bawah grid.
+
+**Hasil uji:**
+- `npm.cmd run build` exit 0 (Vite 7.3.7, 816 modul, CSS 54,38 kB, JS 530,83 kB).
+- `h10.cjs` (harness `design-new/ui-ref/uji/h10.jsx`, git-ignore): **49/49 lolos, 0 gagal**.
+- Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**, `h11.cjs` **45/45**, `h15.cjs` **48/48**.
+- Belum teruji: interaksi klik chip sesi & stepper di browser langsung, pengukuran layout/screenshot browser 1440 px & 375 px (terang/gelap), serta rute `/paket/kebun-anggur` lewat server Laravel hidup.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).

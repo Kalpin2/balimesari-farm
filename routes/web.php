@@ -21,6 +21,12 @@ Route::get('/reservasi', function () {
     return Inertia::render('Reservasi');
 })->name('reservasi');
 
+Route::get('/paket/{slug}', function (string $slug) {
+    return Inertia::render('PaketDetail', [
+        'slug' => $slug,
+    ]);
+})->name('paket.detail');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])
