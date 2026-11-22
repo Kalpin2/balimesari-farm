@@ -83,7 +83,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H04 | `ui/h04-kelola-paket` | kelola paket | [x] main (PR #11) |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
 | T-K1 | `ui/t-token-desain` | token desain dari audit (app.css) + catatan keputusan | [x] branch, menunggu merge |
-| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] (menunggu T-K1 merge) |
+| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [x] branch selesai, menunggu persetujuan merge |
 | H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
 | H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
 | H09 | `ui/h09-laporan` | laporan | [ ] |
@@ -940,6 +940,44 @@ Tidak ada placeholder teks baru. Harga tetap "Harga menyusul" (mock `harga: 0`),
 
 `git merge main` (`4bb0771`, PR #11) pada `ui/h05-data-pengunjung`. Konflik: `PROGRESS.md`, `resources/js/Layouts/AdminLayout.jsx`, `routes/web.php` (`app.css` auto-merge). Diselesaikan gabungan: `MENU` 7 baris dengan Paket `/admin/paket` (H04) dan Pengunjung `/admin/pengunjung` (H05) dua-duanya tautan, **badge "segera" 5 → 4** (Jadwal, Tiket, Pembayaran, Laporan); `routes/web.php` memuat `admin.paket` + `admin.pengunjung`; bagian H03/H04 dari main utuh, catatan H05 utuh; tabel PR #8, #9 (tanpa baris PR H04/H05 — #11 sudah tercatat di tabel status H04). Asersi uji h04.jsx dan h05.jsx diperbarui 10 → 8 (4 × 2 render). Uji: H05 43/43, H04 42/42, `npm.cmd run build` exit 0.
 
+## Kelola jadwal (H06)
+
+Branch `ui/h06-kelola-jadwal` dari `main` `3ae6190`. Berkas: `resources/js/Pages/Admin/Jadwal.jsx` (baru), blok `.jdwa*` di akhir `resources/css/app.css` (49 baris; `.jdw*` milik T7 **tidak** disentuh), satu baris `MENU` di `Layouts/AdminLayout.jsx` (`Jadwal` → `href="/admin/jadwal"`), route GET `admin.jadwal`, `PROGRESS.md`. Tanpa mock/komponen/package baru; tanpa POST/localStorage/fetch.
+
+Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 Sore), `statusSesi` (sisa 0 → PENUH), `saringSesi` (bulan **dan** paket). 7 baris mock → 6 baris Desember 2026 + 1 November 2026; default filter = bulan terbanyak (Desember). Terisi/kuota: 8/20, 20/20, 6/15, 0/15, 7/10, 3/10; 1 PENUH, 5 TERSEDIA.
+
+**[ISI] baru:** kuota per sesi & hari tutup di kartu "Aturan kuota", plus paragraf aturan penutupan sesi otomatis / batas kuota manual (frame menulis aturan bisnis yang tidak ada di proposal). Tiga `[ISI]` di layar = 2 nilai + 1 paragraf.
+
+**Selisih dari frame (15, untuk task Kesesuaian desain — semuanya sengaja, alasan di bawah):**
+1. Kerangka admin (sidebar 240 px vs frame 268; header H02) tidak diubah — luar lingkup H06.
+2. Judul di `<main>` (`.adm__h1`), bukan di header — memindah = mengubah semua layar admin.
+3b. Judul 26 px vs frame 22 px — kelas `.adm__h1` bersama H03–H05, dipakai apa adanya.
+3c. Sidebar 240 px vs frame 268 px — kerangka H02, luar lingkup.
+4. Isi 1160 px, tepi 20 px vs frame 1076 px / tepi 40 px — ikut `.adm__main` yang ada (padding 1.25rem, sidebar 240 px).
+5. Filter bar jadi select 220/200 px + tombol rata kanan (1024 px ke atas) — komponen select yang ada.
+6. Tabel `table-layout: fixed` + `<colgroup>` 130/150/240/320 px (frame), `min-width: 1080px`, wadah scroll `role="region"` — agar lebar kolom frame dihormati + aksesibel.
+7. Hitungan `aria-live="polite"` ditambah di atas tabel (pola Pengunjung) — status saringan tidak boleh hanya visual.
+8. Kalender grid 7 kolom `<ul>/<li>` dengan `aria-label` — frame tidak menetapkan markup.
+9. Form pakai `FormField`/`Button` yang ada — konsistensi repo.
+10. Tanpa stepper kuota — frame tidak punya; input number cukup.
+11. Data dari `mock/jadwal.js` (6 baris Desember 2026), bukan angka frame [CONTOH].
+12. Footer versi/waktu `[CONTOH]` — data dummy.
+13. Tanpa POST/simpan nyata; tombol Simpan sesi `disabled aria-disabled` — mode prototipe.
+14. Status kolom rata kiri (frame tidak sejajar) — keputusan PM.
+15. Paragraf aturan bisnis frame diganti `[ISI]` — aturan tidak ada di proposal/mock.
+16. `--border-strong` tidak dipakai H06 (frame tidak punya kartu statistik/stepper) — dipakai H08/H09.
+
+**Koreksi setelah ukur ulang frame (FIX 1, sesi verifikasi visual):**
+- Kolom ke-4 `TERISI / KUOTA` = **320 px** (bukan 240) — salah baca `h06.md` §7; `h06.md` sudah dikoreksi. `col:nth-child(4)` → 320px, `min-width` tabel 640 → **1080px** (130+150+240+320+236 STATUS).
+- Tinggi baris tabel **62 px** dicapai dengan `td { padding: 1.05rem 0 }` (1.4rem = 71 px). `h06.md` dikoreksi.
+- `.adm__main { min-width: 0 }` — memperbaiki luapan horizontal 375px (halaman melebar 800px). Bug kerangka H02, bukan H06; H05 kena juga (680px). Diverifikasi: 375px `scrollWidth` = 375, tabel bergulir di wadahnya (1080px dalam 335px).
+
+**Keputusan**: status kolom rata kiri (frame tidak sejajar); sel kalender `<ul>/<li>` (bukan kontrol) dengan `aria-label="<n> <Bulan>, ada sesi"`; `colgroup` 5 `<col>` tanpa atribut + `table-layout: fixed`; lebar 130/150/240/**320** px lewat `.jdwa__table col:nth-child(n)` (tanpa `style=` di JSX); garis pemisah baris pertama dilepas karena sudah jadi garis bawah `thead`; tombol "+ Tambah sesi" 44 px (`.ui-btn`, frame 40 px).
+
+**BELUM TERUJI**: klik "+ Tambah sesi" (SSR hanya render form tertutup; `hidden` + `aria-expanded` diuji sebagai markup), rute `/admin/jadwal` nyata (butuh sesi admin + server — port 8000 mati). Sudah diuji: visual 1440 terang & gelap (screenshot), 375 px tanpa luapan (tabel bergulir 1080 px di wadah 335 px), mode gelap paksa via `data-theme`.
+
+**Uji**: `h06.jsx` 65/65 (git-ignore, `design-new/ui-ref/uji/`); `h05.jsx` tiga angka diperbarui 8 → 6 (`adm__item--soon` baris 45, `>segera<` baris 46–47) karena "Jadwal" kini tautan → h05 43/43; h03 30/30; h04 42/42. `npm.cmd run build` exit 0.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).
@@ -951,4 +989,4 @@ Tidak ada placeholder teks baru. Harga tetap "Harga menyusul" (mock `harga: 0`),
 - Uji SSR terakhir: Data pengunjung **39/39**, Layout admin **62/62**, Login 40/40, Alur+hero 60/60, T5b 47/47, Galeri 35/35, Grup 36/36, Cek status 42/42, Ulasan 33/33, Jadwal 43/43, Paket 38/38, Footer 21/21, FAQ 22/22. Build exit 0 (CSS 21,02 kB).
 - Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
 - H05 `ui/h05-data-pengunjung`: `Pages/Admin/Pengunjung.jsx` + `mock/pengunjung.js` + route GET `/admin/pengunjung` + `.pgn__*`; badge segera 6→5 di branch ini (jadi 4 setelah H04 merge); uji 39/39, build exit 0 — **BELUM di-merge**.
-- Berikutnya: PR H03/H04/H05.
+- Berikutnya: PR H03/H04/H05/H06.
