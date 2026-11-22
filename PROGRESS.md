@@ -33,10 +33,12 @@ Audit: `design-new\ui-ref\desain\AUDIT_TOKEN.md`. Keputusan pemilik, per baris:
   - gelap: `--ok #5CC46F`, `--warn #FFD700`, `--danger #E88A8A`, `--surface-2 #0E1F13`
   - `--warn` terang memakai `#856900`, **bukan** `#8A6D00` FigCraft: `#8A6D00` hanya 4,45 di `--surface-2` dan 4,27 di `--surface` (gagal 4,5). `#856900` = 5,13 / 4,73 / 4,53.
 - **T3** — 7 pasangan gagal AA diganti nilai terdekat yang lolos (rincian di AUDIT_TOKEN.md tabel 3). Ungu `#D4A5E8` **hanya untuk isi dekoratif, tidak untuk teks**. Untuk kata "farm" gaya script di latar terang dipakai token baru `--script-text #B768D8` (3,45 di `--background`, 3,04 di `--surface`); di mode gelap `--script-text` = `#D4A5E8` (9,27).
-- **T4** — hierarki teks ikut FigCraft, dengan lantai: teks isi **min 14 px** (13 px naik ke 14), label kecil **min 12 px**, tinggi baris **1,5** menggantikan "auto". Token baru: `--fs-3xs 10px`, `--fs-2xs 11px`, `--fs-xs 12px`, `--fs-sm 14px`, `--fs-md 15px`, `--fs-lg 18px`, `--fs-xl 21px`, `--fs-2xl 26px`, `--fs-3xl 34px`, `--lh-tight 1.15`, `--lh-ui 1.5`. `--fs-body` / `--fs-h2` / `--fs-display` **tidak diubah**; layar lama disamakan di task Kesesuaian desain.
+- **T4** — hierarki teks ikut FigCraft, dengan lantai: teks isi **min 14 px** (13 px naik ke 14), label kecil **min 12 px**, tinggi baris **1,5** menggantikan "auto". Token baru: `--fs-xs 12px` (FigCraft 10–11 px ikut lantai 12), `--fs-sm 14px`, `--fs-md 15px`, `--fs-lg 18px`, `--fs-xl 21px`, `--fs-2xl 26px`, `--fs-3xl 34px`, `--lh-tight 1.15`, `--lh-ui 1.5`. `--fs-body` / `--fs-h2` / `--fs-display` **tidak diubah**; layar lama disamakan di task Kesesuaian desain.
 - **T5** — kerangka halaman ikut FigCraft, jadi token: `--container 1280px`, `--gutter 80px` (desktop), `--gutter-sm 22px` (`--gutter` otomatis 22 px di bawah 640 px), `--nav-h 66px`. Layout layar lama **tidak** diubah di task ini.
 - **T6** — hapus hanya selektor rusak `.adm__item--on:hover` (komentar `--on:hover` yang tidak pernah cocok). `--secondary`, `--secondary-text`, `--font-script` **dipertahankan**.
 - **Tambahan** — `--border-strong: 2px` untuk kartu statistik & stepper.
+
+Selisih yang **sengaja** dibiarkan (disamakan di task Kesesuaian desain, bukan di sini): `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px` (FigCraft hanya punya acuan 1440 dan 390).
 
 Token baru belum dipakai halaman mana pun. Pemakaiannya mulai di H06; layar lama disamakan di task Kesesuaian desain.
 

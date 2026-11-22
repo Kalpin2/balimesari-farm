@@ -43,7 +43,7 @@
     --border-strong: 2px; /* garis aksen dalam kartu statistik & stepper (FigCraft) */
 
     /* Status (keputusan audit token 2026-11-22: nilai FigCraft, lolos AA) */
-    --ok: #1B7A2C;      /* LUNAS / tren naik — 5,33 di --background, 4,91 di --surface */
+    --ok: #1B7A2C;      /* LUNAS / tren naik — 5,33 di --background, 4,71 di --surface, 4,91 di --surface-2 */
     --warn: #856900;    /* MENUNGGU / BARU — 5,13 / 4,53 (bukan #8A6D00: 4,45 & 4,27 gagal) */
     --danger: #8E2A2A;  /* DIBATALKAN / tren turun — 8,20 / 7,24 */
 
@@ -57,9 +57,7 @@
 
     /* Skala teks FigCraft (audit token 2026-11-22). --fs-body/--fs-h2/--fs-display
        TIDAK diubah; layar lama disamakan di task Kesesuaian desain. */
-    --fs-3xs: 10px;
-    --fs-2xs: 11px;
-    --fs-xs: 12px;
+    --fs-xs: 12px; /* lantai label kecil: FigCraft 10–11 px naik ke 12 */
     --fs-sm: 14px;
     --fs-md: 15px;
     --fs-lg: 18px;
