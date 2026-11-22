@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import { Head } from '@inertiajs/react';
+import Navigation from '../Components/Navigation';
+import Footer from '../Components/Footer';
+import Button from '../Components/Button';
+import PAKET from '../mock/paket';
+
+/*
+ * H10 — Publik detail paket (/paket/{slug}).
+ * Data lokal dari resources/js/mock/paket.js (tanpa jaringan, tanpa penyimpanan).
+ * Spek: design-new/ui-ref/desain/h10.md.
+ */
+
+export const MIN_JUMLAH = 1;
+export const MAKS_JUMLAH = 15;
+export const CATATAN_KUOTA = 'Kuota sesi belum ditahan server — keputusan pengelola menyusul.';
+
+export function cariPaketBySlug(slug) {
+    const kunci = String(slug || '').trim().toLowerCase();
+    return PAKET.find((p) => p.slug === kunci) || PAKET[0];
+}
+
+export function sesiAwal(daftarSesi) {
+    if (!Array.isArray(daftarSesi)) return '';
+    const pertama = daftarSesi.find((s) => !s.penuh);
+    return pertama ? pertama.id : '';
+}
+
+export function pilihSesi(daftarSesi, saatIni, targetId) {
+    if (!Array.isArray(daftarSesi)) return saatIni;
+    const target = daftarSesi.find((s) => s.id === targetId);
+    if (!target || target.penuh) return saatIni;
+    return target.id;
+}
+
+export function ubahJumlah(saatIni, delta, maks = MAKS_JUMLAH) {
+    const batas = Number.isInteger(maks) && maks >= MIN_JUMLAH ? maks : MAKS_JUMLAH;
+    const nilai = Number(saatIni) + Number(delta);
+    if (Number.isNaN(nilai)) return MIN_JUMLAH;
+    if (nilai < MIN_JUMLAH) return MIN_JUMLAH;
+    if (nilai > batas) return batas;
+    return nilai;
+}
+
+export function formatHarga(harga) {
+    if (!harga || Number(harga) <= 0) return 'Harga menyusul';
+    return 'Harga menyusul';
+}
+
+export function hitungTotal(harga, jumlah) {
+    if (!harga || Number(harga) <= 0) return '—';
+    const total = Number(harga) * Number(jumlah);
+    return Number.isNaN(total) || total <= 0 ? '—' : String(total);
+}
+
+export default function PaketDetail({ slug = 'kebun-anggur', jumlahAwal = 1, sesiIdAwal }) {
+    const paket = cariPaketBySlug(slug);
+    const daftarSesi = paket.sesi || PAKET[0].sesi;
+    const daftarParagraf = paket.deskripsiDetail || [paket.deskripsi];
+    const daftarAktivitas = paket.aktivitas || PAKET[0].aktivitas;
+    const batasMaks = paket.batasMaks || MAKS_JUMLAH;
+    const defaultSesi = sesiIdAwal && daftarSesi.some((s) => s.id === sesiIdAwal && !s.penuh)
+        ? sesiIdAwal
+        : sesiAwal(daftarSesi);
+
+    const [sesiAktif, setSesiAktif] = useState(defaultSesi);
+    const [jumlah, setJumlah] = useState(() => ubahJumlah(jumlahAwal, 0, batasMaks));
+
+    const labelBreadcrumb = paket.breadcrumb || paket.nama_paket.toUpperCase();
+    const labelHarga = formatHarga(paket.harga);
+    const labelTotal = hitungTotal(paket.harga, jumlah);
+
+    return (
+        <>
+            <Head title={`${paket.nama_paket} — Bali Mesari Farm`} />
+            <Navigation />
+            <main id="main" className="pdt">
+                <div className="pdt__inner">
+                    <header className="pdt__head">
+                        <nav className="pdt__crumb" aria-label="Breadcrumb">
+                            <span>PAKET</span>
+                            <span aria-hidden="true">/</span>
+                            <span>{labelBreadcrumb}</span>
+                        </nav>
+                        <h1 className="pdt__judul">{paket.nama_paket}</h1>
+                        <p className="pdt__meta">{paket.meta || PAKET[0].meta}</p>
+                    </header>
+
+                    <figure className="pdt__media" aria-label={paket.foto || paket.nama_paket}>
+                        <div className="pdt__media-box" aria-hidden="true" />
+                        <figcaption className="pdt__media-cap">
+                            {paket.gambarCap || PAKET[0].gambarCap}
+                        </figcaption>
+                    </figure>
+
+                    <div className="pdt__grid">
+                        <article className="pdt__konten">
+                            <section className="pdt__blok" aria-labelledby="pdt-tentang">
+                                <h2 id="pdt-tentang" className="pdt__label">
+                                    TENTANG PAKET
+                                </h2>
+                                <div className="pdt__paragraf">
+                                    {daftarParagraf.map((teks, idx) => (
+                                        <p key={idx} className="pdt__teks">
+                                            {teks}
+                                        </p>
+                                    ))}
+                                </div>
+                            </section>
+
+                            <section className="pdt__blok" aria-labelledby="pdt-aktivitas">
+                                <h2 id="pdt-aktivitas" className="pdt__label">
+                                    AKTIVITAS
+                                </h2>
+                                <ol className="pdt__akt-list">
+                                    {daftarAktivitas.map((item) => (
+                                        <li key={item.nomor} className="pdt__akt-item">
+                                            <span className="pdt__akt-num">{item.nomor}</span>
+                                            <span className="pdt__akt-teks">{item.teks}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                                {paket.aktivitasCatatan ? (
+                                    <p className="pdt__akt-note">{paket.aktivitasCatatan}</p>
+                                ) : null}
+                            </section>
+                        </article>
+
+                        <aside className="pdt__pesan" aria-label="Ringkasan pemesanan paket">
+                            <div className="pdt__harga-blok">
+                                <p className="pdt__harga">{labelHarga}</p>
+                                <p className="pdt__unit">per orang</p>
+                            </div>
+
+                            <div className="pdt__sesi-blok">
+                                <p className="pdt__label" id="pdt-pilih-sesi">
+                                    PILIH SESI
+                                </p>
+                                <div className="pdt__sesi-grid" role="group" aria-labelledby="pdt-pilih-sesi">
+                                    {daftarSesi.map((s) => {
+                                        const aktif = sesiAktif === s.id && !s.penuh;
+                                        const cls = [
+                                            'pdt__chip',
+                                            aktif ? 'pdt__chip--aktif' : '',
+                                            s.penuh ? 'pdt__chip--penuh' : '',
+                                        ].filter(Boolean).join(' ');
+
+                                        return (
+                                            <button
+                                                key={s.id}
+                                                type="button"
+                                                className={cls}
+                                                disabled={s.penuh}
+                                                aria-disabled={s.penuh || undefined}
+                                                aria-pressed={!s.penuh ? aktif : undefined}
+                                                onClick={() => setSesiAktif((prev) => pilihSesi(daftarSesi, prev, s.id))}
+                                            >
+                                                <span className="pdt__chip-jam">{s.jam}</span>
+                                                <span className="pdt__chip-sisa">
+                                                    {s.penuh ? 'penuh' : `sisa ${s.sisa}`}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="pdt__jumlah-blok">
+                                <div className="pdt__jumlah-head">
+                                    <p className="pdt__label" id="pdt-jumlah-label">
+                                        JUMLAH PENGUNJUNG
+                                    </p>
+                                    <span className="pdt__maks">maks. {batasMaks}</span>
+                                </div>
+                                <div className="pdt__stepper" role="group" aria-labelledby="pdt-jumlah-label">
+                                    <button
+                                        type="button"
+                                        className="pdt__step-btn"
+                                        aria-label="Kurangi jumlah pengunjung"
+                                        disabled={jumlah <= MIN_JUMLAH}
+                                        onClick={() => setJumlah((n) => ubahJumlah(n, -1, batasMaks))}
+                                    >
+                                        −
+                                    </button>
+                                    <span className="pdt__step-val" aria-live="polite">
+                                        {jumlah}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="pdt__step-btn"
+                                        aria-label="Tambah jumlah pengunjung"
+                                        disabled={jumlah >= batasMaks}
+                                        onClick={() => setJumlah((n) => ubahJumlah(n, 1, batasMaks))}
+                                    >
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="pdt__total-row">
+                                <span className="pdt__label">TOTAL</span>
+                                <span className="pdt__total-val">{labelTotal}</span>
+                            </div>
+
+                            <Button variant="primary" href="/reservasi" className="pdt__cta">
+                                Lanjut isi data ↗
+                            </Button>
+
+                            <p className="pdt__catatan-cta">{CATATAN_KUOTA}</p>
+                        </aside>
+                    </div>
+
+                    <p className="pdt__catatan">
+                        [CONTOH] Halaman ini memakai data dummy di resources/js/mock/paket.js — foto, jadwal sesi, dan sisa kuota masih contoh prototipe.
+                    </p>
+                </div>
+            </main>
+            <Footer />
+        </>
+    );
+}

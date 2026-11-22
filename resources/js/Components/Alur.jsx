@@ -68,7 +68,8 @@ export default function Alur() {
             <div className="alr__foot">
                 <p className="alr__note">
                     Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
-                    menunggu data pengelola.
+                    menunggu data pengelola. Detail paket sudah ada di{' '}
+                    <a href="/paket/kebun-anggur">halaman detail paket</a>.
                 </p>
                 <Button variant="secondary" href="/reservasi">
                     Mulai reservasi
