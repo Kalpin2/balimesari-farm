@@ -40,6 +40,8 @@ Audit: `design-new\ui-ref\desain\AUDIT_TOKEN.md`. Keputusan pemilik, per baris:
 
 Selisih yang **sengaja** dibiarkan (disamakan di task Kesesuaian desain, bukan di sini): `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px` (FigCraft hanya punya acuan 1440 dan 390).
 
+**Batas pakai `--script-text`** (2026-11-22): rasio terangnya 3,45:1, jadi **hanya untuk teks besar** — minimal 24 px, atau 18,66 px dengan berat ≥700 (syarat WCAG "large text" 3:1). Bukan untuk teks isi, label, atau teks < 24 px: di ukuran itu wajib 4,5:1, pakai `--text` / `--text-muted` / `--secondary-text`.
+
 Token baru belum dipakai halaman mana pun. Pemakaiannya mulai di H06; layar lama disamakan di task Kesesuaian desain.
 
 ## Struktur branch
