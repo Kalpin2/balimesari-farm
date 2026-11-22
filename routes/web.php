@@ -39,3 +39,7 @@ Route::get('/admin/pengunjung', function () {
 Route::get('/admin/jadwal', function () {
     return Inertia::render('Admin/Jadwal');
 })->middleware('auth:admin')->name('admin.jadwal');
+
+Route::get('/admin/pembayaran', function () {
+    return Inertia::render('Admin/Pembayaran');
+})->middleware('auth:admin')->name('admin.pembayaran');
