@@ -127,6 +127,9 @@ export default function CekStatus() {
                         Belum punya kode? Pesan dulu lewat alur reservasi <span className="cek__tag">[ISI]</span> —
                         halaman pemesanan baru dibuat di tahap 3, jadi sekarang belum ada kode yang bisa dicek.
                     </p>
+                    <Button variant="secondary" href="/cek">
+                        Buka halaman status
+                    </Button>
                 </div>
             </div>
         </Section>

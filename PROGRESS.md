@@ -1070,6 +1070,45 @@ Branch `ui/h09-laporan` mengikuti spek `design-new/ui-ref/desain/h09.md`.
 - Catatan visual 375 px: label header tabel yang terpotong di tepi layar karena wadah bergulir **tidak** diubah — memang perilaku gulir yang diminta §6.
 - Uji ulang: `h09.cjs` **47/47**, `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `npm.cmd run build` exit 0.
 
+## H11 — status & e-tiket
+
+Branch `ui/h11-status-etiket` mengikuti spek `design-new/ui-ref/desain/h11.md`. Halaman **publik** `/cek` (shell `Navigation` + `<main id="main" className="cek2">` + `Footer`, tanpa `AdminLayout`, tanpa `auth:admin`).
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Cek.jsx` (baru — halaman publik Status & e-tiket; ekspor fungsi `POLA_KODE`, `kodeBooking`, `normalKode`, `cariPemesanan`, `labelStatus`, `tanggalPanjang`, `tanggalPendek`, `tanggalJam`, `labelSesi`, `nomorTiket`, `riwayatPemesan`, serta komponen `Hasil`).
+- `resources/js/mock/tiket.js` (baru, 6 baris — data dummy `[CONTOH]` mengikuti migrasi `2026_01_01_000007_create_tiket_table.php`, satu baris untuk `id_pemesanan: 3`).
+- `resources/css/app.css` (blok `.cek2*` di akhir berkas setelah `.lpr*`, hanya token `var(--*)`, tanpa hex/rgba/`box-shadow`, awalan `.cek2` agar tidak bentrok dengan `.cek*` milik `Components/CekStatus.jsx`).
+- `routes/web.php` (tambah route publik GET `/cek` → `Inertia::render('Cek')`, `name('cek')`, tanpa middleware).
+- `resources/js/Components/CekStatus.jsx` (hanya tambah satu `Button variant="secondary" href="/cek"` berlabel `"Buka halaman status"` di akhir `<div className="cek__info">`).
+- `PROGRESS.md` (bagian ini).
+
+**Keputusan:**
+- Panel hasil hanya dirender setelah form disubmit (`hasil !== null`); tanpa keadaan memuat karena data lokal.
+- Panel e-tiket dan kotak QR `[CONTOH]` (`div` dengan `role="img"`, tanpa library/SVG/canvas) hanya tampil saat status `lunas`; status `menunggu` dan `batal` diganti kartu pesan jujur tanpa kotak QR.
+- `--secondary-text` dipakai pada tagline `"sampai jumpa di kebun"` (5,76 terang / 8,20 gelap). Badge Menunggu memakai teks `--text` + garis `--warn` (tidak memakai `--warn` sebagai warna teks di latar terang karena rasio 2,00:1 gagal AA).
+- Total selalu `"Harga menyusul"` (`total_biaya` null), nomor WhatsApp `"[ISI nomor]"`, 0 `style=` di JSX, tanpa pola `"Rp "`.
+- Nama hari/bulan manual (tanpa `Intl.DateTimeFormat`) agar hasil SSR identik dengan browser.
+
+**Ringkasan 12 selisih dari frame (§9 `h11.md`):**
+1. Kode booking memakai `BMF-001` (`^BMF-\d{3}$`, diturunkan dari `id_pemesanan` karena tabel `pemesanan` tidak punya kolom kode) vs frame `BMF-2411-0087`.
+2. Angka & nama memakai data dummy nyata (`Pengunjung Contoh 1–4`, `"Harga menyusul"`, riwayat sesuai data pemesan) vs frame `Ayu Pramesti` / `Rp 385.000` / 3 baris riwayat.
+3. Kotak QR memakai placeholder `div` bertuliskan `"QR"` + `"[CONTOH]"` dengan `role="img"` tanpa library/barcode nyata.
+4. Tombol `"Unduh e-tiket"` dan `"Jadwal ulang"` `disabled` + `aria-disabled` + hint `sr-only` (mode prototipe tanpa backend/PDF).
+5. Nomor WhatsApp pengelola ditulis `"[ISI nomor]"` (belum ada di dokumen).
+6. Saat status bukan `lunas`, panel e-tiket diganti kartu pesan jujur tanpa kotak QR (frame hanya menampilkan kasus `LUNAS`).
+7. Riwayat hanya menampilkan pemesanan lain milik `id_pengunjung` yang sama (data dummy 1 pemesanan/pemesan → tampil pesan kosong jujur) vs 3 kunjungan di frame.
+8. Lebar isi 1160 px / tepi 20 px vs frame 1250 px / tepi 80 px.
+9. Judul memakai `--fs-3xl` + `--font-heading` vs frame Georgia 62 px.
+10. Badge Menunggu memakai teks `--text` + garis `--warn` (kontras §8) vs frame `--accent` pada teks.
+11. Tanpa animasi masuk panel dan tanpa transisi tema khusus.
+12. Pencarian mencocokkan data dummy di sisi klien + kalimat penanda `[CONTOH]` di bawah intro.
+
+**Hasil uji:**
+- `npm.cmd run build` exit 0 (Vite 7.3.7, 814 modul, CSS 41,89 kB, JS 509,94 kB).
+- `h11.cjs` (harness `design-new/ui-ref/uji/h11.jsx`, git-ignore): **45/45 lolos, 0 gagal**.
+- Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**.
+- Belum teruji: interaksi submit form langsung di browser, visual responsif 375 px & 1440 px (terang/gelap), dan rute `/cek` lewat server Laravel hidup.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).
