@@ -1109,6 +1109,44 @@ Branch `ui/h11-status-etiket` mengikuti spek `design-new/ui-ref/desain/h11.md`. 
 - Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**.
 - Belum teruji: interaksi submit form langsung di browser, visual responsif 375 px & 1440 px (terang/gelap), dan rute `/cek` lewat server Laravel hidup.
 
+## H15 — wizard reservasi
+
+Branch `ui/h15-wizard-reservasi` mengikuti spek `design-new/ui-ref/desain/h15.md`. Halaman **publik** `/reservasi` (shell `Navigation` + `<main id="main" className="rsv">` + `Footer`, tanpa `AdminLayout`, tanpa `auth:admin`).
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Reservasi.jsx` (baru — wizard 5 langkah satu halaman; ekspor `LANGKAH`, `labelSesi`, `tanggalPendek`, `tanggalPanjang`, `jamRapat`, `jadwalPaket`, `teksSesi`, `validasiJumlah`, `validasiData`, `ringkasPesanan`, serta komponen `Ringkasan`, `LangkahBayar`, `LangkahEtiket`).
+- `resources/css/app.css` (blok `.rsv*` di akhir berkas setelah `.cek2*`, hanya token `var(--*)`, tanpa hex/rgba/`box-shadow`).
+- `routes/web.php` (tambah route publik GET `/reservasi` → `Inertia::render('Reservasi')`, `name('reservasi')`, tanpa middleware).
+- `resources/js/Components/Navigation.jsx` (hanya ganti `href="#alur"` → `href="/reservasi"` pada 2 tombol CTA `"Reservasi"` desktop & menu sempit; link menu lain tidak disentuh).
+- `resources/js/Components/Alur.jsx` (hanya ganti teks `.alr__note` + `Button` di bawahnya menjadi `href="/reservasi"` berlabel `"Mulai reservasi"`; 5 kartu langkah tidak disentuh).
+- `PROGRESS.md` (bagian ini).
+
+**Keputusan:**
+- Urutan state di `Reservasi.jsx`: langkah aktif, paket, jadwal, jumlah, data pengunjung, setuju (`sentuh` sebagai pelengkap tampilan galat per field).
+- Stepper 5 langkah: langkah aktif `aria-current="step"`, langkah sudah dilewati (`s.n < langkah`) berupa `<button>` bisa diklik kembali, langkah belum selesai (`s.n > langkah`) `disabled aria-disabled="true"` tidak bisa diklik.
+- Chip `"Penuh"` pada sesi `sisa_kuota === 0` memakai teks `--text` + garis `--warn` di atas `--surface-2` (selaras pola badge H11; kontras ~14:1) karena `design-new/ui-ref/uji/h11.jsx` mengiris `app.css` dari `'H11 Status'` hingga akhir berkas dan melarang `color: var(--warn)` — tanpa mengubah uji H11.
+- Langkah 4 & 5 jujur tanpa QR kotak (`role="img"`/`<svg>`/`<canvas>`), tanpa nomor VA, tanpa hitung mundur; nol pola `"Rp "` dan 0 `style=` di JSX; nama hari/bulan manual tanpa `Intl.DateTimeFormat`.
+
+**Ringkasan 12 selisih dari frame (§9 `h15.md`):**
+1. Harga tampil `"Harga menyusul"` dan `"[ISI]"` (nol angka rupiah; `mock/paket.js` `harga = 0`, tiket masuk & biaya layanan tidak ada di proposal) vs frame `Rp 85.000 / Rp 10.000 / Rp 5.000 / Rp 385.000`.
+2. Kotak tahan-kursi 30 menit / `"13.42 WITA"` diganti `"Belum ada kursi yang ditahan"` + penjelasan prototipe tanpa server.
+3. Kebijakan pembatalan `"H-2 100%, H-1 50%"` diganti `"[ISI]"` (fakta belum ada di proposal).
+4. `"Kode promo (opsional)"` tampil `disabled` + hint (belum ada tabel/aturan promo).
+5. `"Simpan sebagai draf"` dihapus dan diganti tombol `"Kembali"` per langkah (tanpa DB/`localStorage`).
+6. Langkah 4 & 5 berupa kartu jujur tanpa QR/VA menunjuk `/cek` (frame hanya mendesain langkah 3; pembayaran publik = H14).
+7. Stepper mobile tetap 5 langkah dengan strip bergulir horizontal (`role="region"`, `tabIndex={0}`, `min-width: 180px`) vs frame 390 yang memadatkan jadi 3 langkah.
+8. Data contoh memakai `mock/paket.js` (`Wisata Anggur`, dst.) dan `mock/jadwal.js` (5–12 Des 2026) apa adanya vs frame `"Petik Anggur"` / 14 Nov 2026.
+9. Lebar isi memakai `var(--container)` 1280 px / `var(--gutter)` 80 px (sama dengan frame; `/cek` diseragamkan di task Kesesuaian desain).
+10. Tambahan tombol kecil `"Ubah di langkah 1"` / `"Ubah di langkah 2"` pada rincian kunjungan read-only langkah 3.
+11. Tanpa animasi transisi langkah (selaras H02–H11).
+12. Satu baris penanda `[CONTOH]` di bawah grid.
+
+**Hasil uji:**
+- `npm.cmd run build` exit 0.
+- `h15.cjs` (harness `design-new/ui-ref/uji/h15.jsx`, git-ignore): **48/48 lolos, 0 gagal**.
+- Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**, `h11.cjs` **45/45**.
+- Belum teruji: interaksi klik perpindahan langkah 1→5, validasi input interaktif di browser, gulir horizontal stepper & responsif 390/1440 px terang/gelap, serta rute `/reservasi` lewat server Laravel hidup.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).

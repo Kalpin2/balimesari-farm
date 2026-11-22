@@ -59,7 +59,7 @@ export default function Navigation() {
                     <ThemeToggle />
 
                     {/* Tujuan: bagian alur reservasi (#alur, dibuat di T12). Bukan tujuan palsu—lihat tabel jangkar di PROGRESS.md. */}
-                    <Button href="#alur">Reservasi</Button>
+                    <Button href="/reservasi">Reservasi</Button>
 
                     <details
                         className="nav__menu"
@@ -76,7 +76,7 @@ export default function Navigation() {
                                     {label}
                                 </a>
                             ))}
-                            <a href="#alur" onClick={tutupMenu}>
+                            <a href="/reservasi" onClick={tutupMenu}>
                                 Reservasi
                             </a>
                         </nav>
