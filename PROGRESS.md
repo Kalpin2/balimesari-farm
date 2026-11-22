@@ -1023,6 +1023,53 @@ Branch `ui/h08-verifikasi-pembayaran` mengikuti spek `design-new/ui-ref/desain/h
 
 **FIX (audit PM, 1 putaran):** pengukuran browser menemukan `.pby__scroll` bergulir mendatar di 1440 px — panel 396 px + `.pby__table min-width: 900px` melebihi isi 1160 px. Diperbaiki di `resources/css/app.css`: `.pby__grid` ≥1024 px → `minmax(0, 1fr) minmax(0, 384px)`; `.pby__table` → `min-width: 660px`; lebar kolom tetap 200/160/130/140/150 px → persen 17/21/15/16/16/15 (badge STATUS butuh ±96 px). Hasil ukur 1440 px: tabel 752 px, `scrollWidth == clientWidth` (tanpa gulir), kolom 128/158/113/120/120/113 px, badge 96 px utuh, panel 384 px, tinggi baris 60 px, `docW` 1440. 375 px: `docW` 375, tabel bergulir di dalam `.pby__scroll` (900 → 660 px min), panel selebar layar di bawah tabel. Mode gelap: `--background` #08140D, panel #122617, badge MENUNGGU #FFD700. `h08.md` §5–§6, §9 butir 15–16 diperbarui (min-width 660, kolom persen, tinggi baris 60 px, panel 384 px). Uji ulang: h08 56/56, h03 30/30, h04 42/42, h05 43/43, h06 65/65, build exit 0.
 
+## H09 — laporan
+
+Branch `ui/h09-laporan` mengikuti spek `design-new/ui-ref/desain/h09.md`.
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Admin/Laporan.jsx` (baru — kerangka `.lpr`, baris filter periode + tombol ekspor, 3 kartu ringkasan, panel grafik batang CSS murni tanpa library/SVG/canvas, tabel rekap per paket 4 kolom, footer; ekspor fungsi `periodeDari`, `bulanLabel`, `pemesananPeriode`, `ringkas`, `perMinggu`, `perPaket`, `persenBatang`, `rupiah`).
+- `resources/css/app.css` (blok `.lpr*` di akhir berkas setelah `.pby*`, hanya token `var(--*)`, tanpa `box-shadow`, tanpa hex/rgba).
+- `resources/js/Layouts/AdminLayout.jsx` (hanya butir menu "Laporan" diubah menjadi tautan `href="/admin/laporan"`).
+- `routes/web.php` (tambah route GET `/admin/laporan` → `Inertia::render('Admin/Laporan')`, `middleware('auth:admin')`, `name('admin.laporan')`).
+- `PROGRESS.md` (bagian ini).
+
+**Keputusan:**
+- Tanpa berkas mock baru: seluruh angka dihitung langsung dari `mock/pemesanan.js`, `mock/paket.js`, dan `mock/jadwal.js` (`id_jadwal` → `id_paket` → `nama_paket`).
+- `rupiah()` selalu mengembalikan `"Harga menyusul"` karena `harga` di `mock/paket.js` masih 0; tidak ada pola `"Rp "` di seluruh halaman.
+- Grafik batang dibuat murni dengan `<div>`/`<span>` CSS tanpa library grafik, SVG, atau canvas; tepat satu `style={{ height: \`${persen[i]}%\` }}` pada `.lpr__bar-isi` (dikecualikan sesuai §3.6 karena tinggi berasal dari data dinamis), dengan `min-height: 2px` agar batang bernilai 0 tetap terlihat.
+- Batang tertinggi memakai `.lpr__bar-isi--maks` (`background: var(--accent)`) dan selalu disertai angka teks `.lpr__bar-n` serta `aria-label` pada `.lpr__chart` (`role="img"`), karena `--accent` di latar terang hanya 1,30:1.
+- Selektor `.lpr__chart .lpr__bar` diberi ruang lingkup lebih spesifik daripada `.lpr__bar` (baris filter + ekspor) sehingga keduanya memakai nama kelas persis §3.4 dan §3.6 tanpa bentrok tata letak.
+- Keadaan memuat/galat tidak dibuat (data statis tanpa jaringan — dicatat di komentar kode); keadaan kosong (`"Tidak ada pemesanan pada periode ini."`) ada di kode dan teruji lewat `pemesananPeriode(PEMESANAN, '2026-10')`.
+
+**Ringkasan 14 selisih dari frame (§9 `h09.md`):**
+1. Metrik grafik: `"PEMESANAN PER MINGGU"` (bukan `"PENDAPATAN PER MINGGU"`) karena `harga` paket = 0.
+2. Judul memakai `.adm__h1` (26 px di `<main>`), bukan Georgia 22 px di header.
+3. Lebar isi 1160 px / tepi 20 px (`.adm__main`) vs frame 1076 px / tepi 40 px.
+4. Kartu ringkasan menampilkan hasil hitung data dummy (`4` / `22` / `"Harga menyusul"`) vs angka karangan frame (`412` / `1.284` / `Rp 96,4 jt`).
+5. Baris tren `"▲ 18% dari September"` dihilangkan (tidak ada data periode sebelumnya).
+6. Kolom `TREN` pada tabel rekap dihapus (alasan sama); tabel menjadi 4 kolom.
+7. Tabel menampilkan 3 baris paket yang punya pemesanan (Wisata Anggur 2/6, Wisata Sayur 1/10, Wisata Kambing 1/6; Wisata Lele 0 tidak ditampilkan) vs 7 baris di frame.
+8. Tombol `"Ekspor PDF"` dan `"Ekspor Excel"` `disabled aria-disabled="true"` + hint `sr-only` (mode prototipe tanpa backend).
+9. Dropdown periode hanya memuat bulan yang benar-benar ada di data (`"01 Nov – 30 Nov 2026"`) vs frame Oktober 2026.
+10. Grafik memakai batang CSS proporsional (`height` persen), bukan gambar statis/SVG.
+11. Batang kuning (`--accent`) mengikuti batang tertinggi di data dummy (Minggu 2 = 3 pemesanan), bukan Minggu 4 seperti frame.
+12. Tinggi baris tabel **55–56 px terukur di browser** (`td padding: 1.05rem 0`, aturan bersama H06/H08; bukan 60 px seperti dugaan awal) vs frame 62 px.
+13. Teks kecil memakai lantai `--fs-xs` 12 px vs frame 10–11 px.
+14. Tanpa kotak cari `"Cari reservasi…"` & lonceng (bagian H02, di luar lingkup).
+
+**Hasil uji:**
+- `npm.cmd run build` exit 0 (Vite 7.3.7, 812 modul, CSS 36,10 kB, JS 499,70 kB).
+- `h09.cjs` (harness `design-new/ui-ref/uji/h09.jsx`, git-ignore): **45/45 lolos, 0 gagal**.
+- Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43** (tiga angka `adm__item--soon` / `>segera<` di `h05.jsx` disesuaikan 4 → 2 karena "Laporan" kini bertautan; menu dirender 2× sehingga 1 sisa × 2 = 2), `h06.cjs` **65/65**, `h08.cjs` **56/56**.
+- Belum teruji: interaksi ganti `<select>` periode dan rute `/admin/laporan` lewat sesi admin Laravel.
+
+**FIX (1 putaran):**
+- Tambah `<p className="lpr__catatan">Batang kuning = minggu dengan pemesanan terbanyak.</p>` tepat setelah `.lpr__chart` di `Laporan.jsx` + aturan `.lpr__catatan` di `app.css` agar batang `--accent` tidak hanya mengandalkan warna (kontras `--accent` di latar terang 1,30:1).
+- Hasil ukur browser: 1440 px `docW` 1440, 3 kartu 376 px, grafik 1118×200, batang 262 px, tabel 1160 px tanpa gulir, kolom 371/186/209/394 px, tinggi baris tabel 55–56 px; 375 px `docW` 375, kartu 335 px satu kolom, tabel bergulir di `.lpr__scroll` (560/335), grafik 293×160. Mode gelap: `--background` `#08140D`, kartu `#122617`, batang accent `#FFD700`.
+- Catatan visual 375 px: label header tabel yang terpotong di tepi layar karena wadah bergulir **tidak** diubah — memang perilaku gulir yang diminta §6.
+- Uji ulang: `h09.cjs` **47/47**, `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `npm.cmd run build` exit 0.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).

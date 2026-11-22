@@ -29,7 +29,7 @@ const MENU = [
     { label: 'Jadwal', href: '/admin/jadwal', icon: 'calendar' },
     { label: 'Tiket', icon: 'ticket' },
     { label: 'Pembayaran', href: '/admin/pembayaran', icon: 'info' },
-    { label: 'Laporan', icon: 'info' },
+    { label: 'Laporan', href: '/admin/laporan', icon: 'info' },
 ];
 
 function MenuAdmin({ ariaLabel, onKlik }) {
