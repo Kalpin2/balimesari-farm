@@ -93,7 +93,7 @@ export default function Jadwal() {
         </FormField>
         <FormField id="jdwa-form-kuota" label="Kuota" type="number" name="kuota" min="1" />
       </div>
-      <Button disabled>Simpan sesi</Button>
+      <Button disabled aria-disabled="true">Simpan sesi</Button>
       <p className="jdwa__hint">Mode prototipe — sesi belum tersimpan.</p>
     </div>
 
