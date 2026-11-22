@@ -5,6 +5,43 @@ Repo: `D:\3. ARLAN\2. CODING\PROJEKAN\balimesarifarm`
 Stack: Laravel 12 + Inertia + React (JavaScript, tanpa TypeScript, tanpa Tailwind, Vite)
 Tahap 1: selesai, sudah di `origin/main` (PR #1). Tidak diulang.
 
+## Arah desain (berlaku sejak 2026-11-22)
+
+Menggantikan aturan lama yang bertentangan. Sumber kebenaran visual: dokumen FigCraft **B**
+`D:\3. ARLAN\4. FILE STORAGE\balimesari-farm.figcraft`. Peta frame: `design-new\ui-ref\desain\PETA_FRAME.md`
+(sudah disetujui, termasuk keputusan H07, H10, H12, H13, H14).
+
+- Pengecualian tetap: **FONT** = Arial / Georgia / Segoe Script (font sistem, tanpa font web/package). Dari FigCraft diambil ukuran, berat, tinggi baris, hierarki; dipetakan ke token font terdekat.
+- Warna, jarak, sudut, border, bayangan: ikuti FigCraft, **hanya setelah audit token disetujui pemilik per baris**. Audit: `design-new\ui-ref\desain\AUDIT_TOKEN.md` (Tahap 0). Sampai disetujui, token `resources/css/app.css` yang berlaku.
+- Aksesibilitas tidak ditawar: AA 4,5:1 teks / 3:1 non-teks, fokus keyboard, status tidak hanya warna. Nilai FigCraft yang gagal → usul nilai terdekat yang lolos + tanda deviasi.
+- Layar tanpa frame di B: ikuti pola layar yang ada, tandai "tanpa acuan desain".
+- Fakta tetap: tanpa data karangan, `[CONTOH]` dummy, `[ISI]` tidak diketahui, "Harga menyusul".
+- Cara baca: hanya Hermes (PM) yang membaca frame dan menulis spek `desain\hNN.md`; subagent tidak memakai MCP. Alur: Hermes bikin hNN.md → DESIGN tinjau hNN.md → CODER implementasi → Hermes verifikasi → REVIEWER bandingkan dengan hNN.md.
+- Kriteria sukses tiap task H06–H15: (a) elemen & urutan sesuai frame, (b) selisih dari frame tercatat & beralasan, (c) kontras dihitung.
+- **Tujuan task H06–H15 berubah**: "layar ini sesuai frame FigCraft-nya" (tata letak, hierarki, isi, keadaan), bukan sekadar fungsi UI.
+- Urutan: H06, H08, H09, H11, H15, H10, H12, H07, lalu H13 & H14 terakhir.
+- **Task baru: Kesesuaian desain** (setelah semua H selesai, sebelum animasi): bandingkan semua layar jadi (T0–T12, H01–H05) dengan frame B di 1440 & 390 px; hasil = daftar selisih per layar + perbaikan, satu layar satu branch. Belum dikerjakan.
+- **Animasi T13–T22 ditunda** sampai: semua H selesai + Kesesuaian desain selesai + pemilik bilang "mulai animasi".
+
+## Keputusan audit token (2026-11-22)
+
+Audit: `design-new\ui-ref\desain\AUDIT_TOKEN.md`. Keputusan pemilik, per baris:
+
+- **T1** — 10 token inti tetap seperti sekarang. `--secondary-text` terang tetap `#7A4B93` (bukan `#7E4C96` FigCraft).
+- **T2** — tambah token status + permukaan lapis kedua, nilai FigCraft yang lolos AA:
+  - terang: `--ok #1B7A2C`, `--warn #856900`, `--danger #8E2A2A`, `--surface-2 #F1F5EA`
+  - gelap: `--ok #5CC46F`, `--warn #FFD700`, `--danger #E88A8A`, `--surface-2 #0E1F13`
+  - `--warn` terang memakai `#856900`, **bukan** `#8A6D00` FigCraft: `#8A6D00` hanya 4,45 di `--surface-2` dan 4,27 di `--surface` (gagal 4,5). `#856900` = 5,13 / 4,73 / 4,53.
+- **T3** — 7 pasangan gagal AA diganti nilai terdekat yang lolos (rincian di AUDIT_TOKEN.md tabel 3). Ungu `#D4A5E8` **hanya untuk isi dekoratif, tidak untuk teks**. Untuk kata "farm" gaya script di latar terang dipakai token baru `--script-text #B768D8` (3,45 di `--background`, 3,04 di `--surface`); di mode gelap `--script-text` = `#D4A5E8` (9,27).
+- **T4** — hierarki teks ikut FigCraft, dengan lantai: teks isi **min 14 px** (13 px naik ke 14), label kecil **min 12 px**, tinggi baris **1,5** menggantikan "auto". Token baru: `--fs-xs 12px` (FigCraft 10–11 px ikut lantai 12), `--fs-sm 14px`, `--fs-md 15px`, `--fs-lg 18px`, `--fs-xl 21px`, `--fs-2xl 26px`, `--fs-3xl 34px`, `--lh-tight 1.15`, `--lh-ui 1.5`. `--fs-body` / `--fs-h2` / `--fs-display` **tidak diubah**; layar lama disamakan di task Kesesuaian desain.
+- **T5** — kerangka halaman ikut FigCraft, jadi token: `--container 1280px`, `--gutter 80px` (desktop), `--gutter-sm 22px` (`--gutter` otomatis 22 px di bawah 640 px), `--nav-h 66px`. Layout layar lama **tidak** diubah di task ini.
+- **T6** — hapus hanya selektor rusak `.adm__item--on:hover` (komentar `--on:hover` yang tidak pernah cocok). `--secondary`, `--secondary-text`, `--font-script` **dipertahankan**.
+- **Tambahan** — `--border-strong: 2px` untuk kartu statistik & stepper.
+
+Selisih yang **sengaja** dibiarkan (disamakan di task Kesesuaian desain, bukan di sini): `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px` (FigCraft hanya punya acuan 1440 dan 390).
+
+Token baru belum dipakai halaman mana pun. Pemakaiannya mulai di H06; layar lama disamakan di task Kesesuaian desain.
+
 ## Struktur branch
 
 | Branch | Peran | Dibuat dari |
@@ -43,7 +80,8 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [x] main (PR #9, 2026-11-13) |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [x] main (PR #11) |
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
-| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
+| T-K1 | `ui/t-token-desain` | token desain dari audit (app.css) + catatan keputusan | [x] branch, menunggu merge |
+| H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] (menunggu T-K1 merge) |
 | H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
 | H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
 | H09 | `ui/h09-laporan` | laporan | [ ] |
