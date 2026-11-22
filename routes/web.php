@@ -17,6 +17,10 @@ Route::get('/cek', function () {
     return Inertia::render('Cek');
 })->name('cek');
 
+Route::get('/reservasi', function () {
+    return Inertia::render('Reservasi');
+})->name('reservasi');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])

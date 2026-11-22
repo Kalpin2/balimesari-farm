@@ -67,11 +67,11 @@ export default function Alur() {
 
             <div className="alr__foot">
                 <p className="alr__note">
-                    Formulir pemesanan belum dibuat — pemesanan lewat situs baru aktif di tahap 3. Yang sudah bisa
-                    dipakai sekarang hanya tampilan ini dan pengecekan kode.
+                    Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
+                    menunggu data pengelola.
                 </p>
-                <Button variant="secondary" href="#cek-status">
-                    Cek status reservasi
+                <Button variant="secondary" href="/reservasi">
+                    Mulai reservasi
                 </Button>
             </div>
         </Section>

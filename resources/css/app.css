@@ -2210,3 +2210,89 @@ button {
 @media (min-width: 1024px) {
   .cek2__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 32px; }
 }
+
+/* ==========================================================================
+   H15 Wizard Reservasi — halaman publik /reservasi (design-new/ui-ref/desain/h15.md)
+   Semua warna dari token var(--*); tanpa hex/rgba, tanpa radius tambahan, tanpa bayangan.
+   ========================================================================== */
+.rsv { padding: 3rem 0 4rem; background: var(--background); color: var(--text); }
+.rsv__inner { max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.rsv__head { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 2rem; }
+.rsv__eyebrow { margin: 0 0 0.5rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.rsv__judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-3xl); line-height: var(--lh-tight); color: var(--text); }
+.rsv__intro { margin: 0; max-width: 52ch; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text-muted); }
+.rsv__steps-wrap { overflow-x: auto; margin-bottom: 2rem; }
+.rsv__steps { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rsv__step { flex: 0 0 180px; min-width: 180px; }
+.rsv__step-box { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 54px; padding: 0 1rem; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; text-align: left; border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.rsv__step-box--aktif { background: var(--primary); color: var(--background); border-color: var(--primary); border-bottom: var(--border-strong) solid var(--primary); }
+.rsv__step-box--lewat { background: var(--surface-2); color: var(--text-muted); cursor: pointer; }
+.rsv__step-box--lewat:hover { color: var(--text); border-color: var(--text-muted); }
+.rsv__step-box--belum { background: var(--background); color: var(--text-muted); cursor: not-allowed; }
+.rsv__step-num { font-size: var(--fs-xs); letter-spacing: 0.8px; }
+.rsv__step-label { white-space: nowrap; }
+.rsv__grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+.rsv__card { display: grid; gap: 1.5rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.rsv__label { margin: 0; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.rsv__sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.rsv__sub { margin: 0; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.rsv__ubah-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.rsv__ubah { padding: 0; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+.rsv__ubah:hover { color: var(--text); }
+.rsv__pilih { margin: 0; padding: 0; border: 0; }
+.rsv__paket-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.rsv__paket-kartu { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.25rem; background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.rsv__paket-kartu:focus-within { outline: var(--border-strong) solid var(--focus-ring); outline-offset: 2px; }
+.rsv__paket-kartu--on { border: var(--border-strong) solid var(--primary); background: var(--surface-2); }
+.rsv__paket-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.rsv__paket-nama { font-family: var(--font-heading); font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.rsv__paket-badge { padding: 2px 8px; font-size: var(--fs-xs); font-weight: 700; background: var(--primary); color: var(--background); border-radius: var(--radius); }
+.rsv__paket-desc { font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+.rsv__paket-harga { margin-top: auto; padding-top: 0.5rem; border-top: var(--border-width) solid var(--border); font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.rsv__sesi-fieldset { margin: 0; padding: 0; border: 0; }
+.rsv__sesi-fieldset > legend { margin-bottom: 0.75rem; }
+.rsv__sesi-list { display: grid; gap: 0.75rem; }
+.rsv__sesi-opsi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.rsv__sesi-opsi--on { border: var(--border-strong) solid var(--primary); background: var(--surface-2); }
+.rsv__sesi-opsi--penuh { background: var(--surface-2); color: var(--text-muted); cursor: not-allowed; }
+.rsv__sesi-teks { flex: 1; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text); }
+.rsv__sesi-opsi--penuh .rsv__sesi-teks { color: var(--text-muted); }
+/* Chip Penuh: teks --text + garis --warn di --surface-2 (selaras H11 agar uji h11.cjs tetap hijau). */
+.rsv__sesi-penuh { padding: 2px 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--text); background: var(--surface-2); border: var(--border-width) solid var(--warn); border-radius: var(--radius); }
+.rsv__fields { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+.rsv__divider { margin: 0; border: 0; border-top: var(--border-width) solid var(--border); }
+.rsv__catatan-field textarea { min-height: 150px; }
+.rsv__setuju { display: grid; gap: 0.5rem; }
+.rsv__cek-label { display: flex; align-items: flex-start; gap: 0.65rem; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text); cursor: pointer; }
+.rsv__cek-label input { margin-top: 0.25rem; width: 18px; height: 18px; flex: 0 0 auto; }
+.rsv__aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.rsv__pesan { margin: 0; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text); }
+.rsv__ringkas { display: grid; gap: 1rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.rsv__ringkas-paket { margin: 0; font-family: var(--font-heading); font-size: var(--fs-2xl); line-height: var(--lh-tight); color: var(--text); }
+.rsv__ringkas-jadwal { margin: 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+.rsv__rincian { display: grid; gap: 0.65rem; margin: 0; }
+.rsv__rincian-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.rsv__rincian-row dt { font-size: var(--fs-sm); color: var(--text-muted); }
+.rsv__rincian-row dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; text-align: right; color: var(--text); }
+.rsv__rincian-total { padding-top: 0.75rem; border-top: var(--border-width) solid var(--border); }
+.rsv__rincian-total dt { font-weight: 700; color: var(--text); }
+.rsv__rincian-total dd { font-size: var(--fs-xl); font-weight: 700; color: var(--text); }
+.rsv__tahan,
+.rsv__kebijakan { padding: 1rem; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.rsv__kotak-judul { margin: 0 0 0.35rem; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.rsv__kotak-teks { margin: 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.rsv__siap { margin: 0; padding-top: 0.75rem; border-top: var(--border-width) solid var(--border); font-size: var(--fs-xs); font-weight: 600; line-height: var(--lh-ui); color: var(--text); }
+.rsv__catatan { margin: 2rem 0 0; max-width: 72ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+
+@media (min-width: 768px) {
+  .rsv__head { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: end; gap: 2rem; }
+  .rsv__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rsv__step { flex: none; min-width: 0; }
+  .rsv__paket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsv__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.25rem; }
+}
+
+@media (min-width: 1024px) {
+  .rsv__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 40px; }
+  .rsv__ringkas { position: sticky; top: calc(var(--nav-h) + 24px); }
+}
