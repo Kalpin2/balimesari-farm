@@ -978,6 +978,51 @@ Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 So
 
 **Uji**: `h06.jsx` 65/65 (git-ignore, `design-new/ui-ref/uji/`); `h05.jsx` tiga angka diperbarui 8 → 6 (`adm__item--soon` baris 45, `>segera<` baris 46–47) karena "Jadwal" kini tautan → h05 43/43; h03 30/30; h04 42/42. `npm.cmd run build` exit 0.
 
+## H08 — verifikasi pembayaran
+
+Branch `ui/h08-verifikasi-pembayaran` mengikuti spek `design-new/ui-ref/desain/h08.md`.
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/mock/pembayaran.js` (baru — 4 baris dummy `[CONTOH]` mengikuti kolom tabel `pembayaran`: `id_pembayaran`, `id_pemesanan`, `metode`, `jumlah_bayar`, `waktu_bayar`, `bukti_bayar`, `status`).
+- `resources/js/Pages/Admin/Pembayaran.jsx` (baru — kerangka `.pby`, tab `Menunggu`/`Terverifikasi`/`Ditolak`, tabel 6 kolom, panel detail, footer; ekspor fungsi `labelStatus`, `rupiah`, `waktuID`, `waktuLengkap`, `saringStatus`, `hitungStatus`, `pemesanDari`).
+- `resources/css/app.css` (blok `.pby*` di akhir berkas setelah `.jdwa*`, hanya token `var(--*)`, tanpa `box-shadow`, tanpa hex/rgba).
+- `resources/js/Layouts/AdminLayout.jsx` (hanya butir menu "Pembayaran" diubah menjadi tautan `href="/admin/pembayaran"`).
+- `routes/web.php` (tambah route GET `/admin/pembayaran` → `Inertia::render('Admin/Pembayaran')`, `middleware('auth:admin')`, `name('admin.pembayaran')`).
+- `PROGRESS.md` (bagian ini).
+
+**Keputusan:**
+- Angka subjudul diambil dinamis dari data (`2 bukti bayar menunggu verifikasi`), bukan angka statis 12 pada frame.
+- `jumlah_bayar: null` → tampil `"Harga menyusul"` karena `harga` di `mock/paket.js` masih 0 (tidak mengarang angka rupiah).
+- Tombol aksi ("Verifikasi massal", "Verifikasi", "Tolak") semua `disabled aria-disabled="true"` karena mode prototipe tanpa POST; "Verifikasi massal" disertai hint `sr-only`.
+- Kode pembayaran memakai pola `PM-0nn` (`PM-001` dst.) `[CONTOH]` mengikuti `idTampil` di `Dashboard.jsx` (format resmi belum ditetapkan pemilik).
+- `waktu_bayar` pada data dummy memakai stempel ISO `[CONTOH]` agar kolom WAKTU (`waktuID`) dan panel detail (`waktuLengkap`) teruji; `null` → `[ISI]` tetap didukung dan diuji.
+
+**Ringkasan 16 selisih dari frame (§9 `h08.md`):**
+1. Sidebar & header milik H02 (tanpa kotak cari & lonceng), di luar lingkup.
+2. Judul memakai `.adm__h1` (26 px di `<main>`), bukan Georgia 22 px di header.
+3. Lebar isi 1160 px / tepi 20 px (`.adm__main`) vs frame 1076 px / tepi 40 px.
+4. Subjudul menampilkan 2 (dari data repo) vs frame "12 bukti bayar".
+5. Kolom KODE `PM-0nn` `[CONTOH]` vs frame `BMF-2411-0086`.
+6. JUMLAH / Jumlah ditransfer tampil `"Harga menyusul"` (harga paket 0) vs frame `"Rp 4.200.000"`.
+7. METODE memakai nilai dummy `[CONTOH]` (`Transfer BCA`, `Transfer BRI`, `QRIS`, `Transfer BNI`).
+8. Kotak bukti menampilkan placeholder teks `"Bukti transfer [CONTOH]"` tanpa `<img>` (`bukti_bayar: null`).
+9. Tombol aksi memakai `Button` `primary` + `secondary` keduanya `disabled` (frame `--accent` gagal kontras WCAG 1.4.11).
+10. Tombol "Verifikasi massal" `disabled` + hint (mode prototipe).
+11. Tinggi tab 44 px (komponen/kontrol repo) vs frame 40 px.
+12. Teks kecil memakai lantai `--fs-xs` 12 px vs frame 10–11 px.
+13. Tinggi panel detail mengikuti isi (`auto`) vs frame 640 px tetap.
+14. Tanpa kotak cari/saring teks (hanya tab, sama dengan frame).
+15. Tinggi baris tabel 60 px (padding `1.05rem 0` + `--fs-sm` 14 px) vs frame 64 px.
+16. Lebar kolom tabel persen 17/21/15/16/16/15 vs frame 106/149/99/114/125/67 px (font frame 10–13 px, repo `--fs-xs` 12 px → STATUS butuh ±96 px).
+
+**Hasil uji:**
+- `npm.cmd run build` exit 0 (Vite 7.3.7, 811 modul, CSS 32,34 kB, JS 493,48 kB).
+- `h08.cjs` (harness `design-new/ui-ref/uji/h08.jsx`, git-ignore): **56/56 lolos, 0 gagal**.
+- Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43** (tiga angka `adm__item--soon` / `>segera<` di `h05.jsx` disesuaikan 6 → 4 karena "Pembayaran" kini bertautan; menu dirender 2× sehingga 2 sisa × 2 = 4), `h06.cjs` **65/65**.
+- Belum teruji: interaksi klik pindah tab & pilih baris di browser nyata, dan rute `/admin/pembayaran` lewat sesi admin Laravel.
+
+**FIX (audit PM, 1 putaran):** pengukuran browser menemukan `.pby__scroll` bergulir mendatar di 1440 px — panel 396 px + `.pby__table min-width: 900px` melebihi isi 1160 px. Diperbaiki di `resources/css/app.css`: `.pby__grid` ≥1024 px → `minmax(0, 1fr) minmax(0, 384px)`; `.pby__table` → `min-width: 660px`; lebar kolom tetap 200/160/130/140/150 px → persen 17/21/15/16/16/15 (badge STATUS butuh ±96 px). Hasil ukur 1440 px: tabel 752 px, `scrollWidth == clientWidth` (tanpa gulir), kolom 128/158/113/120/120/113 px, badge 96 px utuh, panel 384 px, tinggi baris 60 px, `docW` 1440. 375 px: `docW` 375, tabel bergulir di dalam `.pby__scroll` (900 → 660 px min), panel selebar layar di bawah tabel. Mode gelap: `--background` #08140D, panel #122617, badge MENUNGGU #FFD700. `h08.md` §5–§6, §9 butir 15–16 diperbarui (min-width 660, kolom persen, tinggi baris 60 px, panel 384 px). Uji ulang: h08 56/56, h03 30/30, h04 42/42, h05 43/43, h06 65/65, build exit 0.
+
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
 - Sudah di `main`: T0–T3 PR #2, T4 PR #3, T5–T11 PR #4, T12 PR #5, H01 PR #6, docs alur integrasi PR #7 (semua 2026-11-04/05).

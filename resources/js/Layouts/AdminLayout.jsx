@@ -28,7 +28,7 @@ const MENU = [
     { label: 'Pengunjung', href: '/admin/pengunjung', icon: 'user' },
     { label: 'Jadwal', href: '/admin/jadwal', icon: 'calendar' },
     { label: 'Tiket', icon: 'ticket' },
-    { label: 'Pembayaran', icon: 'info' },
+    { label: 'Pembayaran', href: '/admin/pembayaran', icon: 'info' },
     { label: 'Laporan', icon: 'info' },
 ];
 

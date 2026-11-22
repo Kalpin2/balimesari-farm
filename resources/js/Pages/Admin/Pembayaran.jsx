@@ -1,0 +1,264 @@
+import { useState } from 'react';
+import AdminLayout from '../../Layouts/AdminLayout';
+import Button from '../../Components/Button';
+import PEMBAYARAN from '../../mock/pembayaran';
+import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
+
+/*
+ * H08 Verifikasi Pembayaran (prototipe). Data statis dari mock/pembayaran.js
+ * dan mock/pemesanan.js — keadaan memuat/galat tidak berlaku (tanpa jaringan).
+ * Satu-satunya interaksi adalah pindah tab status dan memilih baris tabel
+ * untuk panel detail. Semua aksi simpan/verifikasi/tolak dinonaktifkan (tanpa POST).
+ */
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+const TABS = [
+    { key: 'menunggu', id: 'pby-tab-menunggu', label: 'Menunggu' },
+    { key: 'verified', id: 'pby-tab-terverifikasi', label: 'Terverifikasi' },
+    { key: 'ditolak', id: 'pby-tab-ditolak', label: 'Ditolak' },
+];
+
+const LABEL_STATUS = {
+    menunggu: 'MENUNGGU',
+    verified: 'TERVERIFIKASI',
+    ditolak: 'DITOLAK',
+};
+
+export function labelStatus(status) {
+    return LABEL_STATUS[status] ?? '[ISI]';
+}
+
+export function rupiah(n) {
+    if (n == null) return 'Harga menyusul';
+    const num = Number(n);
+    if (Number.isNaN(num)) return '[ISI]';
+    const bulat = Math.round(num);
+    const ribuan = String(Math.abs(bulat)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `${bulat < 0 ? '-' : ''}Rp ${ribuan}`;
+}
+
+export function waktuID(iso) {
+    if (!iso) return '[ISI]';
+    const hari = Number(iso.slice(8, 10));
+    const bulan = BULAN[Number(iso.slice(5, 7)) - 1];
+    if (!bulan || Number.isNaN(hari)) return '[ISI]';
+    const jam = `${iso.slice(11, 13)}.${iso.slice(14, 16)}`;
+    return `${hari} ${bulan} · ${jam}`;
+}
+
+export function waktuLengkap(iso) {
+    if (!iso) return '[ISI]';
+    const tahun = iso.slice(0, 4);
+    const hari = Number(iso.slice(8, 10));
+    const bulan = BULAN[Number(iso.slice(5, 7)) - 1];
+    if (!bulan || Number.isNaN(hari)) return '[ISI]';
+    const jam = `${iso.slice(11, 13)}.${iso.slice(14, 16)}`;
+    return `${hari} ${bulan} ${tahun}, ${jam}`;
+}
+
+export function saringStatus(daftar, status) {
+    return daftar.filter((b) => b.status === status);
+}
+
+export function hitungStatus(daftar) {
+    const hasil = { menunggu: 0, verified: 0, ditolak: 0 };
+    for (const b of daftar) {
+        if (b.status in hasil) hasil[b.status] += 1;
+    }
+    return hasil;
+}
+
+export function pemesanDari(idPemesanan) {
+    const p = PEMESANAN.find((x) => x.id_pemesanan === idPemesanan);
+    const u = p && PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
+    if (!p || !u) return '[ISI]';
+    return { nama: u.nama, jumlah: p.jumlah_pengunjung };
+}
+
+// Format kode [CONTOH] mengikuti idTampil di Dashboard.jsx (PM-001 dst.).
+const kodeBayar = (idPemesanan) => `PM-${String(idPemesanan).padStart(3, '0')}`;
+
+export default function Pembayaran() {
+    const [tab, setTab] = useState('menunggu');
+    const [terpilihId, setTerpilihId] = useState(() => {
+        const awal = saringStatus(PEMBAYARAN, 'menunggu');
+        return awal.length ? awal[0].id_pembayaran : null;
+    });
+
+    const hitungan = hitungStatus(PEMBAYARAN);
+    const daftar = saringStatus(PEMBAYARAN, tab);
+    const tabAktif = TABS.find((t) => t.key === tab) ?? TABS[0];
+    const terpilih = daftar.find((b) => b.id_pembayaran === terpilihId) ?? daftar[0] ?? null;
+    const infoTerpilih = terpilih ? pemesanDari(terpilih.id_pemesanan) : null;
+
+    function pilihTab(key) {
+        setTab(key);
+        const baru = saringStatus(PEMBAYARAN, key);
+        setTerpilihId(baru.length ? baru[0].id_pembayaran : null);
+    }
+
+    return (
+        <AdminLayout judul="Verifikasi pembayaran">
+            <div className="pby">
+                <h1 className="adm__h1">Verifikasi pembayaran</h1>
+                <p className="pby__sub">{hitungan.menunggu} bukti bayar menunggu verifikasi</p>
+                <p className="pby__note">
+                    [CONTOH] Bukti bayar dan status di bawah data dummy — belum terhubung ke basis data.
+                </p>
+
+                <div className="pby__bar">
+                    <div className="pby__tabs" role="tablist">
+                        {TABS.map((t) => (
+                            <button
+                                key={t.key}
+                                type="button"
+                                role="tab"
+                                id={t.id}
+                                className={`pby__tab${tab === t.key ? ' pby__tab--on' : ''}`}
+                                aria-selected={tab === t.key}
+                                aria-controls="pby-panel"
+                                onClick={() => pilihTab(t.key)}
+                            >
+                                {t.label}
+                                <span className="pby__tab-n">{hitungan[t.key]}</span>
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="pby__bar-aksi">
+                        <Button
+                            variant="secondary"
+                            className="pby__massal"
+                            disabled
+                            aria-disabled="true"
+                            aria-describedby="pby-massal-hint"
+                        >
+                            Verifikasi massal
+                        </Button>
+                        <span id="pby-massal-hint" className="sr-only">
+                            Mode prototipe — verifikasi massal belum tersimpan.
+                        </span>
+                    </div>
+                </div>
+
+                <div className="pby__grid">
+                    <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel bukti bayar">
+                        <table className="pby__table">
+                            <caption className="sr-only">Daftar bukti bayar [CONTOH]</caption>
+                            <colgroup>
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">KODE</th>
+                                    <th scope="col">PEMESAN</th>
+                                    <th scope="col">JUMLAH</th>
+                                    <th scope="col">METODE</th>
+                                    <th scope="col">WAKTU</th>
+                                    <th scope="col">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {daftar.length ? daftar.map((b) => {
+                                    const info = pemesanDari(b.id_pemesanan);
+                                    const nama = typeof info === 'object' ? info.nama : info;
+                                    const aktif = terpilih != null && terpilih.id_pembayaran === b.id_pembayaran;
+                                    return (
+                                        <tr key={b.id_pembayaran} className={aktif ? 'pby__row--on' : undefined}>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className="pby__kode"
+                                                    aria-pressed={aktif}
+                                                    onClick={() => setTerpilihId(b.id_pembayaran)}
+                                                >
+                                                    {kodeBayar(b.id_pemesanan)}
+                                                </button>
+                                            </td>
+                                            <td>{nama}</td>
+                                            <td>{rupiah(b.jumlah_bayar)}</td>
+                                            <td>{b.metode}</td>
+                                            <td>{waktuID(b.waktu_bayar)}</td>
+                                            <td>
+                                                <span className={`pby__badge pby__badge--${b.status}`}>
+                                                    {labelStatus(b.status)}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    );
+                                }) : (
+                                    <tr>
+                                        <td colSpan="6">Tidak ada bukti bayar berstatus ini.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <section
+                        className="pby__panel"
+                        id="pby-panel"
+                        role="tabpanel"
+                        aria-labelledby={tabAktif.id}
+                    >
+                        <h2 className="pby__label">Detail bukti bayar</h2>
+                        {terpilih ? (
+                            <>
+                                <p className="pby__label">Kode</p>
+                                <p className="pby__kode-besar">{kodeBayar(terpilih.id_pemesanan)}</p>
+
+                                <div className="pby__foto">
+                                    <p className="pby__foto-jdl">Bukti transfer [CONTOH]</p>
+                                    <p className="pby__foto-ket">Berkas gambar tidak disertakan pada prototipe.</p>
+                                </div>
+
+                                <dl className="pby__dl">
+                                    <div className="pby__dl-row">
+                                        <dt>Pengunjung</dt>
+                                        <dd>
+                                            {typeof infoTerpilih === 'object' && infoTerpilih
+                                                ? `${infoTerpilih.nama} · ${infoTerpilih.jumlah} orang`
+                                                : '[ISI]'}
+                                        </dd>
+                                    </div>
+                                    <div className="pby__dl-row">
+                                        <dt>Jumlah ditransfer</dt>
+                                        <dd className="pby__dl-jml">
+                                            <span>{rupiah(terpilih.jumlah_bayar)}</span>
+                                            <span className="pby__dl-waktu">{waktuLengkap(terpilih.waktu_bayar)}</span>
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <div className="pby__aksi">
+                                    <Button variant="primary" disabled aria-disabled="true">
+                                        Verifikasi
+                                    </Button>
+                                    <Button variant="secondary" disabled aria-disabled="true">
+                                        Tolak
+                                    </Button>
+                                </div>
+
+                                <p className="pby__aksi-note">
+                                    Verifikasi mengubah status pembayaran menjadi terverifikasi, pemesanan menjadi lunas, dan menerbitkan e-tiket.
+                                </p>
+                            </>
+                        ) : (
+                            <p className="pby__kosong">Tidak ada bukti bayar berstatus ini.</p>
+                        )}
+                    </section>
+                </div>
+
+                <footer className="pby__foot">
+                    <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
+                    <span>Data diperbarui [CONTOH] 12.40 WITA</span>
+                </footer>
+            </div>
+        </AdminLayout>
+    );
+}
