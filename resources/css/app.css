@@ -2138,3 +2138,75 @@ button {
   .lpr__select { width: auto; min-width: 220px; }
   .lpr__chart { gap: 24px; height: 200px; }
 }
+
+/* ==========================================================================
+   H11 Status & e-tiket — halaman publik /cek (design-new/ui-ref/desain/h11.md)
+   Awalan .cek2* agar tidak bentrok dengan .cek* milik Components/CekStatus.jsx.
+   Semua warna dari token var(--*); tanpa hex/rgba, tanpa radius tambahan, tanpa bayangan.
+   ========================================================================== */
+.cek2 { padding: 3rem 0 4rem; background: var(--background); color: var(--text); }
+.cek2__inner { max-width: 1160px; margin-inline: auto; padding-inline: 20px; }
+.cek2__hero { margin-bottom: 2rem; }
+.cek2__eyebrow { margin: 0 0 0.5rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.cek2__judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-3xl); line-height: var(--lh-tight); color: var(--text); }
+.cek2__intro { margin: 0.75rem 0 0; max-width: 62ch; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text-muted); }
+.cek2__note { margin: 0.5rem 0 0; max-width: 62ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.cek2__form { display: grid; grid-template-columns: 1fr; gap: 1rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.cek2__form-aksi { display: flex; align-items: flex-start; }
+.cek2__submit { width: 100%; min-height: 44px; }
+.cek2__galat { grid-column: 1 / -1; margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: var(--lh-ui); color: var(--danger); }
+.cek2__hasil { margin-top: 2rem; }
+.cek2__kosong { padding: 24px; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.cek2__kosong-teks { margin: 0.75rem 0 0; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text); }
+.cek2__grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+.cek2__panel { padding: 24px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.cek2__label { margin: 0; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.cek2__panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; padding-bottom: 1rem; border-bottom: var(--border-width) solid var(--border); }
+.cek2__kode { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight); color: var(--text); }
+.cek2__badge { display: inline-block; padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; background: var(--surface-2); border-radius: var(--radius); }
+.cek2__badge--lunas { color: var(--ok); border: var(--border-width) solid var(--ok); }
+.cek2__badge--batal { color: var(--danger); border: var(--border-width) solid var(--danger); }
+/* Badge Menunggu: --warn gagal kontras teks di latar terang (2,00:1), wajib teks --text + garis --warn. */
+.cek2__badge--menunggu { color: var(--text); border: var(--border-width) solid var(--warn); }
+.cek2__dl { display: grid; grid-template-columns: 1fr; gap: 1rem; margin: 1.25rem 0 0; }
+.cek2__dl-item dt { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.cek2__dl-item dd { margin: 0.25rem 0 0; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text); }
+.cek2__aksi { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: var(--border-width) solid var(--border); }
+.cek2__bantuan { margin: 1rem 0 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.cek2__tiket { padding: 24px; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.cek2__tiket-merek { margin: 0.75rem 0 0; font-family: var(--font-heading); font-size: var(--fs-xl); line-height: var(--lh-tight); color: var(--text); }
+.cek2__tiket-tagline { margin: 0.25rem 0 0; font-size: var(--fs-sm); font-style: italic; color: var(--secondary-text); }
+.cek2__tiket-isi { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 1.25rem; }
+.cek2__qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; width: 200px; height: 200px; background: var(--background); border: var(--border-strong) solid var(--border); border-radius: var(--radius); }
+.cek2__qr-teks { font-size: var(--fs-3xl); font-weight: 800; line-height: var(--lh-tight); color: var(--text); }
+.cek2__qr-contoh { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.8px; color: var(--text-muted); }
+.cek2__tiket-dl { display: grid; gap: 0.75rem; margin: 0; }
+.cek2__tiket-dl dt { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.cek2__tiket-dl dd { margin: 0.2rem 0 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.cek2__tiket-catatan { margin: 1.25rem 0 0; padding-top: 1rem; border-top: var(--border-width) solid var(--border); font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text); }
+.cek2__tiket-terbit { margin: 0.5rem 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.cek2__riwayat { margin-top: 40px; }
+.cek2__judul-kecil { margin: 0 0 1rem; font-family: var(--font-heading); font-size: var(--fs-xl); line-height: var(--lh-tight); color: var(--text); }
+.cek2__scroll { overflow-x: auto; min-width: 0; }
+.cek2__table { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; }
+.cek2__table col:nth-child(1) { width: 28%; }
+.cek2__table col:nth-child(2) { width: 20%; }
+.cek2__table col:nth-child(3) { width: 22%; }
+.cek2__table col:nth-child(4) { width: 15%; }
+.cek2__table col:nth-child(5) { width: 15%; }
+.cek2__table th { padding: 0 0 12px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-align: left; color: var(--text-muted); border-bottom: var(--border-width) solid var(--text); }
+.cek2__table td { padding: 1.05rem 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); text-align: left; border-top: var(--border-width) solid var(--border); }
+.cek2__table tbody tr:first-child td { border-top: 0; }
+.cek2__table td.cek2__td-kode { font-weight: 600; color: var(--text); }
+
+@media (min-width: 768px) {
+  .cek2__form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 200px; align-items: start; }
+  .cek2__form-aksi { padding-top: 1.75rem; }
+  .cek2__dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cek2__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 24px; }
+  .cek2__qr { width: 220px; height: 220px; }
+}
+
+@media (min-width: 1024px) {
+  .cek2__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 32px; }
+}

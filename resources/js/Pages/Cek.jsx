@@ -1,0 +1,408 @@
+import { useState } from 'react';
+import { Head } from '@inertiajs/react';
+import Navigation from '../Components/Navigation';
+import Footer from '../Components/Footer';
+import FormField from '../Components/FormField';
+import Button from '../Components/Button';
+import { PEMESANAN, PENGUNJUNG } from '../mock/pemesanan';
+import PAKET from '../mock/paket';
+import JADWAL from '../mock/jadwal';
+import PEMBAYARAN from '../mock/pembayaran';
+import TIKET from '../mock/tiket';
+
+/*
+ * H11 — Halaman publik Status & e-tiket (/cek).
+ * Data lokal dari resources/js/mock/ (tanpa jaringan, tanpa keadaan memuat).
+ * Spek: design-new/ui-ref/desain/h11.md.
+ */
+
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const BULAN = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const BULAN_PENDEK = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+export const POLA_KODE = /^BMF-\d{3}$/;
+
+// Alasan: tabel pemesanan tidak punya kolom kode; kode diturunkan dari id_pemesanan supaya stabil dan bisa dicocokkan, bukan dikarang per baris.
+export function kodeBooking(id) {
+    return 'BMF-' + String(id).padStart(3, '0');
+}
+
+export function normalKode(nilai) {
+    return String(nilai || '').trim().toUpperCase();
+}
+
+export function labelStatus(status) {
+    if (status === 'menunggu') return 'Menunggu';
+    if (status === 'lunas') return 'Lunas';
+    if (status === 'batal') return 'Batal';
+    return '[ISI]';
+}
+
+function parseTanggal(tgl) {
+    if (!tgl) return null;
+    const bagian = String(tgl).slice(0, 10);
+    const d = new Date(bagian + 'T00:00:00');
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function tanggalPanjang(tgl) {
+    const d = parseTanggal(tgl);
+    if (!d) return '[ISI]';
+    return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function tanggalPendek(tgl) {
+    const d = parseTanggal(tgl);
+    if (!d) return '[ISI]';
+    return `${d.getDate()} ${BULAN_PENDEK[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function tanggalSingkatHari(tgl) {
+    const d = parseTanggal(tgl);
+    if (!d) return '[ISI]';
+    return `${HARI_PENDEK[d.getDay()]}, ${d.getDate()} ${BULAN_PENDEK[d.getMonth()]}`;
+}
+
+function formatJam(jam) {
+    if (!jam) return '[ISI]';
+    return String(jam).slice(0, 5).replace(':', '.');
+}
+
+export function tanggalJam(iso) {
+    if (!iso) return '[ISI]';
+    const teks = String(iso);
+    const d = parseTanggal(teks);
+    if (!d) return '[ISI]';
+    const waktu = teks.includes('T') ? teks.split('T')[1].slice(0, 5).replace(':', '.') : '';
+    const tgl = `${d.getDate()} ${BULAN_PENDEK[d.getMonth()]} ${d.getFullYear()}`;
+    return waktu ? `${tgl}, ${waktu}` : tgl;
+}
+
+export function labelSesi(jam) {
+    if (!jam) return '[ISI]';
+    const h = Number(String(jam).split(':')[0]);
+    if (Number.isNaN(h)) return '[ISI]';
+    if (h < 12) return 'Pagi';
+    if (h <= 16) return 'Siang';
+    return 'Sore';
+}
+
+export function nomorTiket(kode) {
+    const k = normalKode(kode);
+    const t = TIKET.find((item) => kodeBooking(item.id_pemesanan) === k);
+    return t ? t.nomor_tiket : '[ISI]';
+}
+
+export function riwayatPemesan(idPengunjung, idKecuali) {
+    return PEMESANAN
+        .filter((p) => p.id_pengunjung === idPengunjung && p.id_pemesanan !== idKecuali)
+        .sort((a, b) => String(b.tanggal_pemesanan).localeCompare(String(a.tanggal_pemesanan)));
+}
+
+export function cariPemesanan(kode, email) {
+    const k = normalKode(kode);
+    const e = String(email || '').trim();
+
+    if (!k) {
+        return { ok: false, pesan: 'Kode booking belum diisi.' };
+    }
+    if (!POLA_KODE.test(k)) {
+        return { ok: false, pesan: 'Format kode: BMF diikuti 3 angka, contoh BMF-001.' };
+    }
+    if (!e) {
+        return { ok: false, pesan: 'Email pemesan belum diisi.' };
+    }
+    if (!e.includes('@')) {
+        return { ok: false, pesan: 'Format email belum benar.' };
+    }
+
+    const pemesanan = PEMESANAN.find((p) => kodeBooking(p.id_pemesanan) === k) || null;
+    const pengunjung = pemesanan
+        ? (PENGUNJUNG.find((u) => u.id_pengunjung === pemesanan.id_pengunjung) || null)
+        : null;
+
+    if (!pemesanan || !pengunjung || pengunjung.email.toLowerCase() !== e.toLowerCase()) {
+        return {
+            ok: false,
+            tidakCocok: true,
+            pesan: 'Kode booking dan email tidak cocok dengan data contoh. Periksa kembali keduanya.',
+        };
+    }
+
+    const jadwal = JADWAL.find((j) => j.id_jadwal === pemesanan.id_jadwal) || null;
+    const paket = jadwal ? (PAKET.find((pk) => pk.id_paket === jadwal.id_paket) || null) : null;
+    const pembayaran = PEMBAYARAN.find((pb) => pb.id_pemesanan === pemesanan.id_pemesanan) || null;
+    const tiket = TIKET.find((t) => t.id_pemesanan === pemesanan.id_pemesanan) || null;
+
+    return { ok: true, pemesanan, pengunjung, paket, jadwal, pembayaran, tiket };
+}
+
+export function Hasil({ hasil }) {
+    if (!hasil) return null;
+
+    if (!hasil.ok) {
+        if (!hasil.tidakCocok) return null;
+        return (
+            <section className="cek2__hasil" aria-label="Hasil pencarian reservasi">
+                <div className="cek2__kosong" role="alert">
+                    <p className="cek2__galat">{hasil.pesan}</p>
+                </div>
+            </section>
+        );
+    }
+
+    const { pemesanan, pengunjung, paket, jadwal, pembayaran } = hasil;
+    const kode = kodeBooking(pemesanan.id_pemesanan);
+    const status = pemesanan.status;
+    const statusTeks = labelStatus(status);
+    const riwayat = riwayatPemesan(pemesanan.id_pengunjung, pemesanan.id_pemesanan);
+
+    const teksPaket = `${paket ? paket.nama_paket : '[ISI]'} · ${pemesanan.jumlah_pengunjung} orang`;
+    const teksTanggal = jadwal ? tanggalPanjang(jadwal.tanggal) : '[ISI]';
+    const teksSesi = jadwal
+        ? `${labelSesi(jadwal.jam_mulai)} · ${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)}`
+        : '[ISI]';
+    const teksPembayaran = pembayaran
+        ? `${pembayaran.metode} · ${tanggalJam(pembayaran.waktu_bayar)}`
+        : 'Belum ada pembayaran';
+    const teksSesiTiket = jadwal
+        ? `${tanggalSingkatHari(jadwal.tanggal)} · ${formatJam(jadwal.jam_mulai)}`
+        : '[ISI]';
+
+    return (
+        <section className="cek2__hasil" aria-label="Hasil pencarian reservasi">
+            <div className="cek2__grid">
+                <section className="cek2__panel" aria-labelledby="cek2-detail-judul">
+                    <h2 id="cek2-detail-judul" className="cek2__label">Detail pemesanan</h2>
+                    <div className="cek2__panel-head">
+                        <p className="cek2__kode">{kode}</p>
+                        <span className={`cek2__badge cek2__badge--${status}`}>{statusTeks}</span>
+                    </div>
+
+                    <dl className="cek2__dl">
+                        <div className="cek2__dl-item">
+                            <dt>Nama pemesan</dt>
+                            <dd>{pengunjung ? pengunjung.nama : '[ISI]'}</dd>
+                        </div>
+                        <div className="cek2__dl-item">
+                            <dt>Paket</dt>
+                            <dd>{teksPaket}</dd>
+                        </div>
+                        <div className="cek2__dl-item">
+                            <dt>Tanggal kunjungan</dt>
+                            <dd>{teksTanggal}</dd>
+                        </div>
+                        <div className="cek2__dl-item">
+                            <dt>Sesi</dt>
+                            <dd>{teksSesi}</dd>
+                        </div>
+                        <div className="cek2__dl-item">
+                            <dt>Pembayaran</dt>
+                            <dd>{teksPembayaran}</dd>
+                        </div>
+                        <div className="cek2__dl-item">
+                            <dt>Total</dt>
+                            <dd>Harga menyusul</dd>
+                        </div>
+                    </dl>
+
+                    <div className="cek2__aksi">
+                        <Button variant="primary" disabled aria-describedby="cek2-aksi-hint">
+                            Unduh e-tiket
+                        </Button>
+                        <Button variant="secondary" disabled aria-describedby="cek2-aksi-hint">
+                            Jadwal ulang
+                        </Button>
+                        <span id="cek2-aksi-hint" className="sr-only">
+                            Mode prototipe — unduh dan ubah jadwal belum tersedia.
+                        </span>
+                    </div>
+
+                    <p className="cek2__bantuan">
+                        Butuh bantuan? WhatsApp pengelola [ISI nomor].
+                    </p>
+                </section>
+
+                {status === 'lunas' ? (
+                    <section className="cek2__tiket" aria-labelledby="cek2-tiket-judul">
+                        <h2 id="cek2-tiket-judul" className="cek2__label">E-tiket · Scan di pintu masuk</h2>
+                        <p className="cek2__tiket-merek">Bali Mesari Farm</p>
+                        <p className="cek2__tiket-tagline">sampai jumpa di kebun</p>
+
+                        <div className="cek2__tiket-isi">
+                            <div className="cek2__qr" role="img" aria-label="Gambar QR tiket [CONTOH]">
+                                <span className="cek2__qr-teks" aria-hidden="true">QR</span>
+                                <span className="cek2__qr-contoh" aria-hidden="true">[CONTOH]</span>
+                            </div>
+
+                            <dl className="cek2__tiket-dl">
+                                <div>
+                                    <dt>Kode</dt>
+                                    <dd>{kode}</dd>
+                                </div>
+                                <div>
+                                    <dt>Pengunjung</dt>
+                                    <dd>{`${pemesanan.jumlah_pengunjung} orang`}</dd>
+                                </div>
+                                <div>
+                                    <dt>Sesi</dt>
+                                    <dd>{teksSesiTiket}</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <p className="cek2__tiket-catatan">
+                            Tunjukkan e-tiket ini ke petugas. Satu tiket untuk satu kunjungan.
+                        </p>
+                        <p className="cek2__tiket-terbit">
+                            Diterbitkan [CONTOH] 12 November 2026 · 13.24 WITA
+                        </p>
+                    </section>
+                ) : (
+                    <section className="cek2__kosong" aria-labelledby="cek2-tiket-judul">
+                        <h2 id="cek2-tiket-judul" className="cek2__label">E-tiket · Scan di pintu masuk</h2>
+                        <p className="cek2__kosong-teks">
+                            E-tiket terbit setelah pembayaran diverifikasi admin. Status pemesanan saat ini: {statusTeks}.
+                        </p>
+                    </section>
+                )}
+            </div>
+
+            <section className="cek2__riwayat" aria-labelledby="cek2-riwayat-judul">
+                <p className="cek2__eyebrow">Riwayat reservasi</p>
+                <h2 id="cek2-riwayat-judul" className="cek2__judul-kecil">Kunjungan sebelumnya</h2>
+
+                <div className="cek2__scroll" tabIndex={0} role="region" aria-label="Riwayat reservasi">
+                    <table className="cek2__table">
+                        <caption className="sr-only">Riwayat reservasi pemesan [CONTOH]</caption>
+                        <colgroup>
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">KODE</th>
+                                <th scope="col">TANGGAL</th>
+                                <th scope="col">PAKET</th>
+                                <th scope="col">PESERTA</th>
+                                <th scope="col">STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {riwayat.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5}>Belum ada kunjungan sebelumnya pada data contoh.</td>
+                                </tr>
+                            ) : (
+                                riwayat.map((r) => {
+                                    const rJadwal = JADWAL.find((j) => j.id_jadwal === r.id_jadwal) || null;
+                                    const rPaket = rJadwal
+                                        ? (PAKET.find((pk) => pk.id_paket === rJadwal.id_paket) || null)
+                                        : null;
+                                    return (
+                                        <tr key={r.id_pemesanan}>
+                                            <td className="cek2__td-kode">{kodeBooking(r.id_pemesanan)}</td>
+                                            <td>{rJadwal ? tanggalPendek(rJadwal.tanggal) : '[ISI]'}</td>
+                                            <td>{rPaket ? rPaket.nama_paket : '[ISI]'}</td>
+                                            <td>{`${r.jumlah_pengunjung} orang`}</td>
+                                            <td>
+                                                <span className={`cek2__badge cek2__badge--${r.status}`}>
+                                                    {labelStatus(r.status)}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    );
+}
+
+export default function Cek() {
+    const [kode, setKode] = useState('');
+    const [email, setEmail] = useState('');
+    const [hasil, setHasil] = useState(null);
+
+    function kirim(e) {
+        e.preventDefault();
+        setHasil(cariPemesanan(kode, email));
+    }
+
+    const galatForm = hasil && !hasil.ok && !hasil.tidakCocok ? hasil.pesan : null;
+
+    return (
+        <>
+            <Head title="Status & e-tiket" />
+            <Navigation />
+            <main id="main" className="cek2">
+                <div className="cek2__inner">
+                    <header className="cek2__hero">
+                        <p className="cek2__eyebrow">Cek reservasi</p>
+                        <h1 className="cek2__judul">Status &amp; e-tiket</h1>
+                        <p className="cek2__intro">
+                            Masukkan kode booking dan email yang dipakai saat memesan. E-tiket aktif setelah pembayaran diverifikasi admin.
+                        </p>
+                        <p className="cek2__note">
+                            [CONTOH] Halaman ini membaca data dummy di resources/js/mock/ — belum terhubung ke basis data.
+                        </p>
+                    </header>
+
+                    <form className="cek2__form" onSubmit={kirim} noValidate>
+                        <FormField
+                            id="cek2-kode"
+                            name="kode"
+                            label="Kode booking"
+                            value={kode}
+                            onChange={(e) => setKode(e.target.value)}
+                            placeholder="BMF-001"
+                            hint="Format: BMF diikuti 3 angka."
+                            autoComplete="off"
+                            spellCheck={false}
+                            autoCapitalize="characters"
+                        />
+
+                        <FormField
+                            id="cek2-email"
+                            name="email"
+                            type="email"
+                            label="Email pemesan"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="nama@email.com"
+                            autoComplete="email"
+                        />
+
+                        <div className="cek2__form-aksi">
+                            <Button type="submit" variant="primary" className="cek2__submit">
+                                Cek status
+                            </Button>
+                        </div>
+
+                        {galatForm ? (
+                            <p className="cek2__galat" role="alert">
+                                {galatForm}
+                            </p>
+                        ) : null}
+                    </form>
+
+                    <Hasil hasil={hasil} />
+                </div>
+            </main>
+            <Footer />
+        </>
+    );
+}

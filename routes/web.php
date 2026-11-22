@@ -13,6 +13,10 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+Route::get('/cek', function () {
+    return Inertia::render('Cek');
+})->name('cek');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])
