@@ -40,9 +40,9 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
 | H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
-| H03 | `ui/h03-dashboard-admin` | dashboard admin | [ ] |
+| H03 | `ui/h03-dashboard-admin` | dashboard admin | [x] main (PR #9, 2026-11-13) |
 | H04 | `ui/h04-kelola-paket` | kelola paket | [x] branch selesai, menunggu persetujuan merge |
-| H05 | `ui/h05-data-pengunjung` | data pengunjung | [ ] |
+| H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [ ] |
 | H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
 | H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
@@ -683,6 +683,7 @@ Pemilik menggabungkan PR langsung ke `main`, jadi **`main` sekarang branch integ
 | #5 | 2026-11-05 | T12 (`ui/t12-alur-hero`) |
 | #6 | 2026-11-05 | H01 (`ui/h01-login-admin`) |
 | #8 | 2026-11-09 | H02 (`ui/h02-layout-admin`) |
+| #9 | 2026-11-13 | H03 (`ui/h03-dashboard-admin`) |
 
 **Aturan baru**: branch task dibuat dari `main` terbaru; agent tidak pernah merge ke `main` dan tidak push `main`; agent hanya menyelaraskan `main` lokal dengan `git merge --ff-only origin/main` setelah pemilik menulis "sudah merge". Tanpa force push, tanpa reset, tanpa rebase.
 
@@ -778,6 +779,31 @@ Semua ≥ 4,5:1 untuk teks. Catatan:
 
 **Bukti perbaikan**: uji SSR **62/62** (naik dari 45; 17 uji baru mengunci tiap temuan: 3 track grid, `.adm__menu` relative + `top`, hover tanpa `--primary-dark`, batas `--text-muted`, `tutupMenu`, satu landmark terlihat, satu `<h1>`, `Link` Inertia, butir aktif dari `url`, newline), `routes/web.php` tetap tidak berubah, build exit 0.
 
+## Dashboard admin (H03)
+
+`Pages/Admin/Dashboard.jsx` ditulis ulang (3 kartu ringkasan + tabel pemesanan terbaru), `mock/pemesanan.js` baru (PEMESANAN + PENGUNJUNG dummy, bentuk sesuai tabel `pemesanan`/`pengunjung` tahap 1), `mock/jadwal.js` +1 baris jadwal "hari ini" [CONTOH] (id_jadwal 7, kuota 45, sisa 21), blok `.dsh*` + `.sr-only` di `app.css` (+127 baris). Route/controller tidak disentuh.
+
+**Keputusan yang diterapkan**:
+
+- **Sisa kuota kartu = jumlah `sisa_kuota` SEMUA jadwal ber tanggal "hari ini"** dari mock jadwal (21 dari 45 [CONTOH]), bukan angka terpisah.
+- **"Menunggu verifikasi" dihitung dari status pemesanan `menunggu` (2)** — mock pembayaran belum ada, jadi bukan dari tabel pembayaran.
+- **Format ID `PM-001` sementara [CONTOH]** — format ID pemesanan belum ditetapkan pemilik; ganti satu fungsi `idTampil` saat ditetapkan.
+- **Kolom Total diisi "Harga menyusul"** (total_biaya null di mock), tidak ada rupiah karangan.
+- "Hari ini" = tanggal tetap `2026-11-09` [CONTOH] (bukan `new Date()`) supaya render deterministik dan uji SSR stabil.
+- Keadaan memuat tidak dirender: data statis mock, tanpa jaringan — komentar alasannya ada di kode. Keadaan kosong (`Belum ada pemesanan pada contoh ini.`) ada di kode dan teruji lewat sumber, karena mock berisi 4 baris.
+- Kartu 3 kolom mulai breakpoint 1024px (sama dengan layout admin) — memenuhi spesifikasi 1440px sejajar; 375px tetap bertumpuk.
+- Nama pengunjung dummy ("Pengunjung Contoh N") disimpan di `PENGUNJUNG` dalam `mock/pemesanan.js` (bukan `mock/pengunjung.js`) karena hanya dipakai H03; **dipindah ke `mock/pengunjung.js` saat H05** (sudah ACC pemilik).
+- **Typo nama ekspor diperbaiki**: `PESESANAN` → `PEMESANAN`, `PENUNJUNG` → `PENGUNJUNG` (`mock/pemesanan.js` + impor/pemakaian di `Dashboard.jsx`). Tidak ada sisa typo di `resources/js/`.
+- ID `PM-001` = format [CONTOH] SEMENTARA, pemilik belum ditetapkan — pemilik sudah ACC sebagai sementara; ganti satu fungsi `idTampil` saat format resmi ditetapkan.
+- Pola `export default` `mock/pemesanan.js` sudah **konsisten** dengan `mock/jadwal.js` dan `mock/paket.js` (`export const X = [...]` + `export default X`) — tidak ada perubahan.
+- Konvensi font-size blok `.dsh*` mengikuti `.adm*` (px), bukan token `--fs-*`; skala `--fs-*` belum lengkap. Bila skala font ditokenkan, ganti `.adm*` dan `.dsh*` bersama-sama.
+
+**Kontras (dihitung WCAG, terang/gelap)**: teks kartu & tabel `--text`/`--background` 15,16/16,43; `--text`/`--surface` 13,39/13,94; label & th `--text-muted`/`--surface` 5,83/7,26; badge & fokus (garis) `--text-muted` dan `--focus-ring` di `--background` ≥5,33/5,28 (≥3:1 non-teks). Tanpa teks `--primary` di atas `--surface`.
+
+**Uji SSR**: 30/30 lolos (bundle esbuild + `react-dom/server`, berkas di luar repo). Regresi: `npm.cmd run build` exit 0 (CSS 21,99 kB, JS 474,83 kB).
+
+**Belum teruji**: tampilan visual 375/1440, scroll horizontal tabel di ponsel, mode gelap, hover kartu/baris di browser nyata.
+
 ## Kelola paket (H04)
 
 `resources/js/Pages/Admin/Paket.jsx` (baru), route GET `/admin/paket` (`admin.paket`, middleware `auth:admin`), butir menu "Paket" jadi tautan di `AdminLayout.jsx` (1 baris `MENU` + 1 baris komentar), blok `.pkt*` + `.sr-only` di `app.css` (+112 baris).
@@ -839,6 +865,14 @@ Tidak ada placeholder teks baru. Harga tetap "Harga menyusul" (mock `harga: 0`),
 - **Selubung `::backdrop` bawaan peramban belum dilihat di mode gelap** — keputusan PM memakai bawaan; kalau ternyata terlalu terang/gelap, perlu token selubung baru (keputusan pemilik).
 - **Gulir horizontal tabel di 375px** (`min-width: 720px` + `overflow-x: auto` + `tabIndex={0}`) belum dicoba dengan papan ketik/sentuh.
 - Klik "Ubah" → judul modal "Ubah paket — <nama>" belum dilihat; hanya jalur state yang terbaca di kode.
+
+### Penyelarasan dengan main setelah H03 masuk (merge, bukan rebase)
+
+`git merge origin/main` (`030c055`, PR #9) pada `ui/h04-kelola-paket`. Konflik: `PROGRESS.md` (diselesaikan gabungan: H03 `[x] main (PR #9, 2026-11-13)`, H04 + H05 `[x] branch selesai, menunggu persetujuan merge`; bagian H03 dari main utuh, catatan H04 dari branch utuh, PR #8 dan #9 di tabel PR, tanpa baris PR untuk H04/H05) dan `resources/css/app.css` (bukan auto-merge seperti perkiraan awal — 4 blok konflik).
+
+**`.sr-only` ganda dirapikan**: H03 dan H04 sama-sama menambahkannya. Setelah merge disisakan **satu** definisi, yaitu milik H03 yang paling lengkap, ditambah `clip-path: inset(50%)` dari versi H04 (dua properti clip berdampingan: `clip` untuk peramban lama, `clip-path` untuk yang baru). Blok `.pkt*` H04 tetap utuh; komentarnya kini menunjuk ke definisi di blok H03. Deklarasi lain tidak diubah.
+
+**Jumlah badge "segera" per menu tetap 5** (Dashboard, Paket bertaut; Pengunjung, Jadwal, Tiket, Pembayaran, Laporan = 5 tanpa `href`), jadi 10 untuk dua render — asersi uji tidak berubah karena merge ini tidak menyentuh `AdminLayout.jsx`.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
