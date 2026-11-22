@@ -948,6 +948,25 @@ Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 So
 
 **[ISI] baru:** kuota per sesi & hari tutup di kartu "Aturan kuota", plus paragraf aturan penutupan sesi otomatis / batas kuota manual (frame menulis aturan bisnis yang tidak ada di proposal). Tiga `[ISI]` di layar = 2 nilai + 1 paragraf.
 
+**Selisih dari frame (15, untuk task Kesesuaian desain — semuanya sengaja, alasan di bawah):**
+1. Kerangka admin (sidebar 240 px vs frame 268; header H02) tidak diubah — luar lingkup H06.
+2. Judul di `<main>` (`.adm__h1`), bukan di header — memindah = mengubah semua layar admin.
+3b. Judul 26 px vs frame 22 px — kelas `.adm__h1` bersama H03–H05, dipakai apa adanya.
+3c. Sidebar 240 px vs frame 268 px — kerangka H02, luar lingkup.
+4. Isi 1160 px, tepi 20 px vs frame 1076 px / tepi 40 px — ikut `.adm__main` yang ada (padding 1.25rem, sidebar 240 px).
+5. Filter bar jadi select 220/200 px + tombol rata kanan (1024 px ke atas) — komponen select yang ada.
+6. Tabel `table-layout: fixed` + `<colgroup>` 130/150/240/240 px, wadah scroll `role="region"` — agar lebar kolom frame dihormati + aksesibel.
+7. Hitungan `aria-live="polite"` ditambah di atas tabel (pola Pengunjung) — status saringan tidak boleh hanya visual.
+8. Kalender grid 7 kolom `<ul>/<li>` dengan `aria-label` — frame tidak menetapkan markup.
+9. Form pakai `FormField`/`Button` yang ada — konsistensi repo.
+10. Tanpa stepper kuota — frame tidak punya; input number cukup.
+11. Data dari `mock/jadwal.js` (6 baris Desember 2026), bukan angka frame [CONTOH].
+12. Footer versi/waktu `[CONTOH]` — data dummy.
+13. Tanpa POST/simpan nyata; tombol Simpan sesi `disabled aria-disabled` — mode prototipe.
+14. Status kolom rata kiri (frame tidak sejajar) — keputusan PM.
+15. Paragraf aturan bisnis frame diganti `[ISI]` — aturan tidak ada di proposal/mock.
+16. `--border-strong` tidak dipakai H06 (frame tidak punya kartu statistik/stepper) — dipakai H08/H09.
+
 **Keputusan**: status kolom rata kiri (frame tidak sejajar); sel kalender `<ul>/<li>` (bukan kontrol) dengan `aria-label="<n> <Bulan>, ada sesi"`; `colgroup` 5 `<col>` tanpa atribut + `table-layout: fixed`; lebar 130/150/240/240 px lewat `.jdwa__table col:nth-child(n)` (tanpa `style=` di JSX); garis pemisah baris pertama dilepas karena sudah jadi garis bawah `thead`; tombol "+ Tambah sesi" 44 px (`.ui-btn`, frame 40 px).
 
 **BELUM TERUJI**: tampilan visual 375/1440 & mode gelap, klik "+ Tambah sesi" (SSR hanya render form tertutup; `hidden` + `aria-expanded` diuji sebagai markup), kalender 31 vs 35 sel, `table-layout: fixed` pada 375 px, rute `/admin/jadwal` nyata (butuh sesi admin + server — port 8000 mati).
