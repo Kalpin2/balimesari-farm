@@ -39,6 +39,10 @@ Route::get('/tiket/{kode}', function (string $kode) {
     ]);
 })->name('tiket.show');
 
+Route::get('/ulasan', function () {
+    return Inertia::render('Ulasan/Create');
+})->name('ulasan.create');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])

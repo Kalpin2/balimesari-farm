@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Link, usePage } from '@inertiajs/react';
 import useNavMotion from '../hooks/useNavMotion';
 import Button from './Button';
 import Icon from './Icon';
@@ -36,34 +37,66 @@ export function tutupMenu(e) {
 
 export default function Navigation() {
     const navRef = useRef(null);
+    const page = usePage();
+    const url = page?.url || '/';
+    const diBeranda = url === '/' || url.startsWith('/?') || url.startsWith('/#');
+
     useNavMotion(navRef);
+
+    const tujuan = (hash) => {
+        if (diBeranda) return hash;
+        if (hash === '#cek-status') return '/cek';
+        return `/${hash}`;
+    };
+
+    const renderLink = (hash, label, onClick) => {
+        const href = tujuan(hash);
+        if (href === '/cek') {
+            return (
+                <Link href={href} key={hash} onClick={onClick}>
+                    {label}
+                </Link>
+            );
+        }
+        return (
+            <a href={href} key={hash} onClick={onClick}>
+                {label}
+            </a>
+        );
+    };
 
     return (
         <header ref={navRef} className="nav" data-8b-section="navigation">
             <div className="nav__inner">
                 {/* aria-label wajib: nama lengkap disembunyikan di bawah 640px,
                     jadi teks tautan tidak selalu ada untuk pembaca layar. */}
-                <a
-                    href="#main"
-                    className="nav__brand"
-                    aria-label="Bali Mesari Farm - ke beranda"
-                >
-                    <Logo src={LOGO_SRC} height={44} />
-                    <span className="nav__brand-name">Bali Mesari Farm</span>
-                </a>
+                {diBeranda ? (
+                    <a
+                        href="#main"
+                        className="nav__brand"
+                        aria-label="Bali Mesari Farm - ke beranda"
+                    >
+                        <Logo src={LOGO_SRC} height={44} />
+                        <span className="nav__brand-name">Bali Mesari Farm</span>
+                    </a>
+                ) : (
+                    <Link
+                        href="/"
+                        className="nav__brand"
+                        aria-label="Bali Mesari Farm - ke beranda"
+                    >
+                        <Logo src={LOGO_SRC} height={44} />
+                        <span className="nav__brand-name">Bali Mesari Farm</span>
+                    </Link>
+                )}
 
                 <nav className="nav__links" aria-label="Navigasi utama">
-                    {LINKS.map(([href, label]) => (
-                        <a href={href} key={href}>
-                            {label}
-                        </a>
-                    ))}
+                    {LINKS.map(([href, label]) => renderLink(href, label))}
                 </nav>
 
                 <div className="nav__actions">
                     <ThemeToggle />
 
-                    {/* Tujuan: bagian alur reservasi (#alur, dibuat di T12). Bukan tujuan palsu—lihat tabel jangkar di PROGRESS.md. */}
                     <Button href="/reservasi">Reservasi</Button>
 
                     <details
@@ -76,14 +109,10 @@ export default function Navigation() {
                             <Icon name="menu" />
                         </summary>
                         <nav className="nav__mobile" aria-label="Navigasi seluler">
-                            {LINKS.map(([href, label]) => (
-                                <a href={href} key={href} onClick={tutupMenu}>
-                                    {label}
-                                </a>
-                            ))}
-                            <a href="/reservasi" onClick={tutupMenu}>
+                            {LINKS.map(([href, label]) => renderLink(href, label, tutupMenu))}
+                            <Link href="/reservasi" onClick={tutupMenu}>
                                 Reservasi
-                            </a>
+                            </Link>
                         </nav>
                     </details>
                 </div>
