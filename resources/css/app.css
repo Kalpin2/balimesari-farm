@@ -3082,3 +3082,62 @@ button {
   .pdt__grid { grid-template-columns: minmax(0, 1fr) 364px; gap: 24px; }
   .pdt__pesan { position: sticky; top: calc(var(--nav-h) + 24px); }
 }
+
+/* ==========================================================================
+   H07 Kelola Tiket Admin — halaman /admin/tiket
+   Awalan .tkta* unik agar tidak bentrok dengan halaman publik.
+   Semua warna dari token var(--*); sudut 0px, border 1px, tanpa bayangan.
+   ========================================================================== */
+.tkta__sub { margin: 0.35rem 0 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.tkta__note { margin: 0.5rem 0 0; max-width: 66ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.tkta__bar { display: flex; flex-direction: column; gap: 0.75rem; margin: 1.5rem 0 0.75rem; }
+.tkta__tabs { display: flex; flex-wrap: wrap; gap: 1.25rem; border-bottom: var(--border-width) solid var(--border); }
+.tkta__tab { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.25rem; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); background: transparent; border: 0; border-bottom: var(--border-width) solid transparent; border-radius: var(--radius); cursor: pointer; }
+.tkta__tab--on { color: var(--text); border-bottom-color: var(--primary); }
+.tkta__tab-n { font-size: var(--fs-xs); color: var(--text-muted); }
+.tkta__search { width: 100%; }
+.tkta__input { width: 100%; min-height: 44px; padding: 0 0.75rem; font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text); background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.tkta__input::placeholder { color: var(--text-muted); }
+.tkta__input:focus { border-color: var(--primary); }
+.tkta__count { margin: 0 0 1rem; font-size: var(--fs-xs); color: var(--text-muted); }
+.tkta__grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+.tkta__scroll { overflow-x: auto; min-width: 0; }
+.tkta__table { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: collapse; }
+.tkta__table col:nth-child(1) { width: 20%; }
+.tkta__table col:nth-child(2) { width: 12%; }
+.tkta__table col:nth-child(3) { width: 18%; }
+.tkta__table col:nth-child(4) { width: 16%; }
+.tkta__table col:nth-child(5) { width: 18%; }
+.tkta__table col:nth-child(6) { width: 16%; }
+.tkta__table th { padding: 0 0 12px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-align: left; color: var(--text-muted); border-bottom: var(--border-width) solid var(--text); }
+.tkta__table td { padding: 1.05rem 0.5rem 1.05rem 0; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); text-align: left; border-top: var(--border-width) solid var(--border); vertical-align: middle; }
+.tkta__table tbody tr:first-child td { border-top: 0; }
+.tkta__row--on td { background: var(--surface); }
+.tkta__kode { padding: 0; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text); background: transparent; border: 0; border-radius: var(--radius); text-decoration: underline; cursor: pointer; text-align: left; }
+/* Badge status: selalu teks + ikon 2px + garis 1px (tidak hanya warna), lolos AA. */
+.tkta__badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 3px 8px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; background: transparent; border-radius: var(--radius); white-space: nowrap; }
+.tkta__badge--aktif { color: var(--ok); border: var(--border-width) solid var(--ok); }
+.tkta__badge--digunakan { color: var(--text); border: var(--border-width) solid var(--text-muted); }
+.tkta__badge--batal { color: var(--danger); border: var(--border-width) solid var(--danger); }
+.tkta__panel { padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.tkta__label { margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.tkta__panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+.tkta__merek { margin: 0; font-family: var(--font-heading); font-size: var(--fs-lg); line-height: var(--lh-tight); color: var(--text); }
+.tkta__nomor { margin: 0.25rem 0 0; font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); color: var(--text); }
+.tkta__qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; width: 100%; max-width: 220px; height: 200px; padding: 1rem; text-align: center; background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.tkta__qr-teks { font-size: var(--fs-3xl); font-weight: 800; line-height: var(--lh-tight); color: var(--text); }
+.tkta__qr-tag { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; color: var(--text); }
+.tkta__qr-kode { font-size: var(--fs-xs); color: var(--text-muted); }
+.tkta__dl { margin: 1.25rem 0 0; }
+.tkta__dl-row { padding: 0.75rem 0; border-top: var(--border-width) solid var(--border); }
+.tkta__dl-row dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.tkta__dl-row dd { margin: 0.2rem 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.tkta__aksi { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.25rem; }
+.tkta__kosong { margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.tkta__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 40px; padding-top: 1rem; border-top: var(--border-width) solid var(--border); font-size: var(--fs-xs); color: var(--text-muted); }
+
+@media (min-width: 1024px) {
+  .tkta__bar { flex-direction: row; align-items: center; justify-content: space-between; }
+  .tkta__search { width: 280px; }
+  .tkta__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 384px); }
+}

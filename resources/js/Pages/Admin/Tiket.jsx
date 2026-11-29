@@ -1,0 +1,342 @@
+import { useState } from 'react';
+import AdminLayout from '../../Layouts/AdminLayout';
+import Button from '../../Components/Button';
+import Icon from '../../Components/Icon';
+import TIKET from '../../mock/tiket';
+import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
+import JADWAL from '../../mock/jadwal';
+import PAKET from '../../mock/paket';
+
+/*
+ * H07 Kelola Tiket (prototipe). Data statis dari mock/tiket.js, mock/pemesanan.js,
+ * mock/jadwal.js, dan mock/paket.js — tanpa jaringan dan tanpa penyimpanan sisi klien.
+ * Mendukung filter status (semua, aktif, digunakan, batal), pencarian lokal,
+ * pemilihan baris untuk pratinjau e-tiket, dan tombol aksi disabled (mode prototipe).
+ */
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+const FILTER_STATUS = [
+    { key: 'semua', id: 'tkta-tab-semua', label: 'Semua' },
+    { key: 'aktif', id: 'tkta-tab-aktif', label: 'Aktif' },
+    { key: 'digunakan', id: 'tkta-tab-digunakan', label: 'Digunakan' },
+    { key: 'batal', id: 'tkta-tab-batal', label: 'Batal' },
+];
+
+const LABEL_STATUS = {
+    aktif: 'AKTIF',
+    digunakan: 'DIGUNAKAN',
+    batal: 'BATAL',
+};
+
+const IKON_STATUS = {
+    aktif: 'check',
+    digunakan: 'ticket',
+    batal: 'alert',
+};
+
+export function labelStatus(status) {
+    return LABEL_STATUS[status] ?? '[ISI]';
+}
+
+export function kodeBooking(idPemesanan) {
+    if (idPemesanan == null) return '[ISI]';
+    return `BMF-${String(idPemesanan).padStart(3, '0')}`;
+}
+
+export function tanggalPendek(iso) {
+    if (!iso) return '[ISI]';
+    const bagian = String(iso).slice(0, 10);
+    const tahun = bagian.slice(0, 4);
+    const bulan = BULAN[Number(bagian.slice(5, 7)) - 1];
+    const hari = Number(bagian.slice(8, 10));
+    if (!bulan || Number.isNaN(hari)) return '[ISI]';
+    return `${hari} ${bulan} ${tahun}`;
+}
+
+export function formatJam(jam) {
+    if (!jam) return '[ISI]';
+    return String(jam).slice(0, 5).replace(':', '.');
+}
+
+export function detailTiket(tiket) {
+    if (!tiket) return null;
+    const pemesanan = PEMESANAN.find((p) => p.id_pemesanan === tiket.id_pemesanan) || null;
+    const pengunjung = pemesanan
+        ? PENGUNJUNG.find((u) => u.id_pengunjung === pemesanan.id_pengunjung) || null
+        : null;
+    const jadwal = pemesanan ? JADWAL.find((j) => j.id_jadwal === pemesanan.id_jadwal) || null : null;
+    const paket = jadwal ? PAKET.find((pk) => pk.id_paket === jadwal.id_paket) || null : null;
+
+    return {
+        kode: kodeBooking(tiket.id_pemesanan),
+        pemesan: pengunjung ? pengunjung.nama : '[ISI]',
+        email: pengunjung ? pengunjung.email : '[ISI]',
+        jumlah: pemesanan ? pemesanan.jumlah_pengunjung : null,
+        paket: paket ? paket.nama_paket : '[ISI]',
+        tanggal: jadwal ? tanggalPendek(jadwal.tanggal) : '[ISI]',
+        jam: jadwal ? `${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)}` : '[ISI]',
+    };
+}
+
+export function hitungStatus(daftar) {
+    const hasil = { semua: daftar.length, aktif: 0, digunakan: 0, batal: 0 };
+    for (const t of daftar) {
+        if (t.status in hasil) hasil[t.status] += 1;
+    }
+    return hasil;
+}
+
+export function saringTiket(daftar, status = 'semua', kueri = '') {
+    const q = String(kueri || '').trim().toLowerCase();
+
+    return daftar.filter((t) => {
+        if (status !== 'semua' && t.status !== status) return false;
+        if (!q) return true;
+
+        const d = detailTiket(t);
+        const teks = [t.nomor_tiket, t.kode_qr, d?.kode, d?.pemesan, d?.paket]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+        return teks.includes(q);
+    });
+}
+
+export default function Tiket() {
+    const [status, setStatus] = useState('semua');
+    const [kueri, setKueri] = useState('');
+    const [terpilihId, setTerpilihId] = useState(() => (TIKET.length ? TIKET[0].id_tiket : null));
+
+    const hitungan = hitungStatus(TIKET);
+    const daftar = saringTiket(TIKET, status, kueri);
+    const tabAktif = FILTER_STATUS.find((f) => f.key === status) ?? FILTER_STATUS[0];
+    const terpilih = daftar.find((t) => t.id_tiket === terpilihId) ?? daftar[0] ?? null;
+    const infoTerpilih = detailTiket(terpilih);
+
+    function pilihStatus(key) {
+        setStatus(key);
+        const baru = saringTiket(TIKET, key, kueri);
+        setTerpilihId(baru.length ? baru[0].id_tiket : null);
+    }
+
+    function ubahKueri(e) {
+        const nilai = e.target.value;
+        setKueri(nilai);
+        const baru = saringTiket(TIKET, status, nilai);
+        setTerpilihId(baru.length ? baru[0].id_tiket : null);
+    }
+
+    return (
+        <AdminLayout judul="Kelola tiket">
+            <div className="tkta">
+                <h1 className="adm__h1">Kelola tiket</h1>
+                <p className="tkta__sub">
+                    {hitungan.semua} e-tiket tercatat · {hitungan.aktif} aktif, {hitungan.digunakan} digunakan,{' '}
+                    {hitungan.batal} batal
+                </p>
+                <p className="tkta__note">
+                    [CONTOH] Daftar tiket dan kode QR di bawah membaca data dummy di resources/js/mock/tiket.js — belum
+                    terhubung ke basis data.
+                </p>
+
+                <div className="tkta__bar">
+                    <div className="tkta__tabs" role="tablist" aria-label="Saring status tiket">
+                        {FILTER_STATUS.map((f) => (
+                            <button
+                                key={f.key}
+                                type="button"
+                                role="tab"
+                                id={f.id}
+                                className={`tkta__tab${status === f.key ? ' tkta__tab--on' : ''}`}
+                                aria-selected={status === f.key}
+                                aria-controls="tkta-panel"
+                                onClick={() => pilihStatus(f.key)}
+                            >
+                                {f.label}
+                                <span className="tkta__tab-n">{hitungan[f.key]}</span>
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="tkta__search">
+                        <label htmlFor="tkta-cari" className="sr-only">
+                            Cari nomor tiket, kode, pemesan, atau paket
+                        </label>
+                        <input
+                            id="tkta-cari"
+                            type="search"
+                            className="tkta__input"
+                            value={kueri}
+                            onChange={ubahKueri}
+                            placeholder="Cari nomor tiket, kode, pemesan…"
+                            autoComplete="off"
+                        />
+                    </div>
+                </div>
+
+                <p className="tkta__count" aria-live="polite">
+                    Menampilkan {daftar.length} dari {TIKET.length} tiket [CONTOH]
+                </p>
+
+                <div className="tkta__grid">
+                    <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
+                        <table className="tkta__table">
+                            <caption className="sr-only">Daftar e-tiket kunjungan [CONTOH]</caption>
+                            <colgroup>
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                                <col />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">NOMOR TIKET</th>
+                                    <th scope="col">KODE</th>
+                                    <th scope="col">PEMESAN</th>
+                                    <th scope="col">PAKET</th>
+                                    <th scope="col">JADWAL</th>
+                                    <th scope="col">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {daftar.length ? (
+                                    daftar.map((t) => {
+                                        const d = detailTiket(t);
+                                        const aktif = terpilih != null && terpilih.id_tiket === t.id_tiket;
+                                        return (
+                                            <tr key={t.id_tiket} className={aktif ? 'tkta__row--on' : undefined}>
+                                                <td>
+                                                    <button
+                                                        type="button"
+                                                        className="tkta__kode"
+                                                        aria-pressed={aktif}
+                                                        onClick={() => setTerpilihId(t.id_tiket)}
+                                                    >
+                                                        {t.nomor_tiket}
+                                                    </button>
+                                                </td>
+                                                <td>{d.kode}</td>
+                                                <td>{d.pemesan}</td>
+                                                <td>{d.paket}</td>
+                                                <td>{`${d.tanggal} · ${d.jam}`}</td>
+                                                <td>
+                                                    <span className={`tkta__badge tkta__badge--${t.status}`}>
+                                                        <Icon name={IKON_STATUS[t.status] || 'info'} size={14} />
+                                                        {labelStatus(t.status)}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan="6">Tidak ada tiket yang cocok dengan saringan ini.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <section
+                        className="tkta__panel"
+                        id="tkta-panel"
+                        role="tabpanel"
+                        aria-labelledby={tabAktif.id}
+                    >
+                        <h2 className="tkta__label">Pratinjau e-tiket</h2>
+
+                        {terpilih && infoTerpilih ? (
+                            <>
+                                <div className="tkta__panel-head">
+                                    <div>
+                                        <p className="tkta__merek">Bali Mesari Farm</p>
+                                        <p className="tkta__nomor">{terpilih.nomor_tiket}</p>
+                                    </div>
+                                    <span className={`tkta__badge tkta__badge--${terpilih.status}`}>
+                                        <Icon name={IKON_STATUS[terpilih.status] || 'info'} size={14} />
+                                        {labelStatus(terpilih.status)}
+                                    </span>
+                                </div>
+
+                                <div
+                                    className="tkta__qr"
+                                    role="img"
+                                    aria-label={`Placeholder kode QR untuk tiket ${terpilih.nomor_tiket}`}
+                                >
+                                    <span className="tkta__qr-teks" aria-hidden="true">
+                                        QR
+                                    </span>
+                                    <span className="tkta__qr-tag" aria-hidden="true">
+                                        [QR SEGERA]
+                                    </span>
+                                    <span className="tkta__qr-kode" aria-hidden="true">
+                                        {terpilih.kode_qr}
+                                    </span>
+                                </div>
+
+                                <dl className="tkta__dl">
+                                    <div className="tkta__dl-row">
+                                        <dt>Kode pemesanan</dt>
+                                        <dd>{infoTerpilih.kode}</dd>
+                                    </div>
+                                    <div className="tkta__dl-row">
+                                        <dt>Pemesan</dt>
+                                        <dd>
+                                            {infoTerpilih.jumlah != null
+                                                ? `${infoTerpilih.pemesan} · ${infoTerpilih.jumlah} orang`
+                                                : infoTerpilih.pemesan}
+                                        </dd>
+                                    </div>
+                                    <div className="tkta__dl-row">
+                                        <dt>Paket wisata</dt>
+                                        <dd>{infoTerpilih.paket}</dd>
+                                    </div>
+                                    <div className="tkta__dl-row">
+                                        <dt>Jadwal kunjungan</dt>
+                                        <dd>{`${infoTerpilih.tanggal} · ${infoTerpilih.jam}`}</dd>
+                                    </div>
+                                    <div className="tkta__dl-row">
+                                        <dt>Total biaya</dt>
+                                        <dd>Harga menyusul</dd>
+                                    </div>
+                                </dl>
+
+                                <div className="tkta__aksi">
+                                    <Button
+                                        variant="primary"
+                                        disabled
+                                        aria-disabled="true"
+                                        aria-describedby="tkta-aksi-hint"
+                                    >
+                                        Tandai digunakan — Segera hadir
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        disabled
+                                        aria-disabled="true"
+                                        aria-describedby="tkta-aksi-hint"
+                                    >
+                                        Batalkan tiket — Segera hadir
+                                    </Button>
+                                    <span id="tkta-aksi-hint" className="sr-only">
+                                        Mode prototipe — perubahan status tiket belum terhubung ke server.
+                                    </span>
+                                </div>
+                            </>
+                        ) : (
+                            <p className="tkta__kosong">Tidak ada tiket untuk ditampilkan pratinjaunya.</p>
+                        )}
+                    </section>
+                </div>
+
+                <footer className="tkta__foot">
+                    <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
+                    <span>Data diperbarui [CONTOH] 12.40 WITA</span>
+                </footer>
+            </div>
+        </AdminLayout>
+    );
+}
