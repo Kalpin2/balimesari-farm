@@ -3265,3 +3265,67 @@ button {
   .ulsn__cek-form { grid-template-columns: minmax(0, 1fr) auto; }
   .ulsn__cek-aksi { padding-top: 1.75rem; }
 }
+
+/* ==========================================================================
+   H14 Pembayaran Publik — halaman /pembayaran & /pembayaran/{kode}
+   Awalan .pby2* unik agar tidak bentrok dengan .pby* admin H08.
+   Semua warna dari token var(--*); sudut 0px, border 1px, tanpa bayangan.
+   ========================================================================== */
+.pby2 { padding: 2.5rem 0 4rem; background: var(--background); color: var(--text); }
+.pby2__inner { max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter-sm); }
+.pby2__crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.pby2__crumb a { color: var(--text-muted); text-decoration: none; }
+.pby2__crumb a:hover { color: var(--text); text-decoration: underline; }
+.pby2__head { margin-bottom: 2rem; }
+.pby2__eyebrow { margin: 0 0 0.5rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.pby2__judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-3xl); line-height: var(--lh-tight); color: var(--text); }
+.pby2__note { margin: 0.75rem 0 0; max-width: 68ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.pby2__grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+.pby2__card,
+.pby2__status,
+.pby2__ringkas,
+.pby2__kosong { display: grid; gap: 1.5rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.pby2__label { margin: 0; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.pby2__fieldset { display: grid; gap: 0.85rem; margin: 0; padding: 0; border: 0; }
+.pby2__metode-list { display: grid; gap: 0.75rem; }
+.pby2__metode { display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.pby2__metode input { margin-top: 0.25rem; flex: none; }
+.pby2__metode--on { background: var(--surface-2); border-color: var(--primary); }
+.pby2__metode-body { display: grid; gap: 0.25rem; }
+.pby2__metode-nama { font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.pby2__metode-ket { font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+.pby2__instruksi,
+.pby2__upload { display: grid; gap: 0.75rem; padding-top: 1.25rem; border-top: var(--border-width) solid var(--border); }
+.pby2__tujuan { margin: 0; padding: 0.85rem 1rem; font-size: var(--fs-sm); font-weight: 600; color: var(--text); background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.pby2__steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.4rem; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+.pby2__drop { display: grid; gap: 0.65rem; padding: 1rem; background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.pby2__file { width: 100%; font-size: var(--fs-sm); color: var(--text); }
+.pby2__file-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text); background: var(--surface-2); border: var(--border-width) solid var(--border); }
+.pby2__hapus { padding: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--text-muted); background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+.pby2__hapus:hover { color: var(--text); }
+.pby2__upload-skip { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.pby2__aksi { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.pby2__ringkas-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 1rem; border-bottom: var(--border-width) solid var(--border); }
+.pby2__kode { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight); color: var(--text); }
+/* Badge Menunggu: teks --text + border --warn (kontras AA di latar terang & gelap). */
+.pby2__badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; background: var(--surface-2); border-radius: var(--radius); width: fit-content; }
+.pby2__badge--menunggu { color: var(--text); border: var(--border-width) solid var(--warn); }
+.pby2__dl { display: grid; gap: 0.75rem; margin: 0; }
+.pby2__dl-row { padding-bottom: 0.75rem; border-bottom: var(--border-width) solid var(--border); }
+.pby2__dl-row dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.pby2__dl-row dd { margin: 0.2rem 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.pby2__dl-total dd { font-family: var(--font-heading); font-size: var(--fs-xl); font-weight: 700; }
+.pby2__ringkas-note { margin: 0; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.pby2__status-judul,
+.pby2__kosong-judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-xl); color: var(--text); }
+.pby2__status-teks,
+.pby2__kosong-teks { margin: 0; max-width: 60ch; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+
+@media (min-width: 768px) {
+  .pby2__inner { padding-inline: 24px; }
+}
+
+@media (min-width: 1024px) {
+  .pby2__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 2.5rem; }
+  .pby2__ringkas { position: sticky; top: calc(var(--nav-h) + 24px); }
+}

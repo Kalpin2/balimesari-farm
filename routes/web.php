@@ -43,6 +43,18 @@ Route::get('/ulasan', function () {
     return Inertia::render('Ulasan/Create');
 })->name('ulasan.create');
 
+Route::get('/pembayaran', function () {
+    return Inertia::render('Reservasi/Pembayaran', [
+        'kode' => 'BMF-001',
+    ]);
+})->name('pembayaran.show');
+
+Route::get('/pembayaran/{kode}', function (string $kode) {
+    return Inertia::render('Reservasi/Pembayaran', [
+        'kode' => $kode,
+    ]);
+})->name('pembayaran.kode');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])
