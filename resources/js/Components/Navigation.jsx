@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import useNavMotion from '../hooks/useNavMotion';
 import Button from './Button';
 import Icon from './Icon';
 import Logo from './Logo';
@@ -33,8 +35,11 @@ export function tutupMenu(e) {
 }
 
 export default function Navigation() {
+    const navRef = useRef(null);
+    useNavMotion(navRef);
+
     return (
-        <header className="nav" data-8b-section="navigation">
+        <header ref={navRef} className="nav" data-8b-section="navigation">
             <div className="nav__inner">
                 {/* aria-label wajib: nama lengkap disembunyikan di bawah 640px,
                     jadi teks tautan tidak selalu ada untuk pembaca layar. */}

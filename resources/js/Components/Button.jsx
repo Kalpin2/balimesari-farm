@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
 
 /*
- * Tombol seragam. Varian:
- * - primary  : isian --primary, teks --background (5,33 terang / 5,28 gelap)
- * - secondary: garis --primary, teks --text (selalu ≥ 4,5)
- * Hover sengaja TIDAK mengubah warna isian supaya kontras tetap lolos;
- * penanda hover = garis bawah label + warna garis. (penyederhanaan)
+ * Tombol seragam (sinkron RULES.md zero-tolerance). Varian:
+ * - primary  : fill --primary, teks --background (terang / gelap),
+ *              hover fill --primary-dark tanpa underline, tanpa shadow/bounce.
+ * - secondary: transparan, border 1px solid var(--text), teks --text,
+ *              hover crisp fill-swap (180ms) tanpa shadow/bounce.
  */
 /*
  * href: "#..." (anchor), URL berskema (http:, https:, mailto:, tel:, //host) dan

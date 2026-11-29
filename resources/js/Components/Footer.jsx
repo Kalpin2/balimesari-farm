@@ -1,17 +1,22 @@
 /*
- * Footer statis (T3, revisi T5). Tanda merek masih teks; animasi merek menyusul T15.
- * Fakta yang belum ada ditulis [ISI] — jangan dikarang (lihat PROGRESS.md).
- * T5: kolom "Alamat dan Kontak" — judul, warna, dan jarak baris disamakan;
- *     alamat dipecah per baris supaya tidak ada kata yatim.
- * Tahun hak cipta dihitung SEKALI saat modul dimuat (bukan saat setiap render),
- * jadi render server dan klien memakai angka yang sama — tidak ada peringatan
- * hidrasi pada pergantian tahun.
+ * Footer statis (T3, T5, T15):
+ * - Alamat Kesiman Denpasar Timur, jam buka & kontak [ISI], kredit "Design: 8B",
+ *   tanpa tautan admin.
+ * - T15: motif geometris besar STATIS dengan sudut tajam 0px dan border 1px
+ *   menggunakan murni 9 warna inti (tanpa animasi reveal, tanpa kubah).
  */
 const year = new Date().getFullYear();
 
 export default function Footer() {
     return (
         <footer id="footer" data-8b-section="footer" className="ft">
+            <div className="ft__motif" aria-hidden="true">
+                <span className="ft__block ft__block--1" />
+                <span className="ft__block ft__block--2" />
+                <span className="ft__block ft__block--3" />
+                <span className="ft__block ft__block--4" />
+            </div>
+
             <div className="ft__inner">
                 <div className="ft__brand">
                     <p className="ft__mark">Bali Mesari Farm</p>
@@ -32,8 +37,9 @@ export default function Footer() {
                     <nav className="ft__col" aria-label="Kunjungan">
                         <p className="ft__col-title">Kunjungan</p>
                         <a href="#alur">Alur reservasi</a>
-                        <a href="#cek-status">Cek status reservasi</a>
                         <a href="#grup">Kunjungan grup</a>
+                        <a href="#jarak">Akses &amp; jarak</a>
+                        <a href="#cek-status">Cek status reservasi</a>
                     </nav>
 
                     <div className="ft__col ft__contact">
