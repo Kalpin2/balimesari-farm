@@ -27,6 +27,18 @@ Route::get('/paket/{slug}', function (string $slug) {
     ]);
 })->name('paket.detail');
 
+Route::get('/tiket', function () {
+    return Inertia::render('Tiket/Show', [
+        'kode' => 'BMF-003',
+    ]);
+})->name('tiket.index');
+
+Route::get('/tiket/{kode}', function (string $kode) {
+    return Inertia::render('Tiket/Show', [
+        'kode' => $kode,
+    ]);
+})->name('tiket.show');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])

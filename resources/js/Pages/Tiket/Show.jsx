@@ -1,0 +1,249 @@
+import { Head, Link } from '@inertiajs/react';
+import Navigation from '../../Components/Navigation';
+import Footer from '../../Components/Footer';
+import Button from '../../Components/Button';
+import Icon from '../../Components/Icon';
+import TIKET from '../../mock/tiket';
+import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
+import JADWAL from '../../mock/jadwal';
+import PAKET from '../../mock/paket';
+
+/*
+ * H12 — Halaman publik E-Tiket (/tiket & /tiket/{kode}).
+ * Tanpa acuan frame mandiri di dokumen B; mengikuti pola layar publik H10/H11.
+ * Data lokal dari resources/js/mock/ tanpa jaringan dan tanpa penyimpanan sisi klien.
+ * Tombol cetak memanggil window.print() bila tersedia; unduh PDF ditandai "Segera hadir".
+ */
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const BULAN = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+const LABEL_STATUS = {
+    aktif: 'AKTIF',
+    digunakan: 'DIGUNAKAN',
+    batal: 'BATAL',
+};
+
+const IKON_STATUS = {
+    aktif: 'check',
+    digunakan: 'ticket',
+    batal: 'alert',
+};
+
+export function kodeBooking(idPemesanan) {
+    if (idPemesanan == null) return '[ISI]';
+    return `BMF-${String(idPemesanan).padStart(3, '0')}`;
+}
+
+export function labelStatus(status) {
+    return LABEL_STATUS[status] ?? '[ISI]';
+}
+
+export function tanggalPanjang(iso) {
+    if (!iso) return '[ISI]';
+    const bagian = String(iso).slice(0, 10);
+    const d = new Date(`${bagian}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return '[ISI]';
+    return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function formatJam(jam) {
+    if (!jam) return '[ISI]';
+    return String(jam).slice(0, 5).replace(':', '.');
+}
+
+export function cariTiket(kode) {
+    const target = String(kode || '').trim().toUpperCase();
+    if (!target) return null;
+
+    const tiket =
+        TIKET.find(
+            (t) =>
+                kodeBooking(t.id_pemesanan).toUpperCase() === target ||
+                String(t.nomor_tiket || '').toUpperCase() === target
+        ) || null;
+
+    if (!tiket) return null;
+
+    const pemesanan = PEMESANAN.find((p) => p.id_pemesanan === tiket.id_pemesanan) || null;
+    const pengunjung = pemesanan
+        ? PENGUNJUNG.find((u) => u.id_pengunjung === pemesanan.id_pengunjung) || null
+        : null;
+    const jadwal = pemesanan ? JADWAL.find((j) => j.id_jadwal === pemesanan.id_jadwal) || null : null;
+    const paket = jadwal ? PAKET.find((pk) => pk.id_paket === jadwal.id_paket) || null : null;
+
+    return {
+        tiket,
+        kode: kodeBooking(tiket.id_pemesanan),
+        pemesan: pengunjung ? pengunjung.nama : '[ISI]',
+        email: pengunjung ? pengunjung.email : '[ISI]',
+        jumlah: pemesanan ? pemesanan.jumlah_pengunjung : null,
+        paket: paket ? paket.nama_paket : '[ISI]',
+        tanggal: jadwal ? tanggalPanjang(jadwal.tanggal) : '[ISI]',
+        jam: jadwal ? `${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)} WITA` : '[ISI]',
+    };
+}
+
+export default function Show({ kode = 'BMF-003' }) {
+    const data = cariTiket(kode);
+
+    function cetakTiket() {
+        if (typeof window !== 'undefined' && typeof window.print === 'function') {
+            window.print();
+        }
+    }
+
+    return (
+        <>
+            <Head title={data ? `E-Tiket ${data.tiket.nomor_tiket}` : 'E-Tiket'} />
+            <Navigation />
+
+            <main id="main" className="tkt">
+                <div className="tkt__inner">
+                    <nav className="tkt__crumb" aria-label="Breadcrumb">
+                        <Link href="/">Beranda</Link>
+                        <span aria-hidden="true">/</span>
+                        <Link href="/cek">Status &amp; e-tiket</Link>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">E-tiket</span>
+                    </nav>
+
+                    <header className="tkt__head">
+                        <p className="tkt__eyebrow">E-Tiket Kunjungan</p>
+                        <h1 className="tkt__judul">E-tiket Bali Mesari Farm</h1>
+                        <p className="tkt__note">
+                            [CONTOH] Tampilan prototipe e-tiket memakai data dummy di resources/js/mock/tiket.js — kode
+                            QR sungguhan dibuat pada tahap backend.
+                        </p>
+                    </header>
+
+                    {data ? (
+                        <article className="tkt__card" aria-labelledby="tkt-nomor-judul">
+                            <div className="tkt__card-head">
+                                <div>
+                                    <p className="tkt__merek">Bali Mesari Farm</p>
+                                    <h2 id="tkt-nomor-judul" className="tkt__nomor">
+                                        {data.tiket.nomor_tiket}
+                                    </h2>
+                                </div>
+                                <span className={`tkt__badge tkt__badge--${data.tiket.status}`}>
+                                    <Icon name={IKON_STATUS[data.tiket.status] || 'info'} size={14} />
+                                    {labelStatus(data.tiket.status)}
+                                </span>
+                            </div>
+
+                            <div className="tkt__body">
+                                <dl className="tkt__dl">
+                                    <div className="tkt__dl-item">
+                                        <dt>Kode pemesanan</dt>
+                                        <dd>{data.kode}</dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Nama pemesan</dt>
+                                        <dd>
+                                            {data.jumlah != null
+                                                ? `${data.pemesan} · ${data.jumlah} orang`
+                                                : data.pemesan}
+                                        </dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Paket wisata</dt>
+                                        <dd>{data.paket}</dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Tanggal kunjungan</dt>
+                                        <dd>{data.tanggal}</dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Sesi kunjungan</dt>
+                                        <dd>{data.jam}</dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Lokasi</dt>
+                                        <dd>Kelurahan Kesiman, Denpasar Timur, Bali</dd>
+                                    </div>
+                                    <div className="tkt__dl-item">
+                                        <dt>Total biaya</dt>
+                                        <dd>Harga menyusul</dd>
+                                    </div>
+                                </dl>
+
+                                <aside className="tkt__qr-wrap" aria-label="Kode QR e-tiket">
+                                    <div
+                                        className="tkt__qr"
+                                        role="img"
+                                        aria-label={`Kotak placeholder QR untuk e-tiket ${data.tiket.nomor_tiket}`}
+                                    >
+                                        <span className="tkt__qr-teks" aria-hidden="true">
+                                            QR
+                                        </span>
+                                        <span className="tkt__qr-tag" aria-hidden="true">
+                                            [QR SEGERA]
+                                        </span>
+                                        <span className="tkt__qr-kode" aria-hidden="true">
+                                            {data.tiket.kode_qr}
+                                        </span>
+                                    </div>
+                                    <p className="tkt__qr-ket">
+                                        Tunjukkan kotak QR dan nomor tiket ini kepada petugas di pintu masuk.
+                                    </p>
+                                </aside>
+                            </div>
+
+                            <div className="tkt__panduan">
+                                <p className="tkt__panduan-judul">Ketentuan penggunaan</p>
+                                <ul className="tkt__panduan-list">
+                                    <li>Satu e-tiket berlaku untuk satu kali kunjungan sesuai sesi yang dipilih.</li>
+                                    <li>Datang 10 menit sebelum sesi dimulai untuk verifikasi di pintu masuk.</li>
+                                    <li>Status tiket berubah menjadi &ldquo;digunakan&rdquo; setelah diverifikasi petugas.</li>
+                                </ul>
+                            </div>
+
+                            <div className="tkt__aksi">
+                                <Button variant="primary" type="button" onClick={cetakTiket}>
+                                    Cetak e-tiket
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    disabled
+                                    aria-disabled="true"
+                                    aria-describedby="tkt-unduh-hint"
+                                >
+                                    Unduh PDF — Segera hadir
+                                </Button>
+                                <Button variant="secondary" href="/cek">
+                                    Kembali ke status reservasi
+                                </Button>
+                                <span id="tkt-unduh-hint" className="sr-only">
+                                    Mode prototipe — ekspor PDF e-tiket belum tersedia.
+                                </span>
+                            </div>
+                        </article>
+                    ) : (
+                        <section className="tkt__kosong" role="alert" aria-labelledby="tkt-kosong-judul">
+                            <h2 id="tkt-kosong-judul" className="tkt__kosong-judul">
+                                E-tiket tidak ditemukan
+                            </h2>
+                            <p className="tkt__kosong-teks">
+                                Kode <strong>{kode}</strong> tidak cocok dengan data contoh yang tersedia. E-tiket
+                                hanya terbit untuk pemesanan berstatus lunas.
+                            </p>
+                            <div className="tkt__aksi">
+                                <Button variant="primary" href="/tiket/BMF-003">
+                                    Lihat contoh e-tiket (BMF-003)
+                                </Button>
+                                <Button variant="secondary" href="/cek">
+                                    Cek status reservasi
+                                </Button>
+                            </div>
+                        </section>
+                    )}
+                </div>
+            </main>
+
+            <Footer />
+        </>
+    );
+}
