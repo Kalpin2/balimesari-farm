@@ -4,11 +4,12 @@ import Photo from './Photo';
 import Button from './Button';
 
 /*
- * Alur reservasi 5 langkah (T12 & T22):
+ * Alur reservasi 5 langkah (T12, T22 & T24):
  * - 5 panel full-width gap: 0 (.dusk__run / .dusk__stage / .dusk__track / .dusk__panel)
  *   dengan Pinned Horizontal Timeline Track (T22, desktop >=1024px).
- * - Tiap panel: angka display besar kiri atas, copy kiri bawah, foto portrait 3/4 kanan
- *   (aspect-ratio: 3/4; object-fit: cover;), variasi murni 9 warna inti lolos WCAG AA.
+ * - Tiap panel: blok warna solid bergantian (terang hangat, hijau kebun, aksen, ungu, hijau gelap),
+ *   tipografi tahap besar di kiri, foto portrait 3/4 asimetris di kanan dengan loading="eager"
+ *   & decoding="sync" agar tidak pernah muncul kotak kosong saat scroll cepat.
  * - Panel 5 ditutup aksen --font-script (var(--secondary)).
  */
 const LANGKAH = [
@@ -91,7 +92,15 @@ export default function Alur() {
                                     </div>
 
                                     <figure className="alr__ph dusk__ph">
-                                        <Photo ratio="3/4" src={l.src} label={l.foto} alt={l.alt} className="alr__img" />
+                                        <Photo
+                                            ratio="3/4"
+                                            src={l.src}
+                                            label={l.foto}
+                                            alt={l.alt}
+                                            loading="eager"
+                                            decoding="sync"
+                                            className="alr__img"
+                                        />
                                     </figure>
                                 </div>
                             </li>

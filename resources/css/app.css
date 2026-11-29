@@ -1127,10 +1127,10 @@ button {
     color: var(--primary-dark);
 }
 
-/* --- Hero & Intro statis (T12 — sinkron T21) ---
-   Hero sticky (position: sticky; top: 0) tertahan di belakang saat section intro
-   gelap naik menimpa dengan tepi atas garis lurus tajam 0px + border-top 1px.
-   Murni 9 warna inti: Light bg --primary-dark (#14571F), Dark bg --surface (#122617). */
+/* --- Hero & Intro (T12, T21 & T24) ---
+   Header tipografi raksasa di atas foto landscape full-bleed (.hero__media / .op__photo).
+   Saat di-scroll, section intro gelap (.hero__night / .op__night) naik menutupi foto
+   dengan lengkungan/arch gelap via clip-path ellipse (0px border-radius, nol shadow). */
 .hero {
     position: relative;
     background: var(--background);
@@ -1140,22 +1140,48 @@ button {
     position: sticky;
     top: 0;
     z-index: 0;
-    min-height: calc(100svh - var(--nav-h));
+    height: calc(100svh - var(--nav-h));
+    min-height: 560px;
     display: flex;
-    align-items: center;
-    padding: 3rem 1.25rem;
+    flex-direction: column;
     background: var(--background);
     color: var(--text);
+    overflow: hidden;
 }
 
 .hero__top {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.75rem;
-    align-items: center;
-    max-width: 1120px;
+    gap: 0.75rem;
+    max-width: var(--container);
     margin: 0 auto;
+    padding: clamp(1rem, 2.5vh, 1.75rem) 1.25rem clamp(1rem, 2.2vh, 1.5rem);
     width: 100%;
+    flex: 0 0 auto;
+}
+
+.hero__mark {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--fw-display);
+    font-size: clamp(36px, 6.8vw, 96px);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+    overflow-wrap: break-word;
+}
+
+.hero__sub {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem 2rem;
+    align-items: end;
+}
+
+.hero__lead {
+    display: grid;
+    gap: 0.25rem;
 }
 
 .hero__eyebrow {
@@ -1165,50 +1191,60 @@ button {
     color: var(--text-muted);
 }
 
-.hero__mark {
-    margin: 0.5rem 0 0.75rem;
-    font-family: var(--font-display);
-    font-weight: var(--fw-display);
-    font-size: clamp(36px, 6vw, var(--fs-display));
-    line-height: 1.05;
-    color: var(--text);
-    overflow-wrap: break-word;
+.hero__right {
+    display: grid;
+    gap: 0.75rem;
 }
 
 .hero__tag {
-    font-size: 17px;
+    font-size: 16px;
     color: var(--text-muted);
-}
-
-.hero__tag + .hero__tag {
-    margin-top: 0.25rem;
 }
 
 .hero__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 1.5rem;
 }
 
 .hero__media {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 220px;
     width: 100%;
+    margin: 0;
+    border-top: var(--border-width) solid var(--border);
+    overflow: hidden;
+}
+
+.hero__ph {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto !important;
+    object-fit: cover;
+    border: 0;
+    border-radius: var(--radius);
 }
 
 .hero__night {
     position: relative;
     z-index: 1;
-    min-height: 75svh;
+    min-height: 82svh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(4.5rem, 10vh, 7.5rem) 1.25rem;
+    padding: clamp(5rem, 12vh, 8.5rem) 1.25rem;
     background: var(--primary-dark);
     color: var(--background);
     border-top: var(--border-width) solid var(--border);
     border-radius: var(--radius);
     text-align: center;
     overflow-x: clip;
+}
+
+.hero[data-dusk="true"] .hero__night {
+    margin-top: -56px;
+    border-top: 0;
 }
 
 .hero__night-inner {
@@ -1281,18 +1317,18 @@ button {
     color: var(--text);
 }
 
-@media (min-width: 900px) {
-    .hero__hold {
-        padding: 4rem 1.25rem;
+@media (min-width: 768px) {
+    .hero__sub {
+        grid-template-columns: 1fr auto;
     }
 
-    .hero__top {
-        grid-template-columns: 1.15fr 1fr;
-        gap: 2.5rem;
+    .hero__right {
+        justify-items: end;
+        text-align: right;
     }
 }
 
-/* --- Alur reservasi 5 panel full-width + Foto Dusk 1-5 Portrait 3/4 (T12 & T22) ---
+/* --- Alur reservasi 5 panel full-width + Foto Dusk 1-5 Portrait 3/4 (T12, T22 & T24) ---
    5 panel full-width gap: 0, variasi murni 9 warna inti (semua lolos WCAG AA).
    Teks di atas --accent (#FFD700) & --secondary (#D4A5E8) wajib gelap.
    Foto kanan memakai container portrait aspect-ratio: 3/4; object-fit: cover;. */
@@ -1340,8 +1376,8 @@ button {
 .alr__num {
     font-family: var(--font-display);
     font-weight: var(--fw-display);
-    font-size: clamp(54px, 10vw, 132px);
-    line-height: 0.9;
+    font-size: clamp(64px, 11vw, 156px);
+    line-height: 0.88;
     letter-spacing: -0.02em;
 }
 
@@ -1372,11 +1408,12 @@ button {
     color: var(--secondary);
 }
 
-/* Container portrait 3/4 untuk Foto Dusk 1-5 (T22) */
+/* Container portrait 3/4 asimetris untuk Foto Dusk 1-5 (T22 & T24) */
 .alr__ph {
     width: 100%;
-    max-width: 360px;
+    max-width: 380px;
     aspect-ratio: 3 / 4;
+    border: var(--border-width) solid color-mix(in srgb, currentColor 28%, transparent);
     overflow: hidden;
     border-radius: var(--radius);
 }
@@ -1386,6 +1423,7 @@ button {
     height: 100%;
     aspect-ratio: 3 / 4;
     object-fit: cover;
+    border: 0;
     border-radius: var(--radius);
 }
 
@@ -1506,7 +1544,7 @@ button {
         grid-row: 1 / span 2;
         align-self: center;
         justify-self: end;
-        max-width: 420px;
+        max-width: 440px;
     }
 }
 
@@ -1532,10 +1570,20 @@ button {
     min-height: 100svh;
 }
 
-/* --- Galeri kegiatan (T11 — sinkron T16) ---
-   Heading --font-script (#D4A5E8) + grid 3 kolom x 2 baris di desktop. */
+/* --- Galeri kegiatan (T11, T16 & T24) ---
+   Grid editorial 3x2 edge-to-edge tanpa gap dengan pembatas 1px solid var(--border),
+   gradient overlay gelap halus di bawah tiap foto untuk judul kapital & subjudul 1 baris. */
 .gal-sec {
+    padding: 4rem 0 0;
+    border-top: var(--border-width) solid var(--border);
+    background: var(--background);
     overflow-x: clip;
+}
+
+.gal__head-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
 }
 
 .gal__head {
@@ -1543,7 +1591,7 @@ button {
 }
 
 .gal__script {
-    margin-bottom: 2rem;
+    margin-bottom: 2.25rem;
     font-family: var(--font-script);
     font-size: clamp(34px, 5vw, 54px);
     line-height: 1.2;
@@ -1553,36 +1601,101 @@ button {
 .gal {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 0.75rem;
+    gap: 0;
+    width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: var(--border-width) solid var(--border);
+    border-left: var(--border-width) solid var(--border);
+}
+
+.gal__item {
+    border-right: var(--border-width) solid var(--border);
+    border-bottom: var(--border-width) solid var(--border);
+    overflow: hidden;
 }
 
 .gal__fig {
+    position: relative;
     margin: 0;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
 }
 
 .gal__fig .ui-ph {
+    width: 100%;
+    height: 100%;
+    border: 0;
     border-radius: var(--radius);
+    object-fit: cover;
 }
 
 .gal__cap {
-    margin-top: 0.625rem;
-    font-size: 14px;
-    color: var(--text-muted);
+    position: absolute;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 0.2rem;
+    padding: 3.5rem 1.25rem 1.125rem;
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--text) 90%, transparent) 0%,
+        color-mix(in srgb, var(--text) 48%, transparent) 55%,
+        transparent 100%
+    );
+    color: var(--background);
+}
+
+.gal__cap-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.3;
+}
+
+.gal__cap-sub {
+    font-size: 13px;
+    line-height: 1.35;
+    opacity: 0.9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gal__cap {
+        background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--background) 92%, transparent) 0%,
+            color-mix(in srgb, var(--background) 54%, transparent) 55%,
+            transparent 100%
+        );
+        color: var(--text);
+    }
+}
+
+:root[data-theme="dark"] .gal__cap {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--background) 92%, transparent) 0%,
+        color-mix(in srgb, var(--background) 54%, transparent) 55%,
+        transparent 100%
+    );
+    color: var(--text);
 }
 
 @media (min-width: 768px) {
     .gal {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 2.5rem 1.25rem;
+        gap: 0;
     }
 }
 
-/* --- Kunjungan grup (T10 — sinkron T20) ---
-   Kepala 2 kolom + 6 foto dalam flush bento grid 4 kolom x 2 baris (gap: 0).
-   Kol 1 & 4 portrait penuh 2 baris; kol 2 & 3 masing-masing 2 tile bertumpuk. */
+/* --- Kunjungan grup (T10, T20 & T24) ---
+   Atas: split judul di kiri, daftar bergaris 1px + tombol kotak tajam di kanan.
+   Bawah: kolase foto bertumpuk miring secara organik di tengah yang melebar rapi
+   menjadi bento grid multi-kolom (4x2, gap: 0) saat di-hover atau difokuskan. */
 .grp {
     overflow-x: clip;
 }
@@ -1591,7 +1704,7 @@ button {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    margin-bottom: 2.5rem;
+    margin-bottom: 3rem;
     align-items: start;
 }
 
@@ -1644,6 +1757,7 @@ button {
 
 .grp__note {
     max-width: 58ch;
+    margin-bottom: 1.25rem;
     font-size: 13px;
     color: var(--text-muted);
 }
@@ -1654,8 +1768,9 @@ button {
     color: var(--text);
 }
 
-/* Flush bento grid: gap 0, border-top + border-left pada board, border-right + border-bottom
-   pada tiap tile agar semua garis temu tepat 1px tanpa double border. */
+/* Bento grid 4x2 (gap: 0, 1px solid var(--border) tajam, 0px radius, 0 shadow).
+   Di desktop >= 900px, posisi awal bertumpuk miring di tengah lalu melebar rata
+   menjadi grid multi-kolom saat :hover, :focus-within, atau .grp__board--open. */
 .grp__board {
     position: relative;
     display: grid;
@@ -1671,12 +1786,18 @@ button {
     list-style: none;
     border-top: var(--border-width) solid var(--border);
     border-left: var(--border-width) solid var(--border);
+    cursor: pointer;
 }
 
 .grp__ph {
     position: relative;
     aspect-ratio: 1 / 1;
     overflow: hidden;
+    border-right: var(--border-width) solid var(--border);
+    border-bottom: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .grp__ph:nth-child(1) {
@@ -1713,8 +1834,6 @@ button {
     aspect-ratio: auto !important;
     object-fit: cover;
     border: 0;
-    border-right: var(--border-width) solid var(--border);
-    border-bottom: var(--border-width) solid var(--border);
     border-radius: var(--radius);
 }
 
@@ -1731,6 +1850,58 @@ button {
     .grp__head {
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
         gap: 2.5rem;
+    }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) {
+        border-color: transparent;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph {
+        border: var(--border-width) solid var(--border);
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(1) {
+        transform: translate(115%, 4%) rotate(-8deg) scale(0.76);
+        z-index: 4;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(2) {
+        transform: translate(38%, 42%) rotate(7deg) scale(0.84);
+        z-index: 6;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(3) {
+        transform: translate(-38%, 44%) rotate(-5deg) scale(0.84);
+        z-index: 5;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(4) {
+        transform: translate(-115%, -4%) rotate(9deg) scale(0.76);
+        z-index: 3;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(5) {
+        transform: translate(42%, -42%) rotate(-6deg) scale(0.82);
+        z-index: 2;
+    }
+
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(6) {
+        transform: translate(-42%, -44%) rotate(5deg) scale(0.82);
+        z-index: 1;
+    }
+
+    .grp__board:hover .grp__ph,
+    .grp__board:focus-within .grp__ph,
+    .grp__board.grp__board--open .grp__ph {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .grp__ph {
+        transition: none;
     }
 }
 
@@ -1855,16 +2026,16 @@ button {
     }
 }
 
-/* --- Cek status reservasi (T9 — sinkron T19) ---
-   Card solid tajam 0px tanpa shadow di atas foto full-bleed.
-   Input border-bottom: 1px solid var(--border) -> :focus 1px solid var(--primary) tanpa glow.
-   Tombol submit hover crisp fill-swap (180ms). */
+/* --- Cek status reservasi (T9, T19 & T24) ---
+   Foto kebun bernuansa tenang sebagai background full-bleed penuh dengan kartu form
+   solid tajam 0px tanpa shadow mengambang tepat di tengah.
+   Input border-bottom: 1px solid var(--border) -> :focus 1px solid var(--primary) tanpa glow. */
 .cek-sec {
     position: relative;
     display: grid;
     place-items: center;
-    min-height: 76svh;
-    padding: clamp(4rem, 10vh, 7rem) 1.25rem;
+    min-height: 92svh;
+    padding: clamp(4.5rem, 11vh, 7.5rem) 1.25rem;
     border-top: var(--border-width) solid var(--border);
     overflow: hidden;
 }
@@ -1874,6 +2045,23 @@ button {
     inset: 0;
     z-index: 0;
     margin: 0;
+}
+
+.cek__bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .cek__bg::after {
+        background: color-mix(in srgb, var(--background) 28%, transparent);
+    }
+}
+
+:root[data-theme="dark"] .cek__bg::after {
+    background: color-mix(in srgb, var(--background) 28%, transparent);
 }
 
 .cek__bg-ph {
@@ -1889,7 +2077,7 @@ button {
     position: relative;
     z-index: 1;
     width: min(100%, 1040px);
-    padding: clamp(1.5rem, 3.5vw, 3rem);
+    padding: clamp(1.75rem, 3.5vw, 3rem);
     background: var(--background);
     color: var(--text);
     border: var(--border-width) solid var(--border);
@@ -2054,15 +2242,15 @@ button {
     }
 }
 
-/* --- Ulasan (T8 — siap Script Slide-In editorial T18) ---
-   Keadaan kosong: satu blok penjelasan + satu foto. Tidak ada kartu ulasan
-   palsu; saat ulasan asli ada, isi .uls__empty diganti daftar. */
+/* --- Ulasan (T8, T18 & T24) ---
+   Layout split 42% kiri foto lifestyle/kebun candid (aspect-ratio: 3/4) dan
+   58% kanan kartu kutipan ulasan editorial bergaris pembatas 1px tanpa avatar kecil. */
 .uls-sec {
     overflow-x: clip;
 }
 
 .uls__script {
-    margin-bottom: 1.75rem;
+    margin-bottom: 2rem;
     font-family: var(--font-script);
     font-size: clamp(32px, 5vw, 54px);
     line-height: 1.2;
@@ -2072,75 +2260,175 @@ button {
 .uls {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 2rem;
     align-items: start;
+}
+
+.uls__media {
+    margin: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.uls__ph {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 0;
+    border-radius: var(--radius);
 }
 
 .uls__empty {
     display: grid;
-    gap: 0.75rem;
+    gap: 1.125rem;
     justify-items: start;
-    border-style: dashed; /* penanda visual "belum terisi", tetap 1px --border */
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: none;
+}
+
+.uls__eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
 }
 
 .uls__title {
     font-family: var(--font-heading);
-    font-size: 20px;
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.uls__quote {
+    margin: 0;
+    padding: 1rem 0;
+    width: 100%;
+    border-top: var(--border-width) solid var(--border);
+    border-bottom: var(--border-width) solid var(--border);
+    font-family: var(--font-heading);
+    font-size: clamp(18px, 1.8vw, 21px);
+    line-height: 1.45;
     color: var(--text);
 }
 
 .uls__text {
-    max-width: 46ch;
+    max-width: 54ch;
     color: var(--text-muted);
     font-size: 15px;
 }
 
 .uls__what {
+    width: 100%;
     margin: 0;
-    padding-left: 1.1rem;
+    padding: 0;
+    list-style: none;
+    border-top: var(--border-width) solid var(--border);
     font-size: 14px;
-    color: var(--text-muted);
+    color: var(--text);
 }
 
-.uls__what li + li {
+.uls__what li {
+    padding: 0.625rem 0;
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.uls__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     margin-top: 0.25rem;
 }
 
 @media (min-width: 900px) {
     .uls {
-        grid-template-columns: 1.5fr 1fr;
+        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+        gap: 2.5rem;
+    }
+
+    .uls__media {
+        position: sticky;
+        top: calc(var(--nav-h) + 2rem);
     }
 }
 
-/* --- Jadwal kunjungan (T7) ---
-   Daftar baris bertanggal + satu foto. Satu kolom di ponsel, dua mulai 900px.
-   Tidak ada warna baru: "Penuh" ditandai teks + tombol nonaktif, bukan warna. */
+/* --- Jadwal kunjungan (T7, T19 & T24) ---
+   Blok warna aksen penuh (--primary) dengan split 60% kiri (judul editorial, deskripsi,
+   daftar jadwal/kuota bergaris 1px, tombol kotak tajam) dan 40% kanan foto vertikal
+   tinggi penuh edge-to-edge (h-full w-full object-cover). */
+.jdw-sec {
+    background: var(--primary);
+    color: var(--background);
+    border-top: var(--border-width) solid var(--border);
+    overflow-x: clip;
+}
+
 .jdw {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
-    align-items: start;
+    gap: 0;
+    align-items: stretch;
+}
+
+.jdw__left {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    padding: clamp(3rem, 7vw, 5.5rem) clamp(1.25rem, 5vw, 4.5rem);
+}
+
+.jdw__head {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.jdw__eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--background);
+    opacity: 0.88;
+}
+
+.jdw__title {
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--background);
+}
+
+.jdw__intro {
+    max-width: 58ch;
+    color: var(--background);
+    opacity: 0.92;
 }
 
 .jdw__note {
-    margin-bottom: 1rem;
     font-size: 14px;
-    color: var(--text-muted);
+    color: var(--background);
+    opacity: 0.9;
 }
 
 .jdw__tag {
     font-family: var(--font-body);
     font-size: 12px;
     letter-spacing: 0.04em;
-    color: var(--text);
+    color: var(--background);
 }
 
 .jdw__list {
     display: grid;
-    margin: 0;
+    margin: 0.25rem 0 0;
     padding: 0;
     list-style: none;
-    border-top: var(--border-width) solid var(--border);
+    border-top: var(--border-width) solid color-mix(in srgb, var(--background) 40%, transparent);
 }
 
 .jdw__row {
@@ -2148,14 +2436,14 @@ button {
     grid-template-columns: 1fr auto;
     gap: 0.25rem 0.75rem;
     padding: 1rem 0;
-    border-bottom: var(--border-width) solid var(--border);
+    border-bottom: var(--border-width) solid color-mix(in srgb, var(--background) 40%, transparent);
 }
 
 .jdw__date {
     grid-column: 1 / -1;
     font-family: var(--font-heading);
     font-size: 17px;
-    color: var(--text);
+    color: var(--background);
 }
 
 .jdw__sesi {
@@ -2163,17 +2451,20 @@ button {
     align-items: center;
     gap: 0.375rem;
     font-size: 14px;
-    color: var(--text);
+    color: var(--background);
 }
 
-.jdw__paket {
-    font-size: 14px;
-    color: var(--text-muted);
-}
-
+.jdw__paket,
 .jdw__sisa {
     font-size: 14px;
-    color: var(--text-muted);
+    color: var(--background);
+    opacity: 0.9;
+}
+
+.jdw__cta,
+.jdw__main-cta {
+    border-color: var(--background);
+    color: var(--background);
 }
 
 .jdw__cta {
@@ -2184,14 +2475,46 @@ button {
     padding: 0 1rem;
 }
 
+.jdw__cta:hover:not(:disabled):not([aria-disabled="true"]),
+.jdw__main-cta:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--background);
+    border-color: var(--background);
+    color: var(--text);
+}
+
+.jdw__cta:disabled,
+.jdw__cta[aria-disabled="true"] {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--background) 48%, transparent);
+    color: var(--background);
+    opacity: 0.72;
+}
+
+.jdw__foot {
+    margin-top: 0.5rem;
+}
+
 /* Sesi penuh: teks tebal, bukan warna berbeda (kontras & buta warna aman). */
 .jdw__row--penuh .jdw__sisa,
 .jdw__row--penuh .jdw__date {
     font-weight: 700;
 }
 
+.jdw__media {
+    margin: 0;
+    position: relative;
+    min-height: 360px;
+    overflow: hidden;
+    border-top: var(--border-width) solid var(--border);
+}
+
 .jdw__ph {
-    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto !important;
+    object-fit: cover;
+    border: 0;
+    border-radius: var(--radius);
 }
 
 @media (min-width: 768px) {
@@ -2214,13 +2537,19 @@ button {
 
 @media (min-width: 900px) {
     .jdw {
-        grid-template-columns: 1.7fr 1fr;
+        grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    }
+
+    .jdw__media {
+        border-top: 0;
+        border-left: var(--border-width) solid var(--border);
+        min-height: 100%;
     }
 }
 
-/* --- Paket wisata (T6 — sticky split-screen, sinkron T17) ---
-   Kolom kiri: foto sticky (tumpukan 4 foto siap RTL wipe T17).
-   Kolom kanan: daftar 4 paket dipisah border 1px solid var(--border). */
+/* --- Paket wisata (T6, T17 & T24) ---
+   Split-screen 40% kolom kiri: foto vertikal sticky (aspect-ratio: 3/4).
+   60% kolom kanan: daftar 4 paket dipisah border 1px solid var(--border). */
 .paket__split {
     display: grid;
     grid-template-columns: 1fr;
@@ -2237,7 +2566,6 @@ button {
     position: relative;
     width: 100%;
     aspect-ratio: 3 / 4;
-    max-height: 52svh;
     overflow: hidden;
     background: var(--surface);
     border: var(--border-width) solid var(--border);
@@ -2381,7 +2709,7 @@ button {
 
 @media (min-width: 900px) {
     .paket__split {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
         gap: 3rem;
     }
 
@@ -2389,10 +2717,6 @@ button {
         position: sticky;
         top: calc(var(--nav-h) + 2rem);
         align-self: start;
-    }
-
-    .paket__deck {
-        max-height: calc(100svh - var(--nav-h) - 4rem);
     }
 
     .paket__row {

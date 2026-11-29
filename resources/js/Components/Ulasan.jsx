@@ -3,10 +3,10 @@ import Photo from './Photo';
 import Button from './Button';
 
 /*
- * Bagian ulasan (T8 — siap Script Slide-In editorial di T18):
- * Diadaptasi dari section `notes` template, SENGAJA KOSONG tanpa testimoni palsu.
- * Heading --font-script (var(--secondary)) disiapkan sebagai aksen dekoratif besar 54px
- * (.nt__ribbon) untuk animasi Script Slide-In di T18.
+ * Bagian ulasan (T8, T18 & T24):
+ * - Layout split 42% kiri foto lifestyle/hasil kebun candid berukuran tinggi (aspect-[3/4])
+ *   dan 58% kanan kartu kutipan ulasan bergaya editorial dengan garis pembatas 1px.
+ * - Tanpa avatar/foto profil kecil dan tetap tanpa testimoni palsu (keadaan kosong jujur).
  */
 export default function Ulasan() {
     return (
@@ -23,29 +23,42 @@ export default function Ulasan() {
             </p>
 
             <div className="uls">
-                <div className="ui-card uls__empty">
-                    <h3 className="uls__title">Belum ada ulasan</h3>
+                <figure className="uls__media nt__frame">
+                    <Photo
+                        ratio="3/4"
+                        src="/images/ulasan/suasana-kebun.jpg"
+                        label="Foto: Suasana Kebun untuk Ulasan"
+                        alt="Suasana daun hijau segar dan hasil kebun pagi di Bali Mesari Farm"
+                        loading="eager"
+                        className="uls__ph"
+                    />
+                </figure>
+
+                <article className="ui-card uls__empty nt__letter">
+                    <p className="uls__eyebrow">Catatan pengunjung · Keadaan kosong</p>
+                    <h3 className="uls__title">Belum ada ulasan pengunjung yang diterbitkan</h3>
+                    <blockquote className="uls__quote">
+                        “Sampai saat ini belum ada ulasan yang masuk. Bagian ini dibiarkan kosong dengan sengaja — tidak
+                        diisi testimoni contoh atau nama pengulas karangan.”
+                    </blockquote>
                     <p className="uls__text">
-                        Sampai saat ini belum ada ulasan yang masuk. Bagian ini dibiarkan kosong dengan sengaja —
-                        tidak diisi testimoni contoh, karena ulasan pengunjung tidak boleh dikarang.
+                        Setelah sistem reservasi aktif dan kunjungan selesai dilakukan, setiap ulasan terverifikasi akan
+                        ditampilkan di kartu kutipan ini bersama rincian berikut:
                     </p>
                     <ul className="uls__what">
-                        <li>Nama paket yang dikunjungi</li>
-                        <li>Tanggal kunjungan</li>
-                        <li>Nilai dan isi ulasan pengunjung</li>
+                        <li>Nama paket wisata yang dikunjungi</li>
+                        <li>Tanggal dan sesi kunjungan</li>
+                        <li>Nilai bintang dan catatan pengalaman pengunjung</li>
                     </ul>
-                    <Button variant="secondary" href="#paket">
-                        Lihat paket wisata
-                    </Button>
-                </div>
-
-                <Photo
-                    ratio="3/4"
-                    src="/images/ulasan/suasana-kebun.jpg"
-                    label="Foto: Suasana Kebun untuk Ulasan"
-                    alt="Suasana daun hijau segar berembun pagi di kebun Bali Mesari Farm"
-                    className="uls__ph"
-                />
+                    <div className="uls__actions">
+                        <Button variant="secondary" href="#paket">
+                            Lihat paket wisata
+                        </Button>
+                        <Button variant="secondary" href="/ulasan">
+                            Beri ulasan
+                        </Button>
+                    </div>
+                </article>
             </div>
         </Section>
     );

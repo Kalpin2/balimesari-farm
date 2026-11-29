@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { getMotionGlobals, MQ_DESKTOP_MOTION } from './motion';
 
 /*
- * T16 — Galeri: 3-Column Parallax Convergence Grid:
- * - Di desktop >= 1024px (grid 3 kolom x 2 baris): kolom tengah mulai lebih tinggi
- *   (y negatif) dibanding kolom kiri & kanan, lalu merata sejajar jadi grid 3x2 saat di-scroll (scrub: 1).
+ * T16 & T24 — Galeri: 3-Column Parallax Convergence Grid (edge-to-edge 3x2):
+ * - Di desktop >= 1024px: kolom tengah mulai lebih tinggi (y negatif) dibanding
+ *   kolom kiri & kanan, lalu merata sejajar menjadi grid editorial 3x2 saat di-scroll.
  * - Script Slide-In pada .work__ribbon ditangani utilitas bersama T13.
  */
 export default function useGaleriScene(sectionRef) {
@@ -21,8 +21,7 @@ export default function useGaleriScene(sectionRef) {
                 const items = [...section.querySelectorAll('.work__item')];
                 if (!grid || !items.length) return undefined;
 
-                // Kolom 0 (kiri): +40px, Kolom 1 (tengah): -64px (lebih tinggi), Kolom 2 (kanan): +56px
-                const offsets = [40, -64, 56];
+                const offsets = [20, -28, 24];
 
                 const tl = gsap.timeline({
                     scrollTrigger: {
