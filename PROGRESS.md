@@ -86,12 +86,12 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
 | T-K1 | `ui/t-token-desain` | token desain dari audit (app.css) + catatan keputusan | [x] branch, menunggu merge |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [x] branch selesai, menunggu persetujuan merge |
-| H07 | `ui/h07-kelola-tiket` | kelola tiket | [x] branch `ui/h07-kelola-tiket` selesai (2026-11-29, menunggu persetujuan merge) |
+| H07 | `ui/h07-kelola-tiket` | kelola tiket | [x] main (PR #22, 2026-11-29) |
 | H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [x] main (PR #15) |
 | H09 | `ui/h09-laporan` | laporan | [x] main (PR #16) |
 | H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [x] main (PR #19) |
 | H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [x] main (PR #17) |
-| H12 | `ui/h12-e-tiket` | e-tiket | [ ] |
+| H12 | `ui/h12-e-tiket` | e-tiket | [x] branch `ui/h12-e-tiket` selesai (2026-11-29, menunggu persetujuan merge) |
 | H13 | `ui/h13-form-ulasan` | form ulasan | [ ] |
 | H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
 | H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [x] main (PR #18) |
@@ -1273,6 +1273,16 @@ Branch `ui/h07-kelola-tiket`. Menutup seluruh modul Admin (`H01`–`H09`); semua
 - Menggunakan `resources/js/mock/tiket.js` apa adanya (tidak mengubah jumlah baris agar uji `h11.jsx` tetap utuh 100%); fungsi `hitungStatus`, `saringTiket`, dan `labelStatus` tetap mendukung penuh ketiga status (`aktif`, `digunakan`, `batal`) dan teruji lewat unit/SSR test.
 - Badge status selalu memadukan teks + ikon `strokeWidth="2"` + border `1px`: `aktif` (`--ok`), `digunakan` (`--text` + `--text-muted`), `batal` (`--danger`) — lolos WCAG AA di Light & Dark Mode.
 - Tombol ubah status (`Tandai digunakan — Segera hadir`, `Batalkan tiket — Segera hadir`) tetap terlihat dalam keadaan `disabled aria-disabled="true"` (tanpa POST/fetch/localStorage).
+
+## H12 — tampilan e-tiket publik (2026-11-29)
+
+Branch `ui/h12-e-tiket` (tanpa acuan frame mandiri di dokumen B — mengikuti pola layar publik `H10`/`H11`).
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Tiket/Show.jsx` (baru — halaman publik E-Tiket `/tiket` & `/tiket/{kode}` dengan shell `Navigation` + `Footer`, breadcrumb, nomor tiket, badge status `aktif`/`digunakan`/`batal` dengan ikon 2px + teks + border 1px, ringkasan kunjungan lengkap, kotak placeholder `[QR SEGERA]`, tombol `Cetak e-tiket` yang memanggil `window.print()`, tombol `Unduh PDF — Segera hadir` disabled, serta keadaan tidak ditemukan `role="alert"`).
+- `resources/css/app.css` (blok `.tkt*` unik di akhir berkas + `@media print` yang menyembunyikan navigasi/footer/aksi saat cetak; 100% token `var(--*)`, sudut `0px`, border `1px`, tanpa bayangan, tanpa `color: var(--warn)`).
+- `routes/web.php` (tambah route publik GET `/tiket` dan `/tiket/{kode}` → `Inertia::render('Tiket/Show')`).
+- `PROGRESS.md` (tandai `H07` main PR #22 & `H12` selesai di branch `ui/h12-e-tiket`).
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
