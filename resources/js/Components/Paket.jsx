@@ -47,7 +47,13 @@ export default function Paket() {
                                 key={p.id_paket}
                                 aria-hidden={i !== activeIdx}
                             >
-                                <Photo ratio="3/4" label={p.foto} className="paket__ph" />
+                                <Photo
+                                    ratio="3/4"
+                                    src={p.gambar}
+                                    label={p.foto}
+                                    alt={`${p.nama_paket} di Bali Mesari Farm — ${p.foto.replace(/^Foto:\s*/i, '')}`}
+                                    className="paket__ph"
+                                />
                             </figure>
                         ))}
                     </div>

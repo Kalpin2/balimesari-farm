@@ -90,7 +90,13 @@ export default function Jadwal() {
                     </ul>
                 </div>
 
-                <Photo ratio="3/2" label="Foto: Kelas Edukasi Anak" className="jdw__ph sc__ph" />
+                <Photo
+                    ratio="3/2"
+                    src="/images/jadwal/kelas-edukasi.jpg"
+                    label="Foto: Kelas Edukasi Anak"
+                    alt="Sesi kelas edukasi dan tur terpandu di area kebun hijau Bali Mesari Farm"
+                    className="jdw__ph sc__ph"
+                />
             </div>
         </Section>
     );

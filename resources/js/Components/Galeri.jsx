@@ -10,12 +10,42 @@ import Photo from './Photo';
  *   dengan 3-Column Parallax Convergence Grid (T16, desktop >=1024px).
  */
 const FOTO = [
-    ['Foto: Deretan Anggur di Para-para', 'Deretan anggur di para-para'],
-    ['Foto: Panen Sayur', 'Panen sayur'],
-    ['Foto: Pemberian Pakan Lele', 'Pemberian pakan lele'],
-    ['Foto: Interaksi dengan Kambing', 'Interaksi dengan kambing'],
-    ['Foto: Pengunjung Edukasi Anak', 'Pengunjung edukasi anak'],
-    ['Foto: Kegiatan Menanam Bibit', 'Menanam bibit'],
+    [
+        '/images/galeri/anggur-parapara.jpg',
+        'Foto: Deretan Anggur di Para-para',
+        'Deretan anggur di para-para',
+        'Deretan buah anggur yang tumbuh rapi di para-para kebun Bali Mesari Farm',
+    ],
+    [
+        '/images/galeri/panen-sayur.jpg',
+        'Foto: Panen Sayur',
+        'Panen sayur',
+        'Kegiatan memanen sayuran hijau segar langsung dari bedeng kebun',
+    ],
+    [
+        '/images/galeri/pakan-lele.jpg',
+        'Foto: Pemberian Pakan Lele',
+        'Pemberian pakan lele',
+        'Aktivitas memberi pakan ikan di kolam budi daya agrowisata',
+    ],
+    [
+        '/images/galeri/interaksi-kambing.jpg',
+        'Foto: Interaksi dengan Kambing',
+        'Interaksi dengan kambing',
+        'Pengunjung memberi makan daun hijau kepada kambing ternak di kandang',
+    ],
+    [
+        '/images/galeri/edukasi-anak.jpg',
+        'Foto: Pengunjung Edukasi Anak',
+        'Pengunjung edukasi anak',
+        'Suasana wisata edukasi anak mengenal tanaman kebun di ruang terbuka',
+    ],
+    [
+        '/images/galeri/menanam-bibit.jpg',
+        'Foto: Kegiatan Menanam Bibit',
+        'Menanam bibit',
+        'Tangan menanam bibit tanaman hijau ke media tanah subur',
+    ],
 ];
 
 export default function Galeri() {
@@ -35,8 +65,7 @@ export default function Galeri() {
                     <p className="ui-section__eyebrow">Galeri kegiatan</p>
                     <h2 id="galeri-title">Yang dikerjakan di kebun</h2>
                     <p className="ui-section__intro">
-                        Enam kegiatan yang bisa dilihat dan dicoba pengunjung. Fotonya menyusul; yang tampil sekarang
-                        kotak berlabel.
+                        Enam kegiatan utama yang bisa dilihat dan dicoba pengunjung selama berada di Bali Mesari Farm.
                     </p>
                 </header>
 
@@ -45,10 +74,10 @@ export default function Galeri() {
                 </p>
 
                 <ul className="gal work__grid">
-                    {FOTO.map(([label, judul]) => (
+                    {FOTO.map(([src, label, judul, alt]) => (
                         <li className="gal__item work__item" key={judul}>
                             <figure className="gal__fig">
-                                <Photo ratio="3/4" label={label} className="work__ph" />
+                                <Photo ratio="3/4" src={src} label={label} alt={alt} className="work__ph" />
                                 <figcaption className="gal__cap">{judul}</figcaption>
                             </figure>
                         </li>
