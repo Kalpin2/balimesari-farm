@@ -86,15 +86,15 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H05 | `ui/h05-data-pengunjung` | data pengunjung | [x] branch selesai, menunggu persetujuan merge |
 | T-K1 | `ui/t-token-desain` | token desain dari audit (app.css) + catatan keputusan | [x] branch, menunggu merge |
 | H06 | `ui/h06-kelola-jadwal` | kelola jadwal | [x] branch selesai, menunggu persetujuan merge |
-| H07 | `ui/h07-kelola-tiket` | kelola tiket | [ ] |
-| H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [ ] |
-| H09 | `ui/h09-laporan` | laporan | [ ] |
-| H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [ ] |
-| H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [ ] |
+| H07 | `ui/h07-kelola-tiket` | kelola tiket | [x] branch `ui/h07-kelola-tiket` selesai (2026-11-29, menunggu persetujuan merge) |
+| H08 | `ui/h08-verifikasi-pembayaran` | verifikasi pembayaran | [x] main (PR #15) |
+| H09 | `ui/h09-laporan` | laporan | [x] main (PR #16) |
+| H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [x] main (PR #19) |
+| H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [x] main (PR #17) |
 | H12 | `ui/h12-e-tiket` | e-tiket | [ ] |
 | H13 | `ui/h13-form-ulasan` | form ulasan | [ ] |
 | H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
-| H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [ ] |
+| H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [x] main (PR #18) |
 | T13 | `ui/t13-animasi-setup` | CDN (GSAP 3.13.0, ScrollTrigger, Lenis 1.3.4), hook dasar, `prefers-reduced-motion`, utilitas Script Slide-In (`translateX(+18% -> 0% -> -4%)`, `scrub: 1`, bukan marquee) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T14 | `ui/t14-animasi-navigasi` | Smart Auto-Hide Navbar (scroll down >80px hide `translateY(-100%)` 0.25s `power2.out`, scroll up `translateY(0)`, anchor smooth scroll) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T15 | `ui/t15-footer-motif-statis` | Footer motif geometris besar STATIS sudut tajam `0px` (tanpa animasi reveal, tanpa kubah; `scene:mark` dihapus) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
@@ -1257,6 +1257,22 @@ Implementasi 10 mekanik animasi 1:1 pada landing page menggunakan CDN jsDelivr (
 - Uji SSR `Home.jsx`: **23/23 lolos**.
 - Uji SSR seluruh halaman H (`h03`–`h15`): `h03` **30/30**, `h04` **42/42**, `h05` **43/43**, `h06` **65/65**, `h08` **56/56**, `h09` **47/47**, `h10` **49/49**, `h11` **45/45**, `h15` **48/48** (0 gagal).
 - **Belum teruji**: kualitas gerak, scroll scrub, pin spacing T22, auto-hide navbar, mobile `375px` tanpa overflow, dan mode `prefers-reduced-motion: reduce` di browser nyata.
+
+## H07 — kelola tiket admin (2026-11-29)
+
+Branch `ui/h07-kelola-tiket`. Menutup seluruh modul Admin (`H01`–`H09`); semua 7 menu sidebar di `AdminLayout.jsx` kini aktif (0 badge `"segera"` tersisa).
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Admin/Tiket.jsx` (baru — halaman admin Kelola Tiket: 4 tab status `Semua`/`Aktif`/`Digunakan`/`Batal`, pencarian lokal, penghitung `aria-live="polite"`, tabel 6 kolom bergulir horizontal, badge status dengan ikon 2px + teks + border 1px, panel pratinjau e-tiket dengan placeholder `[QR SEGERA]`, tombol aksi disabled mode prototipe).
+- `resources/css/app.css` (blok `.tkta*` unik di akhir berkas: 100% token `var(--*)`, sudut `0px`, border `1px`, nol `box-shadow`, nol hex/rgba, tanpa `color: var(--warn)`).
+- `routes/web.php` (tambah route GET `/admin/tiket` → `Inertia::render('Admin/Tiket')`, `middleware('auth:admin')`, `name('admin.tiket')`).
+- `resources/js/Layouts/AdminLayout.jsx` (aktifkan menu `Tiket` → `href: '/admin/tiket'`, hapus badge `"segera"`).
+- `PROGRESS.md` (tandai `H07` selesai & sinkronkan centang `[x]` untuk `H08`, `H09`, `H10`, `H11`, `H15` yang sudah ter-merge ke `main`).
+
+**Keputusan:**
+- Menggunakan `resources/js/mock/tiket.js` apa adanya (tidak mengubah jumlah baris agar uji `h11.jsx` tetap utuh 100%); fungsi `hitungStatus`, `saringTiket`, dan `labelStatus` tetap mendukung penuh ketiga status (`aktif`, `digunakan`, `batal`) dan teruji lewat unit/SSR test.
+- Badge status selalu memadukan teks + ikon `strokeWidth="2"` + border `1px`: `aktif` (`--ok`), `digunakan` (`--text` + `--text-muted`), `batal` (`--danger`) — lolos WCAG AA di Light & Dark Mode.
+- Tombol ubah status (`Tandai digunakan — Segera hadir`, `Batalkan tiket — Segera hadir`) tetap terlihat dalam keadaan `disabled aria-disabled="true"` (tanpa POST/fetch/localStorage).
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
