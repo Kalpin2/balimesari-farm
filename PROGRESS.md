@@ -1332,7 +1332,7 @@ Branch `ui/t23-verifikasi-akhir`. Menutup seluruh Tahap 2 UI/UX (`T0`–`T23` da
 
 ## T24 — integrasi 25 foto landing page (2026-11-29)
 
-Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/images/` (100% foto stock non-copyright Pexels & Wikimedia Commons, nol `backup-ai/`, nol `client-asli/`, seluruhnya color-graded editorial selaras `#08140D`/`#1B7A2C`, rasio presisi `3:2`/`3:4`/`1:1`, ukuran seluruh file `< 240 KB`).
+Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/images/` (100% foto stock non-copyright: 24 Pexels + 1 Wikimedia Commons, nol `backup-ai/`, nol `client-asli/`, nol duplikat URL). Seluruh 25 slot dikurasi mengacu pada metode `jeanpfs/stock-images` dan dikalibrasi secara visual terhadap hawa agro-wisata tropis dataran tinggi Bali (dari 3 foto referensi mood `client-asli/` tanpa menyalin file klien), termasuk penggantian 8 slot yang sebelumnya tidak cocok subjek/nuansa (`#3`, `#8`, `#9`, `#14`, `#18`, `#19`, `#21`, `#22`), seluruhnya color-graded editorial selaras `#08140D`/`#1B7A2C`, rasio presisi `3:2`/`3:4`/`1:1`, ukuran seluruh file `< 240 KB`.
 
 **Berkas yang dibuat/diubah:**
 - `public/images/{hero,paket,galeri,alur,grup,jadwal,ulasan,cek}/*.jpg` (25 file JPEG progresif teroptimasi `< 240 KB`).
