@@ -3208,3 +3208,60 @@ button {
     border: var(--border-width) solid var(--text);
   }
 }
+
+/* ==========================================================================
+   H13 Form Ulasan Publik — halaman /ulasan
+   Awalan .ulsn* unik agar tidak bentrok dengan .uls* landing T8.
+   Semua warna dari token var(--*); sudut 0px, border 1px, tanpa bayangan.
+   ========================================================================== */
+.ulsn { padding: 2.5rem 0 4rem; background: var(--background); color: var(--text); }
+.ulsn__inner { max-width: 860px; margin-inline: auto; padding-inline: var(--gutter-sm); }
+.ulsn__crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.ulsn__crumb a { color: var(--text-muted); text-decoration: none; }
+.ulsn__crumb a:hover { color: var(--text); text-decoration: underline; }
+.ulsn__head { margin-bottom: 2rem; }
+.ulsn__eyebrow { margin: 0 0 0.5rem; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.ulsn__judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-3xl); line-height: var(--lh-tight); color: var(--text); }
+.ulsn__intro { margin: 0.75rem 0 0; max-width: 62ch; font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text-muted); }
+.ulsn__note { margin: 0.5rem 0 0; max-width: 66ch; font-size: var(--fs-xs); line-height: var(--lh-ui); color: var(--text-muted); }
+.ulsn__label { margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.ulsn__cek { padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.ulsn__cek-form { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+.ulsn__cek-aksi { display: flex; align-items: flex-start; }
+.ulsn__simulasi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: var(--border-width) solid var(--border); }
+.ulsn__sim-label { font-size: var(--fs-xs); color: var(--text-muted); }
+.ulsn__chip { min-height: 36px; padding: 0.35rem 0.65rem; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; color: var(--text); background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.ulsn__chip:hover { border-color: var(--text); }
+.ulsn__chip--on { background: var(--primary); color: var(--background); border-color: var(--primary); }
+.ulsn__panel { margin-top: 1.75rem; padding: 1.5rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.ulsn__tiket-bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: var(--border-width) solid var(--border); }
+.ulsn__tiket-nomor { margin: 0; font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); color: var(--text); }
+.ulsn__tiket-meta { margin: 0.3rem 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.ulsn__badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.8px; background: var(--surface-2); border-radius: var(--radius); white-space: nowrap; }
+.ulsn__badge--digunakan { color: var(--ok); border: var(--border-width) solid var(--ok); }
+.ulsn__badge--aktif { color: var(--text); border: var(--border-width) solid var(--text-muted); }
+.ulsn__badge--batal { color: var(--danger); border: var(--border-width) solid var(--danger); }
+.ulsn__form { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+.ulsn__form-judul { margin: 0; font-family: var(--font-heading); font-size: var(--fs-xl); color: var(--text); }
+.ulsn__rating-set { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.ulsn__stars { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ulsn__star { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 56px; min-height: 44px; padding: 0 0.75rem; font-family: var(--font-body); font-size: var(--fs-md); font-weight: 700; color: var(--text); background: var(--background); border: var(--border-width) solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.ulsn__star:hover { border-color: var(--text); }
+.ulsn__star--on { background: var(--primary); color: var(--background); border-color: var(--primary); }
+.ulsn__star-n { font-size: var(--fs-sm); }
+.ulsn__aksi { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+.ulsn__terkunci,
+.ulsn__sukses { display: grid; gap: 0.85rem; margin-top: 1.5rem; padding: 1.25rem; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius); }
+.ulsn__terkunci-judul,
+.ulsn__sukses-judul { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; font-family: var(--font-heading); font-size: var(--fs-xl); color: var(--text); }
+.ulsn__terkunci-teks,
+.ulsn__sukses-teks { margin: 0; max-width: 60ch; font-size: var(--fs-sm); line-height: var(--lh-ui); color: var(--text-muted); }
+.ulsn__ringkas { display: grid; gap: 0.75rem; margin: 0; padding-top: 0.75rem; border-top: var(--border-width) solid var(--border); }
+.ulsn__ringkas dt { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.ulsn__ringkas dd { margin: 0.2rem 0 0; font-size: var(--fs-sm); color: var(--text); }
+
+@media (min-width: 768px) {
+  .ulsn__inner { padding-inline: 24px; }
+  .ulsn__cek-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .ulsn__cek-aksi { padding-top: 1.75rem; }
+}

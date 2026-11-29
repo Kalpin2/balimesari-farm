@@ -1,3 +1,5 @@
+import { Link, usePage } from '@inertiajs/react';
+
 /*
  * Footer statis (T3, T5, T15):
  * - Alamat Kesiman Denpasar Timur, jam buka & kontak [ISI], kredit "Design: 8B",
@@ -8,6 +10,11 @@
 const year = new Date().getFullYear();
 
 export default function Footer() {
+    const page = usePage();
+    const url = page?.url || '/';
+    const diBeranda = url === '/' || url.startsWith('/?') || url.startsWith('/#');
+    const ke = (hash) => (diBeranda ? hash : `/${hash}`);
+
     return (
         <footer id="footer" data-8b-section="footer" className="ft">
             <div className="ft__motif" aria-hidden="true">
@@ -28,18 +35,23 @@ export default function Footer() {
                 <div className="ft__cols">
                     <nav className="ft__col" aria-label="Jelajahi">
                         <p className="ft__col-title">Jelajahi</p>
-                        <a href="#paket">Paket wisata</a>
-                        <a href="#jadwal">Jadwal kunjungan</a>
-                        <a href="#galeri">Galeri kegiatan</a>
-                        <a href="#faq">Pertanyaan umum</a>
+                        <a href={ke('#paket')}>Paket wisata</a>
+                        <a href={ke('#jadwal')}>Jadwal kunjungan</a>
+                        <a href={ke('#galeri')}>Galeri kegiatan</a>
+                        <a href={ke('#faq')}>Pertanyaan umum</a>
                     </nav>
 
                     <nav className="ft__col" aria-label="Kunjungan">
                         <p className="ft__col-title">Kunjungan</p>
-                        <a href="#alur">Alur reservasi</a>
-                        <a href="#grup">Kunjungan grup</a>
-                        <a href="#jarak">Akses &amp; jarak</a>
-                        <a href="#cek-status">Cek status reservasi</a>
+                        <a href={ke('#alur')}>Alur reservasi</a>
+                        <a href={ke('#grup')}>Kunjungan grup</a>
+                        <a href={ke('#jarak')}>Akses &amp; jarak</a>
+                        {diBeranda ? (
+                            <a href="#cek-status">Cek status reservasi</a>
+                        ) : (
+                            <Link href="/cek">Cek status reservasi</Link>
+                        )}
+                        <Link href="/ulasan">Beri ulasan</Link>
                     </nav>
 
                     <div className="ft__col ft__contact">
