@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import useJadwalScene from '../hooks/useJadwalScene';
 import Section from './Section';
 import Photo from './Photo';
 import Button from './Button';
@@ -32,9 +34,14 @@ function labelTanggal(iso) {
 const namaPaket = (id) => PAKET.find((p) => p.id_paket === id)?.nama_paket || '[ISI]';
 
 export default function Jadwal() {
+    const sectionRef = useRef(null);
+    useJadwalScene(sectionRef);
+
     return (
         <Section
+            ref={sectionRef}
             id="jadwal"
+            data-8b-section="school"
             eyebrow="Jadwal kunjungan"
             title="Pilih tanggal dan sesi"
             intro="Kunjungan dibagi menjadi dua sesi per hari. Sisa kuota berkurang sesuai jumlah pengunjung yang didaftarkan, jadi satu sesi bisa penuh."
@@ -83,7 +90,7 @@ export default function Jadwal() {
                     </ul>
                 </div>
 
-                <Photo ratio="3/2" label="Foto: Kelas Edukasi Anak" className="jdw__ph" />
+                <Photo ratio="3/2" label="Foto: Kelas Edukasi Anak" className="jdw__ph sc__ph" />
             </div>
         </Section>
     );

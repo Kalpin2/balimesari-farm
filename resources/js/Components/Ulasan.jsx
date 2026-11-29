@@ -3,22 +3,25 @@ import Photo from './Photo';
 import Button from './Button';
 
 /*
- * Bagian ulasan (T8). Diadaptasi dari section `notes` template (satu foto +
- * satu blok teks), tetapi SENGAJA KOSONG: tidak ada testimoni contoh, tidak ada
- * nama pengunjung, tidak ada bintang. Ulasan asli baru ada setelah kunjungan
- * selesai, jadi bagian ini menampilkan keadaan kosong yang menjelaskan dirinya.
- *
- * Kalau nanti ulasan asli tersedia, ganti blok .uls__empty dengan daftar kartu
- * ulasan — bentuk luar (grid + foto) tidak perlu diubah.
+ * Bagian ulasan (T8 — siap Script Slide-In editorial di T18):
+ * Diadaptasi dari section `notes` template, SENGAJA KOSONG tanpa testimoni palsu.
+ * Heading --font-script (var(--secondary)) disiapkan sebagai aksen dekoratif besar 54px
+ * (.nt__ribbon) untuk animasi Script Slide-In di T18.
  */
 export default function Ulasan() {
     return (
         <Section
             id="ulasan"
+            data-8b-section="notes"
             eyebrow="Ulasan pengunjung"
             title="Kata pengunjung"
             intro="Ulasan hanya ditulis setelah kunjungan selesai, jadi bagian ini terisi sendiri seiring waktu."
+            className="uls-sec"
         >
+            <p className="uls__script nt__ribbon" aria-hidden="true" data-8b-motion="ribbon">
+                cerita dari kebun
+            </p>
+
             <div className="uls">
                 <div className="ui-card uls__empty">
                     <h3 className="uls__title">Belum ada ulasan</h3>

@@ -23,26 +23,28 @@ Menggantikan aturan lama yang bertentangan. Sumber kebenaran visual: dokumen Fig
 - **Task baru: Kesesuaian desain** (setelah semua H selesai, sebelum animasi): bandingkan semua layar jadi (T0–T12, H01–H05) dengan frame B di 1440 & 390 px; hasil = daftar selisih per layar + perbaikan, satu layar satu branch. Belum dikerjakan.
 - **Animasi T13–T22 ditunda** sampai: semua H selesai + Kesesuaian desain selesai + pemilik bilang "mulai animasi".
 
-## Keputusan audit token (2026-11-22)
+## Keputusan audit token & sinkronisasi zero-tolerance (diperbarui 2026-11-28)
 
-Audit: `design-new\ui-ref\desain\AUDIT_TOKEN.md`. Keputusan pemilik, per baris:
+Audit awal: `design-new\ui-ref\desain\AUDIT_TOKEN.md` (2026-11-22), diselaraskan penuh pada **2026-11-28** agar 100% sinkron dengan `design-new\ui-ref\RULES.md` sebagai single source of truth Tahap 2:
 
-- **T1** — 10 token inti tetap seperti sekarang. `--secondary-text` terang tetap `#7A4B93` (bukan `#7E4C96` FigCraft).
-- **T2** — tambah token status + permukaan lapis kedua, nilai FigCraft yang lolos AA:
-  - terang: `--ok #1B7A2C`, `--warn #856900`, `--danger #8E2A2A`, `--surface-2 #F1F5EA`
-  - gelap: `--ok #5CC46F`, `--warn #FFD700`, `--danger #E88A8A`, `--surface-2 #0E1F13`
-  - `--warn` terang memakai `#856900`, **bukan** `#8A6D00` FigCraft: `#8A6D00` hanya 4,45 di `--surface-2` dan 4,27 di `--surface` (gagal 4,5). `#856900` = 5,13 / 4,73 / 4,53.
-- **T3** — 7 pasangan gagal AA diganti nilai terdekat yang lolos (rincian di AUDIT_TOKEN.md tabel 3). Ungu `#D4A5E8` **hanya untuk isi dekoratif, tidak untuk teks**. Untuk kata "farm" gaya script di latar terang dipakai token baru `--script-text #B768D8` (3,45 di `--background`, 3,04 di `--surface`); di mode gelap `--script-text` = `#D4A5E8` (9,27).
-- **T4** — hierarki teks ikut FigCraft, dengan lantai: teks isi **min 14 px** (13 px naik ke 14), label kecil **min 12 px**, tinggi baris **1,5** menggantikan "auto". Token baru: `--fs-xs 12px` (FigCraft 10–11 px ikut lantai 12), `--fs-sm 14px`, `--fs-md 15px`, `--fs-lg 18px`, `--fs-xl 21px`, `--fs-2xl 26px`, `--fs-3xl 34px`, `--lh-tight 1.15`, `--lh-ui 1.5`. `--fs-body` / `--fs-h2` / `--fs-display` **tidak diubah**; layar lama disamakan di task Kesesuaian desain.
-- **T5** — kerangka halaman ikut FigCraft, jadi token: `--container 1280px`, `--gutter 80px` (desktop), `--gutter-sm 22px` (`--gutter` otomatis 22 px di bawah 640 px), `--nav-h 66px`. Layout layar lama **tidak** diubah di task ini.
-- **T6** — hapus hanya selektor rusak `.adm__item--on:hover` (komentar `--on:hover` yang tidak pernah cocok). `--secondary`, `--secondary-text`, `--font-script` **dipertahankan**.
-- **Tambahan** — `--border-strong: 2px` untuk kartu statistik & stepper.
+- **9 warna inti (WAJIB murni untuk seluruh section editorial / landing page):**
+  - Mode terang: `--primary #1B7A2C`, `--primary-dark #14571F`, `--accent #FFD700`, `--secondary #D4A5E8`, `--surface #EBF1E2`, `--background #FDFDFB`, `--border #D5DFCA`, `--text #13291A`, `--text-muted #4A6152`; teks tombol primary: `#FDFDFB`.
+  - Mode gelap: `--primary #2D9B47`, `--primary-dark #1B7A2C`, `--accent #FFD700`, `--secondary #D4A5E8`, `--surface #122617`, `--background #08140D`, `--border #263C2C`, `--text #EAF2E6`, `--text-muted #9CB5A2`; teks tombol primary: `#08140D` (demi kontras WCAG AA).
+- **Pembatasan token status & skala tambahan (`H01–H15` & validasi form saja):**
+  - Token status & permukaan lapis kedua (`--ok`, `--warn`, `--danger`, `--surface-2`) serta skala ukuran teks FigCraft (`--fs-xs 12px`, `--fs-sm 14px`, `--fs-md 15px`, `--fs-lg 18px`, `--fs-xl 21px`, `--fs-2xl 26px`, `--fs-3xl 34px`, `--lh-tight 1.15`, `--lh-ui 1.5`) **DIKUNCI HANYA untuk state validasi form & layar `H01–H15`**:
+    - terang: `--ok #1B7A2C`, `--warn #856900` (lolos AA 5,13/4,73/4,53; bukan `#8A6D00`), `--danger #8E2A2A`, `--surface-2 #F1F5EA`
+    - gelap: `--ok #5CC46F`, `--warn #FFD700`, `--danger #E88A8A`, `--surface-2 #0E1F13`
+  - Seluruh section editorial/landing page wajib murni menggunakan **9 warna inti** dan tipografi inti (H1 Arial 800 54px, Script `'Segoe Script'` 54px, H2 Georgia 30px, Body Arial Regular 16px line-height 1.55).
+- **Penghapusan token yang melenceng (ZERO TOLERANCE):**
+  - **Border wajib `1px`:** token border `2px` (`--border-strong: 2px`) **DIHAPUS** di seluruh dokumen. SEMUA border dan divider wajib `1px`.
+  - **Script Accent kembali ke `--secondary` (`#D4A5E8`):** token pengganti `--script-text #B768D8` dan `--secondary-text #7A4B93` **DIHAPUS**. Warna Script Accent (`'Segoe Script'`, 54px) dikembalikan ke `--secondary` (`#D4A5E8`) di **kedua mode**. Catatan khusus Light Mode: teks script `#D4A5E8` bersifat **dekoratif besar (54px)** atau diletakkan di atas **permukaan gelap** (`#08140D` / `#14571F`) agar tidak melanggar WCAG AA pada teks informatif.
+- **Tombol & Bentuk (ZERO TOLERANCE di semua task):**
+  - **Primary CTA:** fill `var(--primary)`, hover fill `var(--primary-dark)` (aturan lama hover underline **dicabut**), teks `#FDFDFB` (light) / `#08140D` (dark), tanpa shadow & tanpa bounce.
+  - **Secondary CTA:** `background: transparent`, `border: 1px solid var(--text)`, hover **crisp fill-swap (150–200ms)** tanpa shadow/bounce.
+  - **Sudut & bayangan:** sudut WAJIB `0px` (sharp) di SEMUA elemen (nol `border-radius > 0` / `rounded-*`, termasuk badge, button, card, input, bar, image, dan motif footer); nol `box-shadow` dan nol `drop-shadow` (termasuk `:hover` & `:focus`); semua ikon garis wajib `stroke-width: 2px`.
+- **Kerangka halaman (`T5` audit):** `--container 1280px`, `--gutter 80px` (desktop), `--gutter-sm 22px` (di bawah 640 px), `--nav-h 66px`. Selektor rusak `.adm__item--on:hover` tetap dihapus (`T6` audit).
 
-Selisih yang **sengaja** dibiarkan (disamakan di task Kesesuaian desain, bukan di sini): `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px` (FigCraft hanya punya acuan 1440 dan 390).
-
-**Batas pakai `--script-text`** (2026-11-22): rasio terangnya 3,45:1, jadi **hanya untuk teks besar** — minimal 24 px, atau 18,66 px dengan berat ≥700 (syarat WCAG "large text" 3:1). Bukan untuk teks isi, label, atau teks < 24 px: di ukuran itu wajib 4,5:1, pakai `--text` / `--text-muted` / `--secondary-text`.
-
-Token baru belum dipakai halaman mana pun. Pemakaiannya mulai di H06; layar lama disamakan di task Kesesuaian desain.
+Selisih yang **sengaja** dibiarkan sementara hingga fase implementasi revisi & Kesesuaian desain: `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px`; serta penghapusan `--border-strong: 2px`, `--script-text`, `--secondary-text`, dan update hover Primary/Secondary CTA pada `resources/css/app.css` akan diselaraskan pada fase kode berikutnya.
 
 ## Struktur branch
 
@@ -67,16 +69,16 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T0 | `ui/t00-prasyarat-skill` | branch + skill karpathy-guidelines + PROGRESS.md | [x] main (PR #2, 2026-11-04) |
 | T1 | `ui/t01-design-tokens` | design tokens di `resources/css/app.css` + hitung kontras | [x] main (PR #2, 2026-11-04) |
 | T2 | `ui/t02-komponen-dasar` | Button, Card, FormField, Section, ikon 2px, Photo.jsx | [x] main (PR #2, 2026-11-04) |
-| T3 | `ui/t03-footer` | footer statis | [x] main (PR #2, 2026-11-04) |
-| T4 | `ui/t04-faq` | FAQ (`<details>`) | [x] main (PR #3, 2026-11-04) |
+| T3 | `ui/t03-footer` | footer statis (motif geometris statis 0px diselesaikan di T15) | [x] main (PR #2, 2026-11-04) |
+| T4 | `ui/t04-faq` | FAQ (2 kolom judul sticky kiri, kanan border 1px, single-open, `grid-template-rows: 0fr -> 1fr` 300ms ease, ikon `+` 2px → `−`) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
 | T5 | `ui/t05-layout-navigasi` | layout + navigasi + pengalih tema | [x] main (PR #4, 2026-11-05) |
-| T6 | `ui/t06-paket-wisata` | bagian paket wisata (4 paket) | [x] main (PR #4, 2026-11-05) |
-| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan | [x] main (PR #4, 2026-11-05) |
-| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong) | [x] main (PR #4, 2026-11-05) |
-| T9 | `ui/t09-cek-reservasi` | form cek status reservasi | [x] main (PR #4, 2026-11-05) |
-| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi | [x] main (PR #4, 2026-11-05) |
-| T11 | `ui/t11-galeri` | galeri kegiatan | [x] main (PR #4, 2026-11-05) |
-| T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 langkah + hero statis | [x] main (PR #5, 2026-11-05) |
+| T6 | `ui/t06-paket-wisata` | bagian paket wisata (sticky split-screen kiri foto sticky, kanan daftar 4 paket pemisah 1px) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
+| T7 | `ui/t07-jadwal-kunjungan` | bagian jadwal kunjungan + foto kanan (target animasi slit reveal di T19) | [x] main (PR #4, 2026-11-05) |
+| T8 | `ui/t08-ulasan` | bagian ulasan (keadaan kosong + heading `--font-script` siap Script Slide-In editorial di T18) | [x] main (PR #4, 2026-11-05) + script heading Fase 2 |
+| T9 | `ui/t09-cek-reservasi` | form cek status reservasi (card solid 0px tanpa shadow di atas foto full-bleed, input `border-bottom` 1px → focus `--primary`, hover submit fill-swap) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
+| T10 | `ui/t10-kunjungan-grup` | kunjungan grup/edukasi (6 foto flush bento grid 4 kolom × 2 baris `gap: 0`) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
+| T11 | `ui/t11-galeri` | galeri kegiatan (heading `--font-script` + grid 3 kolom × 2 baris di desktop) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
+| T12 | `ui/t12-alur-hero` (rencana: `...-alur-reservasi-dan-hero`) | alur reservasi 5 panel (foto portrait 3/4 kanan, 9 warna inti, penutup script panel 5) + hero sticky + section intro gelap tepi atas lurus 0px (`border-top: 1px solid var(--border)`) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
 | H01 | `ui/h01-login-admin` | restyle login admin | [x] main (PR #6, 2026-11-05) |
 | H02 | `ui/h02-layout-admin` | layout admin | [x] main (PR #8, 2026-11-09) |
 | H03 | `ui/h03-dashboard-admin` | dashboard admin | [x] main (PR #9, 2026-11-13) |
@@ -93,62 +95,70 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H13 | `ui/h13-form-ulasan` | form ulasan | [ ] |
 | H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
 | H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [ ] |
-| T13 | `ui/t13-animasi-setup` | CDN, hook, Lenis, reduced motion | [ ] |
-| T14 | `ui/t14-animasi-navigasi` | navigasi + reveal judul | [ ] |
-| T15 | `ui/t15-animasi-footer` | scene:mark (kubah — tanya dulu) | [ ] |
-| T16 | `ui/t16-animasi-galeri` | scene:drift | [ ] |
-| T17 | `ui/t17-animasi-paket-wisata` | scene:bench | [ ] |
-| T18 | `ui/t18-animasi-ulasan` | scene:letter | [ ] |
-| T19 | `ui/t19-animasi-cek-reservasi` | scene:card + validasi tampilan | [ ] |
-| T20 | `ui/t20-animasi-kunjungan-grup` | scene:gather | [ ] |
-| T21 | `ui/t21-animasi-hero` | scene:dusk + section-script:opening (kubah — tanya dulu) | [ ] |
-| T22 | `ui/t22-animasi-alur-reservasi` | scene:hours | [ ] |
+| T13 | `ui/t13-animasi-setup` | CDN (GSAP 3.13.0, ScrollTrigger, Lenis 1.3.4), hook dasar, `prefers-reduced-motion`, utilitas Script Slide-In (`translateX(+18% -> 0% -> -4%)`, `scrub: 1`, bukan marquee) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T14 | `ui/t14-animasi-navigasi` | Smart Auto-Hide Navbar (scroll down >80px hide `translateY(-100%)` 0.25s `power2.out`, scroll up `translateY(0)`, anchor smooth scroll) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T15 | `ui/t15-footer-motif-statis` | Footer motif geometris besar STATIS sudut tajam `0px` (tanpa animasi reveal, tanpa kubah; `scene:mark` dihapus) | [x] Fase 2 selesai (2026-11-29, menunggu cek browser) |
+| T16 | `ui/t16-animasi-galeri` | Galeri: 3-Column Parallax Convergence Grid (kolom tengah `y` negatif → sejajar grid 3×2, `scrub: 1`) + Script Slide-In | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T17 | `ui/t17-animasi-paket-wisata` | Paket Wisata: Sticky Split-Screen + Active Highlight (`--primary`/`--secondary` vs `--text`) + Bidirectional Right-to-Left Image Wipe (`clip-path: inset(0 0 0 100%) -> inset(0 0 0 0%)`, 0.55s `power3.inOut`) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T18 | `ui/t18-animasi-metrik-bar` | Metric/Distance Bar Chart per row (ruler `1px`, garis `1px` + badge kotak tajam `0px`, scrub `0% -> target%` reversibel) + Script Slide-In editorial (Ulasan); menggantikan `scene:letter` (dihapus/diarsipkan) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T19 | `ui/t19-animasi-jadwal-slit` | Jadwal/Workshop: Center-Outward Slit Photo Reveal (`clip-path: inset(0 45% 0 45%) -> inset(0 0% 0 0%)`, `scrub: 1`) + verifikasi Crisp Form Focus & hover fill-swap pada T9; menggantikan `scene:card` (dihapus/diarsipkan) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T20 | `ui/t20-animasi-kunjungan-grup` | Kunjungan Grup: 6-Photo Stack (`scale ~0.68`, rotasi bervariasi) → Flush 4-Column Bento Grid 4×2 (`gap: 0`, `rotate: 0deg`, `scale(1)`, `scrub: 1`, reversibel) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T21 | `ui/t21-animasi-hero` | Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`, tanpa kubah) + Script Slide-In intro | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
+| T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
 | T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
 
-Task berikutnya: **T11 `ui/t11-galeri`**.
+Task berikutnya: pemeriksaan visual & gerak di browser untuk **Fase 1–3 (`T13`–`T22`)** di desktop `1440px`, mobile `375px`, Dark/Light Mode, dan `prefers-reduced-motion: reduce` → lalu lanjut ke `T23` (verifikasi akhir) / antrean `H` tersisa.
 
-## Pemetaan bagian template → fitur
+## Pemetaan bagian template → fitur (sinkron 10 animasi 1:1)
 
-Template florist punya 13 section (`data-8b-section`). Urutan tetap dipertahankan.
+Template florist punya 13 section (`data-8b-section`). Urutan tetap dipertahankan (kecuali `standing` yang dihapus).
 
-| Section template | Jadi apa | Task statis | Task animasi |
+| Section template | Jadi apa | Task layout | Task animasi |
 |---|---|---|---|
-| `navigation` | navigasi + menu mobile + tombol "Reservasi" | T5 | T14 |
-| `opening` | hero: wordmark nama farm, 2 tagline, 2 tombol, foto; layar pernyataan gelap | T12b | T21 (scene:dusk) |
-| `season` (6 stem → **4 paket**) | 4 paket wisata, "Harga menyusul" | T6 | T17 (scene:bench) |
-| `work` (6) | galeri kegiatan kebun | T11 | T16 (scene:drift) |
-| `dusk` (5 panel) | alur reservasi 5 langkah | T12a | T22 (scene:hours) |
+| `navigation` | Smart Auto-Hide Navbar + menu mobile + tombol "Reservasi" + pengalih tema | T5 | T14 (auto-hide >80px, `0.25s power2.out`, anchor smooth scroll) |
+| `opening` | Hero (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`) + Script Slide-In | T12 *(perlu revisi)* | T21 (Hero Sticky Overlap + Script Slide-In intro) |
+| `season` (6 stem → **4 paket**) | 4 paket wisata, "Harga menyusul" — layout sticky split-screen (kiri foto sticky, kanan daftar pemisah `1px`) | T6 *(perlu revisi)* | T17 (Active Highlight + Bidirectional RTL `clip-path` wipe `0.55s power3.inOut`) |
+| `work` (6) | galeri kegiatan kebun — script heading + grid 3 kolom × 2 baris | T11 *(perlu revisi)* | T16 (3-Column Parallax Convergence `scrub: 1` + Script Slide-In) |
+| `dusk` (5 panel) | alur reservasi 5 langkah — 5 panel full-width `gap: 0`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5 | T12 *(perlu revisi)* | T22 (Pinned Horizontal Timeline `pin: true`, `scrub: 1`, `xPercent: -100 * (n - 1)`) |
 | `standing` | **DIHAPUS** — tidak ada di proposal | — | — |
-| `events` (6 foto) | kunjungan grup/instansi + edukasi anak | T10 | T20 (scene:gather) |
-| `growers` (skala mil) | **diganti "Mengapa Bali Mesari Farm"** — fakta kebun: ±13 are, ±30 varietas anggur, ±150 pohon; plus kebun sayur, budi daya lele, peternakan kambing; cocok wisata keluarga & edukasi anak | tidak ada padanan skala mil | TBD (bagian sendiri sebelum `school`; pin pil dihapus) | dipertahankan strukturnya, `scene:miles` tidak dipakai |
-| `school` (workshop) | jadwal kunjungan (tanggal, jam, sisa kuota) — datanya | T7 | — (animasi foto school murni CSS, tanpa scene JS) |
-| `notes` / "Dear Marigold" | ulasan pengunjung — keadaan kosong, tanpa testimoni palsu | T8 | T18 (scene:letter) |
-| `faq` | FAQ reservasi/pembayaran/e-tiket/kuota | T4 | — |
-| `contact` (form) | form "Cek Status Reservasi" | T9 | T19 (scene:card) |
-| `footer` | alamat Kesiman, jam buka, kontak, "Masuk Admin", kredit "Design: 8B" | T3 | T15 (scene:mark) |
-
-Catatan: `school` (workshop) menyumbang **daftar bertanggal** untuk T7, sementara foto workshop-nya masuk galeri/edukasi. `school` hanya punya animasi CSS (foto membuka seperti jendela), bukan scene GSAP.
+| `events` (6 foto) | kunjungan grup/instansi + edukasi anak — 6 foto target flush bento grid 4 kolom × 2 baris (`gap: 0`) | T10 *(perlu revisi)* | T20 (6-Photo Stack `scale ~0.68` → Flush Bento 4×2 `scrub: 1` reversibel) |
+| `growers` (skala mil) | adaptasi **Metric/Distance Bar Chart** (metrik/jarak lokasi ke Bali Mesari Farm, Kesiman, Denpasar Timur; data jarak `[CONTOH]`/`[ISI]`): ruler `1px`, garis `1px` + badge kotak tajam `0px` (bukan pill) | T18 (markup + animasi) | T18 (bar chart per baris di-scrub `0% -> target%`, `scrub: 1`, reversibel) |
+| `school` (workshop) | jadwal kunjungan (tanggal, jam, sisa kuota `[CONTOH]`) + foto besar kolom kanan | T7 | T19 (GSAP Center-Outward Slit Photo Reveal `clip-path: inset(0 45% 0 45%) -> inset(0 0% 0 0%)`, `scrub: 1`) |
+| `notes` / "Dear Marigold" | ulasan pengunjung — keadaan kosong, tanpa testimoni palsu + heading `--font-script` | T8 | T18 (Script Slide-In editorial `translateX(+18% -> 0% -> -4%)`, `scrub: 1`; `scene:letter` dihapus) |
+| `faq` | FAQ reservasi/pembayaran/e-tiket/kuota — 2 kolom (kiri judul sticky, kanan border `1px`), single-open, `grid-template-rows: 0fr -> 1fr` (300ms ease), ikon `+` (`2px`) → `−` | T4 *(perlu revisi)* | CSS transition `grid-template-rows` di T4 |
+| `contact` (form) | form "Cek Status Reservasi" — card solid tajam `0px` tanpa shadow di atas foto full-bleed; input `border-bottom: 1px` → `:focus` `1px solid var(--primary)`; hover submit crisp fill-swap | T9 *(perlu revisi)* | T19 (verifikasi interaksi crisp focus & fill-swap; `scene:card` dihapus) |
+| `footer` | alamat Kesiman, jam buka `[ISI]`, kontak `[ISI]`, kredit "Design: 8B" + **motif geometris besar STATIS sudut tajam `0px`** | T3 + T15 | **STATIS** (tanpa animasi reveal; `scene:mark` dihapus) |
 
 ## Yang dihapus / diubah dari template
 
 | Bagian | Tindakan | Alasan |
 |---|---|---|
 | `standing` (3 langganan mingguan) | dihapus total + baris link-nya | tidak ada di proposal |
-| `growers` + skala 0–200 mil + pin pil | diganti "Mengapa Bali Mesari Farm" (fakta kebun) | tidak ada padanan; pin pil melanggar sudut 0px |
+| `growers` pin pill melengkung | diadaptasi jadi Metric/Distance Bar Chart dengan **badge kotak tajam `0px`** (bukan pill) | patuh sudut `0px` & sinkron 10 mekanik animasi 1:1 |
+| `opening` & `footer` kubah melengkung | diganti **tepi atas garis lurus tajam `0px` + `border-top: 1px solid var(--border)`** (Hero) dan **motif geometris besar STATIS tajam `0px`** (Footer) | patuh zero-tolerance sudut `0px` & footer statis |
+| `scene:mark`, `scene:letter`, `scene:card` | dihapus / diarsipkan | diganti motif footer statis `0px` (`T15`), Metric Bar Chart + Script Slide-In editorial (`T18`), dan Slit Photo Reveal + Crisp Form Focus (`T19`) |
 | 6 baris stem → 4 baris | dikurangi | 4 paket wisata |
-| Foto 27 → 25 slot | dikurangi | 2 foto `season` ikut hilang |
-| `--color-1..4` | diganti token baru | palet logo |
-| Font Google (TikTok Sans, Brygada 1918, Playwrite) | diganti font sistem | tanpa Google Fonts |
-| Pill/radius pada pin jarak | dihapus | sudut 0px |
+| Foto 27 → 25 slot (dusk `3/2` → **`3/4` portrait**) | disesuaikan | 2 foto `season` hilang; 5 panel timeline horizontal memakai foto portrait di sisi kanan |
+| `--color-1..4` | diganti 9 warna inti token | palet Bali Mesari Farm |
+| Font Google (TikTok Sans, Brygada 1918, Playwrite) | diganti font sistem (Arial, Georgia, Segoe Script) | tanpa Google Fonts |
 | og:image, twitter:image | dihapus; `twitter:card=summary` | tanpa foto asli |
-| `<img>` Unsplash | diganti `Photo.jsx` placeholder | belum ada foto |
+| `<img>` Unsplash | diganti `Photo.jsx` placeholder `0px` | belum ada foto |
 
-## Scene animasi (untuk T13–T22)
+## Scene animasi (10 mekanik 1:1 untuk T13–T22)
 
-Dipertahankan: `scene:dusk`, `scene:bench`, `scene:drift`, `scene:hours`, `scene:gather`, `scene:letter`, `scene:card`, `scene:mark`, `section-script:navigation`, `section-script:opening`, `section-script:contact`.
-Dilewati: `scene:miles` (bila `growers` dihapus).
-Animasi CSS-only yang ikut: foto `school` (jendela), reveal judul, bar progres nav.
+1. Smart Auto-Hide Navbar (`T14`)
+2. Hero Sticky Overlap Transition (`T21`)
+3. Scroll-Scrubbed Script Slide-In — intro (`T21`), galeri (`T16`), editorial/ulasan (`T18`)
+4. Sticky Split-Screen + Bidirectional RTL Image Wipe + Active Highlight (`T17`)
+5. 3-Column Parallax Convergence Grid (`T16`)
+6. Pinned Horizontal Timeline Track 5 Panel (`T22`)
+7. Scroll-Scrubbed 6-Photo Stack → Flush 4-Column Bento Grid reversibel (`T20`)
+8. Scroll-Scrubbed Horizontal Metric/Distance Bar Chart per baris (`T18`)
+9. Scroll-Scrubbed Center-Outward Slit Photo Reveal (`T19`)
+10. Single-Open FAQ Accordion (`T4`), Crisp Form Focus (`T9`/`T19`), & Static Sharp Footer Motif (`T15`)
+
+Semua mekanik di atas wajib menghormati fallback `prefers-reduced-motion` (`T13`). Dihapus/diarsipkan: `scene:mark` (footer wajib statis), `scene:letter` (diganti Script Slide-In editorial), `scene:card` (diganti card solid tajam `0px` di atas foto full-bleed + crisp focus).
 
 ## Fakta yang harus diisi user ([ISI])
 
@@ -184,11 +194,11 @@ Tidak boleh dikarang. Semua tampil sebagai `[ISI]` sampai diisi.
 | 9 | work 4 | 3/4 | Foto: Interaksi dengan Kambing | 1067×1600 |
 | 10 | work 5 | 3/4 | Foto: Pengunjung Edukasi Anak | 1067×1600 |
 | 11 | work 6 | 3/4 | Foto: Kegiatan Menanam Bibit | 1067×1600 |
-| 12 | dusk 1 | 3/2 | Foto: Pilih Paket | 1600×1067 |
-| 13 | dusk 2 | 3/2 | Foto: Pilih Jadwal | 1600×1067 |
-| 14 | dusk 3 | 3/2 | Foto: Isi Data Pengunjung | 1600×1067 |
-| 15 | dusk 4 | 3/2 | Foto: Pembayaran | 1600×1067 |
-| 16 | dusk 5 | 3/2 | Foto: E-Tiket | 1600×1067 |
+| 12 | dusk 1 | 3/4 | Foto: Pilih Paket (portrait kanan) | 1200×1600 |
+| 13 | dusk 2 | 3/4 | Foto: Pilih Jadwal (portrait kanan) | 1200×1600 |
+| 14 | dusk 3 | 3/4 | Foto: Isi Data Pengunjung (portrait kanan) | 1200×1600 |
+| 15 | dusk 4 | 3/4 | Foto: Pembayaran (portrait kanan) | 1200×1600 |
+| 16 | dusk 5 | 3/4 | Foto: E-Tiket (portrait kanan) | 1200×1600 |
 | 17 | events 1 | 3/4 | Foto: Kunjungan Sekolah | 1067×1600 |
 | 18 | events 2 | 3/4 | Foto: Kunjungan Instansi | 1067×1600 |
 | 19 | events 3 | 3/4 | Foto: Peserta Edukasi Anak | 1067×1600 |
@@ -225,9 +235,9 @@ Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Amb
 | background `#FDFDFB` / primary (teks tombol isi primary) | 5,33 | AA |
 | surface `#EBF1E2` / primary | 4,71 | AA |
 | accent `#FFD700` / primary `#1B7A2C` (outline fokus di atas tombol) | 3,87 | tidak dipakai lagi: outline terang pindah ke `--primary` |
-| accent `#FFD700` / background | 1,38 | **GAGAL** → diselesaikan: `--focus-ring` terang = `--primary` (5,33) |
-| secondary `#D4A5E8` / background | 1,99 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (6,33) |
-| secondary `#D4A5E8` / surface | 1,76 | **GAGAL** → diselesaikan: `--secondary-text` terang `#7A4B93` (5,59) |
+| accent `#FFD700` / background | 1,38 | **GAGAL** → diselesaikan: `--focus-ring` terang = `--primary` (5,33); teks di atas latar `--accent` wajib gelap `#13291A` (10,99) / `#08140D` (13,51) |
+| secondary `#D4A5E8` / background | 1,99 | **DEKORATIF / LATAR GELAP** → Script Accent 54px tetap memakai `--secondary` `#D4A5E8`; di Light Mode bersifat dekoratif besar atau diletakkan di atas permukaan gelap (`#08140D` 9,34 / `#14571F` 4,29 AA large); teks di atas latar `--secondary` wajib gelap `#13291A` (7,60) / `#08140D` (9,34) |
+| secondary `#D4A5E8` / surface | 1,76 | sama seperti di atas (`--secondary-text #7A4B93` & `--script-text #B768D8` **dihapus** pada sinkronisasi 2026-11-28) |
 | border `#D5DFCA` / background | 1,35 | di bawah 3 — hanya boleh dekoratif, bukan satu-satunya penanda |
 
 **Mode gelap** — background `#08140D`, surface `#122617`
@@ -247,20 +257,32 @@ Metode: WCAG 2.1 relative luminance, rasio `(L_terang+0.05)/(L_gelap+0.05)`. Amb
 | surface `#122617` / primary | 4,48 | sama: teks di atas tombol isi `--primary` pakai `--background` `#08140D` (5,28) |
 | primary-dark `#1B7A2C` / background | 3,46 | hanya teks besar/UI |
 | accent `#FFD700` / primary `#2D9B47` (outline fokus) | 2,54 | aman: `outline-offset: 2px` menaruh cincin di luar isian, di atas background (13,41) / surface (11,38) |
-| secondary-text `#D4A5E8` / background & surface | 9,27 / 7,87 | AA (token gelap = secondary asli) |
 | border `#263C2C` / background | 1,58 | dekoratif saja |
 
-**Kesimpulan**: 16 pasangan teks terpenuhi AA setelah 3 penyesuaian di bagian "Penyimpangan dari palet gambar".
+### Aturan & tabel kontras WCAG AA — 5 Panel Warna Timeline Horizontal (`T22`)
 
-## Penyimpangan dari palet gambar
+Aturan wajib: semua 5 panel warna murni menggunakan 9 warna inti token dan wajib lolos WCAG AA. **Teks di atas `--accent` (`#FFD700`) atau `--secondary` (`#D4A5E8`) WAJIB gelap (`#08140D` / `#13291A`).**
 
-Disetujui user (2026-11-01). Palet gambar dipakai apa adanya, kecuali tiga hal berikut:
+| Panel | Background (Terang / Gelap) | Warna Teks Utama | Rasio Terang | Rasio Gelap | Status |
+|---|---|---|---|---|---|
+| Panel 1 | `--surface` (`#EBF1E2` / `#122617`) | `--text` (`#13291A` / `#EAF2E6`) | **13,39** | **13,94** | AA |
+| Panel 2 | `--primary` (`#1B7A2C` / `#2D9B47`) | `#FDFDFB` (terang) / `#08140D` (gelap) | **5,33** | **5,28** | AA |
+| Panel 3 | `--accent` (`#FFD700` / `#FFD700`) | **Gelap wajib** (`#13291A` / `#08140D`) | **10,99** | **13,51** | AA |
+| Panel 4 | `--secondary` (`#D4A5E8` / `#D4A5E8`) | **Gelap wajib** (`#13291A` / `#08140D`) | **7,60** | **9,34** | AA |
+| Panel 5 (penutup) | `--primary-dark` terang `#14571F` / `--background` gelap `#08140D` | Teks `#FDFDFB` / `#EAF2E6` + penutup `--font-script` `#D4A5E8` (54px) | **8,55** (teks) / **4,29** (script 54px, AA large) | **16,43** (teks) / **9,34** (script) | AA |
 
-| # | Penyimpangan | Alasan (rasio kontras) |
+**Kesimpulan**: seluruh pasangan teks dan 5 panel timeline horizontal terpenuhi WCAG AA.
+
+## Aturan pakai palet (sinkronisasi 2026-11-28)
+
+Palet 9 warna inti dipakai apa adanya (ZERO TOLERANCE). Token lama `--secondary-text #7A4B93` dan `--script-text #B768D8` **dihapus**:
+
+| # | Aturan Pakai | Alasan (rasio kontras) |
 |---|---|---|
-| 1 | Token baru `--secondary-text`: terang `#7A4B93`, gelap `#D4A5E8` (sama dengan palet) | Teks script 54px memakai `--secondary` `#D4A5E8`: 1,99 di background terang, 1,76 di surface terang — gagal ambang teks besar 3:1 sekalipun. `#7A4B93`: 6,33 di background, 5,59 di surface → AA. `--secondary` asli tetap dipakai untuk aksen non-teks. |
-| 2 | `--focus-ring`: terang `var(--primary)` `#1B7A2C`, gelap `var(--accent)` `#FFD700` | Outline fokus `#FFD700` di latar terang hanya 1,38 (ambang indikator fokus 3:1). `--primary` terang: 5,33 di background, 4,71 di surface. Di mode gelap `#FFD700` sudah lolos (13,41 background, 11,38 surface) jadi tidak diubah. |
-| 3 | Aturan pakai (bukan perubahan token): di mode gelap, teks berwarna `--primary` DILARANG di atas `--surface` | `#2D9B47` / `#122617` = 4,48, kurang 0,02 dari 4,5. Teks di atas surface gelap pakai `--text` (13,94) atau `--text-muted` (7,26). Token `--primary` tetap `#2D9B47` sesuai palet. |
+| 1 | **Script Accent (`Segoe Script`, 54px) = `--secondary` `#D4A5E8` di kedua mode** | Di mode gelap `#D4A5E8` lolos AA (`9,27` di `#08140D`, `7,87` di `#122617`). Di Light Mode, teks script `#D4A5E8` bersifat **dekoratif besar (54px)** atau diletakkan di atas permukaan gelap (`#08140D` / `#14571F`) agar tidak melanggar WCAG AA pada teks informatif. |
+| 2 | **Teks di atas `--accent` (`#FFD700`) dan `--secondary` (`#D4A5E8`) WAJIB gelap (`#08140D` / `#13291A`)** | `#13291A` di `#FFD700` = `10,99` (`#08140D` = `13,51`); `#13291A` di `#D4A5E8` = `7,60` (`#08140D` = `9,34`). |
+| 3 | **`--focus-ring`**: terang `var(--primary)` `#1B7A2C`, gelap `var(--accent)` `#FFD700` | Outline fokus `#FFD700` di latar terang hanya `1,38` (ambang 3:1). `--primary` terang: `5,33` di background, `4,71` di surface. Di mode gelap `#FFD700` lolos (`13,41` / `11,38`). |
+| 4 | **Di mode gelap, teks `--primary` (`#2D9B47`) DILARANG di atas `--surface` (`#122617`)** | Rasio `4,48` (kurang `0,02` dari `4,5`). Gunakan `--text` (`13,94`) atau `--text-muted` (`7,26`). |
 
 Catatan tambahan: `--border` (1,35 terang / 1,58 gelap) tidak memenuhi 3:1, jadi border tidak boleh menjadi satu-satunya penanda keadaan (mis. field error wajib disertai teks/ikon).
 
@@ -277,9 +299,11 @@ Semua di `resources/js/Components/`, tanpa animasi, tanpa TypeScript, tanpa pack
 | `Icon.jsx` | `name`, `size` | 14 ikon garis: `stroke-width="2"`, ujung `square`/`miter` (tajam, sesuai sudut 0px), `aria-hidden`. Ikon di luar daftar → render `null` (tidak crash). |
 | `Photo.jsx` | `ratio`, `label`, `src`, `alt` | Tanpa `src` → `<div role="img" aria-label>` berisi label; dengan `src` → `<img loading="lazy">`. Bentuk kotak sama, jadi animasi nanti tak perlu diubah. |
 
-Penyederhanaan yang disengaja:
-- Hover tombol primary tidak mengubah warna isian (penanda: garis bawah label), supaya kontras teks tetap AA. Kalau nanti ingin isian menggelap saat hover, pakai `--primary-dark` dan hitung ulang.
-- `Icon.jsx` memuat 14 ikon yang benar-benar dipakai task ini sampai T12; tambah entri di objek `PATHS` saat butuh ikon baru.
+Aturan tombol & komponen (sinkronisasi 2026-11-28 — menggantikan penyederhanaan lama hover underline):
+- **Primary CTA:** fill `var(--primary)`, teks `#FDFDFB` (terang) / `#08140D` (gelap), hover fill **`var(--primary-dark)`** (aturan lama hover underline **dihapus**), tanpa shadow dan tanpa bounce.
+- **Secondary CTA:** `background: transparent`, `border: 1px solid var(--text)`, hover **crisp fill-swap (150–200ms)** tanpa shadow dan tanpa bounce.
+- **FormField (landing T9):** input default `border-bottom: 1px solid var(--border)` → `:focus` berubah tegas `1px solid var(--primary)` tanpa glow/shadow.
+- `Icon.jsx`: semua ikon garis wajib `stroke-width="2"` (termasuk ikon `+` dan `−` untuk revisi FAQ T4).
 
 Uji yang dijalankan (T2): bundel sementara `esbuild` (sudah ada di `node_modules`, tanpa package baru) merender komponen lewat `react-dom/server`; `@inertiajs/react` diganti stub yang menandai `Link` dengan `data-link="inertia"` supaya bisa dibedakan dari `<a>`. **36 uji, 4 kelompok, 36/36 lolos, 0 gagal** (terakhir dijalankan 2026-11-02, `NODE_EXIT=0`):
 
@@ -301,8 +325,8 @@ Berkas uji ada di scratch (di luar repo), tidak di-commit.
 
 `resources/js/Components/Footer.jsx` + aturan `.ft*` di `app.css` (+97 baris). Dipasang di `Pages/Home.jsx` (sesudah `<main id="main">`). Tanpa `Button`: **tautan admin dicabut** (lihat bawah).
 
-Isi (statis, tanpa animasi; animasi tanda merek di T15):
-- Tanda merek = **teks** "Bali Mesari Farm" (Georgia 24px). SVG kubah template **tidak** diporting — melanggar aturan sudut 0px; penggantinya di T15 ditanyakan dulu.
+Isi (statis, tanpa animasi; motif geometris besar statis `0px` diselesaikan di `T15` tanpa animasi reveal):
+- Tanda merek awal = **teks** "Bali Mesari Farm" (Georgia 24px). SVG kubah template **dihapus permanen** karena melanggar sudut `0px`; di `T15` dibuat **motif geometris besar STATIS** sudut tajam `0px` (tanpa `scene:mark`).
 - Kolom: Jelajahi (`#paket`, `#jadwal`, `#galeri`, `#faq`), Kunjungan (`#alur`, `#cek-status`, `#grup`), Kunjungi (alamat + jam + kontak). Tiap kolom 3–4 baris, jadi tidak ada kolom kosong setelah tombol admin dicabut; jarak `gap: 0.75rem` di `.ft__brand` tidak diubah karena masih berisi tanda merek + tagline.
 - Alamat: "Kelurahan Kesiman, Denpasar Timur, Bali [ISI: kode pos]". Jam buka, telepon, email = `[ISI]` sebagai teks biasa (bukan `tel:`/`mailto:` karangan).
 - Kredit: "© 2026 Bali Mesari Farm · Design: 8B" dengan tautan `https://8b.com/`.
@@ -625,13 +649,14 @@ Uji lama hijau: Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket 
 
 **Total 35/35 lolos.** Uji lama hijau: Grup **36/36**, Cek status **42/42**, Ulasan **33/33**, Jadwal **43/43**, Paket **38/38**, T5b **47/47**, Footer **21/21**, FAQ **22/22**. `npm.cmd run build` exit 0 (CSS 14,83 kB).
 
-## Temuan / pertanyaan terbuka
+## Temuan / keputusan final (sinkronisasi 2026-11-28)
 
 1. **Skill `karpathy-guidelines`** — terpasang (project-level, `--agent claude-code`): `.claude/skills/karpathy-guidelines/SKILL.md` (2.585 byte). Isinya murni pedoman perilaku (4 bagian: pikir dulu, minimal, perubahan bedah, kriteria sukses) — tanpa script, tanpa perintah otomatis. Hasil security check CLI: Safe / 0 alerts / Low risk. Ikut ter-commit: `skills-lock.json` (metadata sumber + hash, dibuat otomatis oleh CLI, tanpa kredensial).
-2. **`growers`** — diputuskan: diganti bagian "Mengapa Bali Mesari Farm" dengan fakta kebun; pin pil skala mil dihapus; `scene:miles` tidak diporting.
-3. **Kubah** di penanda merek footer (`scene:mark` `.ft__dome`) dan di hero (`scene:dusk` malam naik seperti kubah) melanggar aturan sudut 0px. Akan ditanyakan saat T15 dan T21.
-4. Animasi foto workshop (`school`) murni CSS, tanpa scene GSAP — tidak ada task animasi khusus.
-5. **Kontras: 3 pasangan gagal AA** → **selesai, disetujui user**: `--secondary-text` (terang `#7A4B93`), `--focus-ring` (terang `--primary`), aturan pakai teks primary di surface gelap. Rincian + rasio: bagian "Penyimpangan dari palet gambar".
+2. **`growers` (Metric/Distance Bar Chart)** — diputuskan **dipertahankan dalam bentuk adaptasi Bali Mesari Farm** (`T18`): skala ruler `1px`, setiap baris memiliki garis `1px` + **badge nilai kotak tajam `0px`** (bukan pill) yang di-scrub individual (`scrub: 1`) dari `0%` ke target persentase (reversibel saat scroll naik), misalnya jarak lokasi ke Bali Mesari Farm (`[CONTOH]`/`[ISI]`).
+3. **Kubah di Footer (`T15`) & Hero (`T21`)** — **DIHAPUS PERMANEN** (tidak perlu "tanya dulu"). Footer (`T15`) dikunci menjadi **motif geometris besar STATIS tajam `0px`** tanpa animasi reveal (`scene:mark` dihapus); Hero (`T21`/`T12`) dikunci menjadi **Hero sticky (`position: sticky; top: 0`)** yang ditimpa section intro gelap dengan **tepi atas garis lurus tajam `0px` + `border-top: 1px solid var(--border)`**.
+4. **Section Jadwal/Workshop (`school`)** — memiliki task animasi GSAP eksplisit di **`T19`**: **Center-Outward Slit Photo Reveal** (`clip-path: inset(0 45% 0 45%) -> inset(0 0% 0 0%)`, `scrub: 1`). Task lama `scene:letter` dan `scene:card` dihapus/diarsipkan.
+5. **Kontras & Zero-Tolerance Tokens** — `--border-strong: 2px`, `--script-text #B768D8`, dan `--secondary-text #7A4B93` **dihapus**; Script Accent kembali ke `--secondary` (`#D4A5E8`) di kedua mode (dekoratif besar 54px / permukaan gelap di Light Mode); semua 5 panel timeline horizontal terverifikasi WCAG AA dengan teks gelap wajib (`#08140D`/`#13291A`) di atas `--accent` & `--secondary`; hover Primary CTA kembali ke `--primary-dark`; Secondary CTA `background: transparent`, `border: 1px solid var(--text)`, hover crisp fill-swap (150–200ms).
+6. **Revisi Layout Sinkron Animasi 1:1** — 6 task layout lama (`T4`, `T6`, `T9`, `T10`, `T11`, `T12`) ditandai **Perlu Revisi Layout (Sinkron Animasi 1:1)** pada tabel status agar strukturnya selaras 1:1 dengan 10 mekanik animasi sebelum `T13`–`T22` dikerjakan.
 
 ## Belum teruji
 
@@ -965,7 +990,7 @@ Turunan data (diekspor, diuji): `labelSesi` (jam <12 Pagi, 12–16 Siang, >16 So
 13. Tanpa POST/simpan nyata; tombol Simpan sesi `disabled aria-disabled` — mode prototipe.
 14. Status kolom rata kiri (frame tidak sejajar) — keputusan PM.
 15. Paragraf aturan bisnis frame diganti `[ISI]` — aturan tidak ada di proposal/mock.
-16. `--border-strong` tidak dipakai H06 (frame tidak punya kartu statistik/stepper) — dipakai H08/H09.
+16. Catatan historis: aturan border `2px` (`--border-strong`) tidak dipakai di H06 dan telah **dihapus permanen** pada sinkronisasi token 2026-11-28 (semua border/divider wajib `1px`).
 
 **Koreksi setelah ukur ulang frame (FIX 1, sesi verifikasi visual):**
 - Kolom ke-4 `TERISI / KUOTA` = **320 px** (bukan 240) — salah baca `h06.md` §7; `h06.md` sudah dikoreksi. `col:nth-child(4)` → 320px, `min-width` tabel 640 → **1080px** (130+150+240+320+236 STATUS).
@@ -1085,7 +1110,7 @@ Branch `ui/h11-status-etiket` mengikuti spek `design-new/ui-ref/desain/h11.md`. 
 **Keputusan:**
 - Panel hasil hanya dirender setelah form disubmit (`hasil !== null`); tanpa keadaan memuat karena data lokal.
 - Panel e-tiket dan kotak QR `[CONTOH]` (`div` dengan `role="img"`, tanpa library/SVG/canvas) hanya tampil saat status `lunas`; status `menunggu` dan `batal` diganti kartu pesan jujur tanpa kotak QR.
-- `--secondary-text` dipakai pada tagline `"sampai jumpa di kebun"` (5,76 terang / 8,20 gelap). Badge Menunggu memakai teks `--text` + garis `--warn` (tidak memakai `--warn` sebagai warna teks di latar terang karena rasio 2,00:1 gagal AA).
+- Catatan historis H11: tagline `"sampai jumpa di kebun"` sempat memakai token lama `--secondary-text` (token tersebut **dihapus** pada sinkronisasi 2026-11-28 dan akan diselaraskan saat fase revisi kode). Badge Menunggu memakai teks `--text` + garis `--warn` (tidak memakai `--warn` sebagai warna teks di latar terang karena rasio 2,00:1 gagal AA).
 - Total selalu `"Harga menyusul"` (`total_biaya` null), nomor WhatsApp `"[ISI nomor]"`, 0 `style=` di JSX, tanpa pola `"Rp "`.
 - Nama hari/bulan manual (tanpa `Intl.DateTimeFormat`) agar hasil SSR identik dengan browser.
 
@@ -1176,6 +1201,62 @@ Branch `ui/h10-detail-paket` mengikuti spek `design-new/ui-ref/desain/h10.md`. H
 - `h10.cjs` (harness `design-new/ui-ref/uji/h10.jsx`, git-ignore): **49/49 lolos, 0 gagal**.
 - Regresi: `h03.cjs` **30/30**, `h04.cjs` **42/42**, `h05.cjs` **43/43**, `h06.cjs` **65/65**, `h08.cjs` **56/56**, `h09.cjs` **47/47**, `h11.cjs` **45/45**, `h15.cjs` **48/48**.
 - Belum teruji: interaksi klik chip sesi & stepper di browser langsung, pengukuran layout/screenshot browser 1440 px & 375 px (terang/gelap), serta rute `/paket/kebun-anggur` lewat server Laravel hidup.
+
+## Fase 1 & Fase 2 — Bersih Token & Refactor Layout Statis 1:1 (2026-11-29)
+
+Eksekusi sinkronisasi CSS token (zero tolerance) dan refactor seluruh layout statis landing page agar selaras geometri 1:1 sebelum pemasangan animasi GSAP/Lenis (`T13`–`T22`).
+
+**Fase 1 — Pembersihan CSS Token:**
+- Menghapus total `--border-strong: 2px`, `--script-text #B768D8`, dan `--secondary-text #7A4B93` di seluruh `resources/css/app.css` (Light & Dark Mode) beserta seluruh pemakaiannya (`.adm__item`, `.pby__tab`, `.lpr__kartu`, `.cek2__qr`, `.cek2__tiket-tagline`, `.rsv__step-box--aktif`, `.rsv__paket-kartu--on`, `.rsv__sesi-opsi--on`).
+- Landing page murni memakai 9 warna inti (`--primary`, `--primary-dark`, `--accent`, `--secondary`, `--surface`, `--background`, `--border`, `--text`, `--text-muted`).
+- Primary CTA (`.ui-btn--primary`): hover fill `--primary-dark` (hapus hover underline; di Dark Mode teks hover `--text` `#EAF2E6` di `#1B7A2C` = 4,72:1 AA), nol shadow/bounce.
+- Secondary CTA (`.ui-btn--secondary`): `background: transparent` + `border: 1px solid var(--text)` + hover crisp fill-swap (180ms: latar & teks bertukar tegas tanpa shadow/bounce).
+- Nol `border-radius > 0`, nol `box-shadow`/`drop-shadow`, semua border `1px`, seluruh ikon `strokeWidth="2"` (ditambah ikon `plus` & `minus` di `Icon.jsx`).
+
+**Fase 2 — Refactor Layout Statis (Sinkron Geometri 1:1):**
+- **T4 (`Faq.jsx`)**: 2 kolom (kiri judul `position: sticky`, kanan daftar border `1px`), single-open accordion dengan transisi CSS `grid-template-rows: 0fr -> 1fr` (300ms ease), ikon `+` (2px) → `−`.
+- **T6 (`Paket.jsx`)**: sticky split-screen (kiri tumpukan 4 foto `position: sticky`, kanan daftar 4 paket dipisah `1px solid var(--border)` dengan highlight aktif).
+- **T9 (`CekStatus.jsx`)**: card solid tajam `0px` tanpa shadow di atas foto full-bleed; input `border-bottom: 1px solid var(--border)` → `:focus` `1px solid var(--primary)` tanpa glow; tombol submit hover crisp fill-swap (180ms).
+- **T10 (`KunjunganGrup.jsx`)**: kepala 2 kolom + 6 foto flush bento grid `4 kolom × 2 baris` (`gap: 0`; kol 1 & 4 portrait 2 baris, kol 2 & 3 masing-masing 2 tile bertumpuk).
+- **T11 (`Galeri.jsx`)**: heading `--font-script` (`--secondary`) + grid `3 kolom × 2 baris` di desktop.
+- **T12 (`Hero.jsx` & `Alur.jsx`)**: Hero `position: sticky; top: 0` + section intro gelap menimpa di bawahnya dengan tepi atas tajam `0px` + `border-top: 1px solid var(--border)` (tanpa kubah) + script accent; Alur 5 panel full-width `gap: 0` variasi 9 warna inti lolos WCAG AA + penutup `--font-script` panel 5.
+- **T15 (`Footer.jsx`)**: motif geometris besar STATIS sudut tajam `0px` + border `1px` (4 balok dari 9 warna inti, tanpa animasi reveal, tanpa kubah).
+- **T18 (`JarakLokasi.jsx`, baru + `Ulasan.jsx`)**: markup & styling statis bar chart jarak ke Bali Mesari Farm (ruler `1px`, garis `1px`, badge kotak tajam `0px`, 7 lokasi realistis `[CONTOH]` 0–32 km skala 40 km) + heading `--font-script` di `Ulasan.jsx`.
+- **T22 (`Alur.jsx`)**: 5 foto dusk memakai container portrait `aspect-ratio: 3/4; object-fit: cover;`.
+- **`Home.jsx` & `Jadwal.jsx`**: urutan section di dalam `<main id="main">` diselaraskan 1:1 dengan tabel pemetaan template (`Hero` → `Paket` → `Galeri` → `Alur` → `KunjunganGrup` → `JarakLokasi` → `Jadwal` → `Ulasan` → `Faq` → `CekStatus` → `Footer`); `Jadwal.jsx` diberi `data-8b-section="school"` & `.sc__ph`.
+
+**Verifikasi:**
+- `npm.cmd run build` exit 0 (Vite 7.3.7, 817 modul, CSS 64,50 kB, JS 538,31 kB).
+- Audit grep zero-tolerance: 0 `--border-strong`, 0 `--script-text`, 0 `--secondary-text`, 0 `border-radius > 0`, 0 `box-shadow` non-`none`, 0 `drop-shadow`, 0 border `2px`, 0 token aplikasi (`--ok`/`--warn`/`--danger`/`--surface-2`/`--fs-*`) di landing page.
+- Uji SSR `Home.jsx` (esbuild + `react-dom/server`): **23/23 lolos**.
+- Regresi harness H: `h03` 30/30, `h04` 42/42, `h05` 43/43, `h06` 65/65, `h08` 56/56, `h10` 49/49, `h15` 48/48. Catatan: `h09` (46/47) dan `h11` (44/45) gagal tepat 1 asersi usang yang mengecek keberadaan token terhapus `--border-strong` (`h09.jsx:168`) dan `--secondary-text` (`h11.jsx:209`).
+- **Belum teruji**: pemeriksaan visual langsung di browser (Dark & Light Mode, 375 px & 1440 px, sticky scroll & hover states). Menunggu cek pemilik sebelum lanjut ke Fase 3 (`T13`–`T22`).
+
+## Fase 3 — Animasi 1:1 GSAP + ScrollTrigger + Lenis (`T13`–`T22`) (2026-11-29)
+
+Implementasi 10 mekanik animasi 1:1 pada landing page menggunakan CDN jsDelivr (GSAP 3.13.0, ScrollTrigger 3.13.0, Lenis 1.3.4 — tanpa package npm baru). Seluruh hook memakai `gsap.context()` di dalam `useEffect` dengan cleanup `ctx.revert()` serta `gsap.matchMedia()`:
+- `(min-width: 1024px) and (prefers-reduced-motion: no-preference)`: aktif penuh seluruh animasi 1:1.
+- `(max-width: 1023px)`: menonaktifkan animasi pin/scrub berat (`T17`, `T20`, `T22`, serta scrub desktop lain) agar mobile tetap rapi, mudah digulir, dan nol horizontal overflow.
+- `(prefers-reduced-motion: reduce)`: seluruh elemen langsung tampil di state akhir tanpa transform/clip-path tersembunyi.
+
+**Ringkasan implementasi:**
+- **Quick Fix Tes Lama**: memperbarui 2 asersi usang di `design-new/ui-ref/uji/h09.jsx:168` (`--border-strong` → `--border-width`) dan `design-new/ui-ref/uji/h11.jsx:209` (`--secondary-text` → `--text-muted`) lalu re-bundle `h09.cjs` & `h11.cjs`.
+- **T13** (`resources/views/app.blade.php`, `resources/js/hooks/motion.js`, `resources/js/hooks/useLandingMotion.js`, `Pages/Home.jsx`): pemuatan CDN GSAP/ScrollTrigger/Lenis (`defer`), sinkronisasi `lenis.on('scroll', ScrollTrigger.update)` + `gsap.ticker` + `lagSmoothing(0)` khusus di `Home.jsx`, dan utilitas bersama **Script Slide-In** (`translateX(+18% -> 0% -> -4%)`, `scrub: 1`, bukan marquee) untuk Intro (`T12`), Galeri (`T11`), dan Ulasan (`T8`).
+- **T14** (`resources/js/hooks/useNavMotion.js`, `Components/Navigation.jsx`): Smart Auto-Hide Navbar (scroll down `>80px` → `translateY(-100%)` `0.25s power2.out`, scroll up → `translateY(0)`, tidak sembunyi saat menu mobile terbuka, klik anchor smooth scroll via Lenis dengan offset tinggi navbar).
+- **T16** (`resources/js/hooks/useGaleriScene.js`, `Components/Galeri.jsx`): 3-Column Parallax Convergence Grid (kolom tengah `y: -64` lebih tinggi dari kolom kiri/kanan lalu merata ke `y: 0`, `scrub: 1`) + Script Slide-In.
+- **T17** (`resources/js/hooks/usePaketScene.js`, `Components/Paket.jsx`): Sticky Split-Screen + Active Highlight (`start: "top 55%"`, `end: "bottom 45%"`) + Bidirectional Right-to-Left Image Wipe (`clip-path: inset(0% 0% 0% 100%) -> inset(0% 0% 0% 0%)`, `0.55s power3.inOut`, reversibel).
+- **T18** (`resources/js/hooks/useJarakScene.js`, `Components/JarakLokasi.jsx`): Scroll-Scrubbed Metric/Distance Bar Chart per baris individual (`scrub: 1`, reversibel: `.gr__line` `scaleX: 0 -> 1` & `.gr__pin` bergerak dari kiri ke target).
+- **T19** (`resources/js/hooks/useJadwalScene.js`, `Components/Jadwal.jsx`, `Components/Section.jsx`): Center-Outward Slit Photo Reveal (`clip-path: inset(0% 45% 0% 45%) -> inset(0% 0% 0% 0%)`, `scrub: 1`, reversibel).
+- **T20** (`resources/js/hooks/useKunjunganGrupScene.js`, `Components/KunjunganGrup.jsx`): 6-Photo Stack (`scale: 0.68`, rotasi bervariasi, dihitung via `offsetLeft`/`offsetTop` agar kebal drift saat refresh) → Flush Bento Grid 4×2 (`gap: 0`, `rotate: 0deg`, `scale: 1`, `scrub: 1`, reversibel).
+- **T21** (`resources/js/hooks/useHeroScene.js`, `Components/Hero.jsx`): Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`) + transisi overlap halus & Script Slide-In.
+- **T22** (`resources/js/hooks/useAlurScene.js`, `Components/Alur.jsx`, `resources/css/app.css`): Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `invalidateOnRefresh: true`, `xPercent: -100 * (panels - 1)`, `gap: 0`).
+
+**Verifikasi:**
+- `npm.cmd run build`: exit 0 (Vite 7.3.7, 827 modul, CSS `64,96 kB`, JS `545,39 kB`).
+- Audit zero-tolerance CSS/JS: `0` token terlarang, `0` border `2px`, `0` `border-radius > 0`, `0` `box-shadow`/`drop-shadow`; semua 9 hook memakai `gsap.context()` + `ctx.revert()` + `gsap.matchMedia()`.
+- Uji SSR `Home.jsx`: **23/23 lolos**.
+- Uji SSR seluruh halaman H (`h03`–`h15`): `h03` **30/30**, `h04` **42/42**, `h05` **43/43**, `h06` **65/65**, `h08` **56/56**, `h09` **47/47**, `h10` **49/49**, `h11` **45/45**, `h15` **48/48** (0 gagal).
+- **Belum teruji**: kualitas gerak, scroll scrub, pin spacing T22, auto-hide navbar, mobile `375px` tanpa overflow, dan mode `prefers-reduced-motion: reduce` di browser nyata.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.

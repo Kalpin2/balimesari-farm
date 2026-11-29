@@ -1,80 +1,107 @@
-import Section from './Section';
+import { useRef } from 'react';
+import useAlurScene from '../hooks/useAlurScene';
 import Photo from './Photo';
 import Button from './Button';
 
 /*
- * Alur reservasi 5 langkah (T12a). Diadaptasi dari section `dusk` template
- * (5 panel berurutan + foto), isinya diganti langkah pemesanan.
- *
- * Isi lima langkah diambil dari docs/FLOW.md, bukan dikarang: pilih paket →
- * pilih jadwal → data pengunjung → unggah bukti bayar → verifikasi admin →
- * e-tiket + kode QR. Yang belum ada (harga, metode pembayaran) ditandai [ISI];
- * jam sesi yang masih contoh ditandai [CONTOH].
- *
- * Tidak ada animasi di sini — `scene:hours` menyusul di T22.
+ * Alur reservasi 5 langkah (T12 & T22):
+ * - 5 panel full-width gap: 0 (.dusk__run / .dusk__stage / .dusk__track / .dusk__panel)
+ *   dengan Pinned Horizontal Timeline Track (T22, desktop >=1024px).
+ * - Tiap panel: angka display besar kiri atas, copy kiri bawah, foto portrait 3/4 kanan
+ *   (aspect-ratio: 3/4; object-fit: cover;), variasi murni 9 warna inti lolos WCAG AA.
+ * - Panel 5 ditutup aksen --font-script (var(--secondary)).
  */
 const LANGKAH = [
     {
         judul: 'Pilih paket',
         isi: 'Empat paket: wisata anggur, sayur, lele, dan kambing. Harga per paket masih menyusul [ISI], jadi total biaya belum bisa dihitung sekarang.',
-        foto: 'Foto: Pilih Paket',
+        foto: 'Foto: Pilih Paket (portrait kanan)',
     },
     {
         judul: 'Pilih jadwal',
         isi: 'Dua sesi per hari, 08.00–10.00 dan 13.00–15.00 [CONTOH]. Sisa kuota tampil di daftar jadwal, jadi sesi yang penuh terlihat sebelum data diisi.',
-        foto: 'Foto: Pilih Jadwal',
+        foto: 'Foto: Pilih Jadwal (portrait kanan)',
     },
     {
         judul: 'Isi data pengunjung',
         isi: 'Nama, nomor HP, email, dan instansi (opsional) — sama dengan kolom tabel pengunjung. Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
-        foto: 'Foto: Isi Data Pengunjung',
+        foto: 'Foto: Isi Data Pengunjung (portrait kanan)',
     },
     {
         judul: 'Unggah bukti pembayaran',
         isi: 'Setelah kode reservasi terbit, bukti transfer diunggah dari halaman status. Admin memeriksa lalu mengubah status pembayaran menjadi terverifikasi. Metode pembayaran yang diterima masih [ISI].',
-        foto: 'Foto: Pembayaran',
+        foto: 'Foto: Pembayaran (portrait kanan)',
     },
     {
         judul: 'Terima e-tiket',
         isi: 'Pembayaran terverifikasi membuat status pemesanan menjadi lunas. E-tiket terbit dengan nomor tiket dan kode QR; status tiket: aktif, digunakan, batal.',
-        foto: 'Foto: E-Tiket',
+        foto: 'Foto: E-Tiket (portrait kanan)',
+        script: 'sampai jumpa di kebun',
     },
 ];
 
 export default function Alur() {
-    return (
-        <Section
-            id="alur"
-            eyebrow="Alur reservasi"
-            title="Alur reservasi"
-            intro="Lima langkah dari memilih paket sampai memegang e-tiket. Semua langkah mengikuti rancangan di docs/FLOW.md."
-        >
-            <ol className="alr__list">
-                {LANGKAH.map((l, i) => (
-                    <li className="alr__step" key={l.judul}>
-                        <p className="alr__num" aria-hidden="true">
-                            {i + 1}
-                        </p>
-                        <h3 className="alr__title">
-                            <span className="alr__sr">Langkah {i + 1}: </span>
-                            {l.judul}
-                        </h3>
-                        <p className="alr__text">{l.isi}</p>
-                        <Photo ratio="3/2" label={l.foto} className="alr__ph" />
-                    </li>
-                ))}
-            </ol>
+    const sectionRef = useRef(null);
+    useAlurScene(sectionRef);
 
-            <div className="alr__foot">
-                <p className="alr__note">
-                    Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
-                    menunggu data pengelola. Detail paket sudah ada di{' '}
-                    <a href="/paket/kebun-anggur">halaman detail paket</a>.
-                </p>
-                <Button variant="secondary" href="/reservasi">
-                    Mulai reservasi
-                </Button>
+    return (
+        <section ref={sectionRef} id="alur" data-8b-section="dusk" className="alr" aria-labelledby="alur-title">
+            <header className="alr__head dusk__head">
+                <div className="alr__head-inner">
+                    <p className="ui-section__eyebrow">Alur reservasi</p>
+                    <h2 id="alur-title">Lima langkah menuju kebun</h2>
+                    <p className="ui-section__intro">
+                        Dari memilih paket wisata sampai memegang e-tiket di pintu masuk. Semua langkah mengikuti alur
+                        reservasi resmi Bali Mesari Farm.
+                    </p>
+                </div>
+            </header>
+
+            <div className="alr__run dusk__run">
+                <div className="alr__stage dusk__stage">
+                    <ol className="alr__track dusk__track">
+                        {LANGKAH.map((l, i) => (
+                            <li className={`alr__panel dusk__panel alr__panel--${i + 1}`} key={l.judul}>
+                                <div className="alr__panel-inner">
+                                    <p className="alr__num dusk__hour" aria-hidden="true">
+                                        {String(i + 1).padStart(2, '0')}
+                                    </p>
+
+                                    <div className="alr__copy dusk__copy">
+                                        <h3 className="alr__title">
+                                            <span className="alr__sr">Langkah {i + 1}: </span>
+                                            {l.judul}
+                                        </h3>
+                                        <p className="alr__text">{l.isi}</p>
+                                        {l.script ? (
+                                            <p className="alr__script dusk__night" aria-hidden="true">
+                                                {l.script}
+                                            </p>
+                                        ) : null}
+                                    </div>
+
+                                    <figure className="alr__ph dusk__ph">
+                                        <Photo ratio="3/4" label={l.foto} className="alr__img" />
+                                    </figure>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             </div>
-        </Section>
+
+            <div className="alr__foot-wrap">
+                <div className="alr__foot">
+                    <p className="alr__note">
+                        Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
+                        menunggu data pengelola. Detail paket sudah ada di{' '}
+                        <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                    </p>
+                    <Button variant="secondary" href="/reservasi">
+                        Mulai reservasi
+                    </Button>
+                </div>
+            </div>
+        </section>
     );
 }

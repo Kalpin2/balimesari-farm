@@ -1,19 +1,14 @@
 import { useState } from 'react';
-import Section from './Section';
 import Icon from './Icon';
 import Button from './Button';
+import Photo from './Photo';
 
 /*
- * Bagian "Cek status reservasi" (T9). Diadaptasi dari section `contact`
- * template (kartu form + daftar keterangan), isinya diganti form kode.
- *
- * JUJUR SOAL KEMAMPUAN: form ini belum bisa mencari apa pun. Pencarian butuh
- * backend + data reservasi (tahap 3). Jadi setelah kode diperiksa formatnya,
- * jawabannya menyatakan terus terang bahwa pencarian belum ada — bukan
- * menampilkan status karangan seperti "menunggu pembayaran".
- *
- * Format kode: `BMF-001` (docs/FLOW.md). Fungsi `periksaKode` dipisah supaya
- * bisa diuji tanpa browser.
+ * Bagian "Cek status reservasi" (T9 — sinkron geometri 1:1):
+ * - Card solid tajam 0px tanpa shadow di atas foto full-bleed (.ct__room / .ct__card).
+ * - Input border-bottom: 1px solid var(--border) -> :focus 1px solid var(--primary) tanpa glow/shadow.
+ * - Tombol submit hover crisp fill-swap (180ms).
+ * - Format kode: `BMF-001`. Fungsi `periksaKode` dipisah supaya bisa diuji tanpa browser.
  */
 const POLA = /^BMF-\d{3}$/;
 
@@ -51,15 +46,23 @@ export default function CekStatus() {
     const salah = hasil && !hasil.ok;
 
     return (
-        <Section
-            id="cek-status"
-            eyebrow="Cek reservasi"
-            title="Cek status reservasi"
-            intro="Masukkan kode reservasi yang kamu terima setelah memesan. Kode ini yang dipakai untuk melihat status pembayaran dan e-tiket."
-        >
-            <div className="cek">
-                <div className="ui-card cek__card">
-                    <form className="cek__form" onSubmit={kirim} noValidate>
+        <section id="cek-status" data-8b-section="contact" className="cek-sec" aria-labelledby="cek-title">
+            <figure className="cek__bg ct__room">
+                <Photo ratio="3/2" label="Foto: Suasana Kebun" className="cek__bg-ph" />
+            </figure>
+
+            <div className="cek__card ct__card">
+                <header className="cek__top ct__top">
+                    <p className="ui-section__eyebrow">Cek reservasi</p>
+                    <h2 id="cek-title">Cek status reservasi</h2>
+                    <p className="ui-section__intro">
+                        Masukkan kode reservasi yang kamu terima setelah memesan. Kode ini dipakai untuk melihat status
+                        pembayaran dan e-tiket.
+                    </p>
+                </header>
+
+                <div className="cek">
+                    <form className="cek__form ct__form" onSubmit={kirim} noValidate>
                         <div className={salah ? 'ui-field ui-field--error' : 'ui-field'}>
                             <label className="ui-field__label" htmlFor="cek-kode">
                                 Kode reservasi
@@ -67,7 +70,7 @@ export default function CekStatus() {
                             <input
                                 id="cek-kode"
                                 name="kode"
-                                className="ui-field__control"
+                                className="cek__input"
                                 type="text"
                                 value={kode}
                                 onChange={(e) => setKode(e.target.value)}
@@ -79,7 +82,7 @@ export default function CekStatus() {
                                 aria-describedby={salah ? 'cek-kode-error' : 'cek-kode-hint'}
                             />
                             {salah ? (
-                                <p className="ui-field__error" id="cek-kode-error">
+                                <p className="ui-field__error" id="cek-kode-error" role="alert">
                                     <Icon name="alert" size={16} />
                                     {hasil.pesan}
                                 </p>
@@ -90,48 +93,49 @@ export default function CekStatus() {
                             )}
                         </div>
 
-                        <Button type="submit" variant="primary">
+                        <Button type="submit" variant="secondary" className="cek__submit">
                             Cek status
                         </Button>
 
                         {hasil && hasil.ok ? (
-                            <p className="cek__status" role="status">
+                            <p className="cek__status ct__done" role="status">
                                 <Icon name="info" size={16} />
                                 {hasil.pesan}
                             </p>
                         ) : null}
                     </form>
-                </div>
 
-                <div className="cek__info">
-                    <h3 className="cek__sub">Arti status reservasi</h3>
-                    <dl className="cek__dl">
-                        <div>
-                            <dt>Menunggu</dt>
-                            <dd>Pesanan tercatat, pembayaran belum masuk.</dd>
+                    <div className="cek__info">
+                        <h3 className="cek__sub">Arti status reservasi</h3>
+                        <dl className="cek__dl">
+                            <div>
+                                <dt>Menunggu</dt>
+                                <dd>Pesanan tercatat, pembayaran belum masuk.</dd>
+                            </div>
+                            <div>
+                                <dt>Lunas</dt>
+                                <dd>Pembayaran diterima, e-tiket terbit.</dd>
+                            </div>
+                            <div>
+                                <dt>Batal</dt>
+                                <dd>Pesanan dibatalkan, kuota dikembalikan.</dd>
+                            </div>
+                        </dl>
+                        <p className="cek__note">
+                            Tiga status di atas mengikuti kolom status tabel pemesanan (<code>menunggu</code>,{' '}
+                            <code>lunas</code>, <code>batal</code>).
+                        </p>
+                        <p className="cek__note">
+                            Ingin mengecek dengan kode &amp; email contoh? Buka halaman status lengkap di bawah ini.
+                        </p>
+                        <div className="cek__info-act">
+                            <Button variant="secondary" href="/cek">
+                                Buka halaman status
+                            </Button>
                         </div>
-                        <div>
-                            <dt>Lunas</dt>
-                            <dd>Pembayaran diterima, e-tiket terbit.</dd>
-                        </div>
-                        <div>
-                            <dt>Batal</dt>
-                            <dd>Pesanan dibatalkan, kuota dikembalikan.</dd>
-                        </div>
-                    </dl>
-                    <p className="cek__note">
-                        Tiga status di atas mengikuti kolom `status` tabel `pemesanan`
-                        (<code>menunggu</code>, <code>lunas</code>, <code>batal</code>) — bukan karangan tampilan.
-                    </p>
-                    <p className="cek__note">
-                        Belum punya kode? Pesan dulu lewat alur reservasi <span className="cek__tag">[ISI]</span> —
-                        halaman pemesanan baru dibuat di tahap 3, jadi sekarang belum ada kode yang bisa dicek.
-                    </p>
-                    <Button variant="secondary" href="/cek">
-                        Buka halaman status
-                    </Button>
+                    </div>
                 </div>
             </div>
-        </Section>
+        </section>
     );
 }
