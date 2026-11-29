@@ -92,8 +92,8 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H10 | `ui/h10-daftar-detail-paket` | /paket + detail paket | [x] main (PR #19) |
 | H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [x] main (PR #17) |
 | H12 | `ui/h12-e-tiket` | e-tiket | [x] main (PR #23, 2026-11-29) |
-| H13 | `ui/h13-form-ulasan` | form ulasan | [x] branch `ui/h13-form-ulasan` selesai (2026-11-29, menunggu persetujuan merge) |
-| H14 | `ui/h14-pembayaran` | pembayaran | [ ] |
+| H13 | `ui/h13-form-ulasan` | form ulasan | [x] main (PR #24, 2026-11-29) |
+| H14 | `ui/h14-pembayaran` | pembayaran | [x] branch `ui/h14-pembayaran` selesai (2026-11-29, menunggu persetujuan merge) |
 | H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [x] main (PR #18) |
 | T13 | `ui/t13-animasi-setup` | CDN (GSAP 3.13.0, ScrollTrigger, Lenis 1.3.4), hook dasar, `prefers-reduced-motion`, utilitas Script Slide-In (`translateX(+18% -> 0% -> -4%)`, `scrub: 1`, bukan marquee) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T14 | `ui/t14-animasi-navigasi` | Smart Auto-Hide Navbar (scroll down >80px hide `translateY(-100%)` 0.25s `power2.out`, scroll up `translateY(0)`, anchor smooth scroll) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
@@ -1293,6 +1293,16 @@ Branch `ui/h13-form-ulasan` (tanpa acuan frame mandiri di dokumen B — mengikut
 - `resources/css/app.css` (blok `.ulsn*` unik di akhir berkas; 100% token `var(--*)`, sudut `0px`, border `1px`, tanpa bayangan, tanpa `color: var(--warn)`).
 - `routes/web.php` (tambah route publik GET `/ulasan` → `Inertia::render('Ulasan/Create')`, `name('ulasan.create')`).
 - `PROGRESS.md` (tandai `H12` main PR #23 & `H13` selesai di branch `ui/h13-form-ulasan`).
+
+## H14 — pembayaran publik (2026-11-29)
+
+Branch `ui/h14-pembayaran` (tanpa acuan frame mandiri di dokumen B — mengikuti pola layar publik `H10`–`H13` & `H15`). Menutup 100% seluruh halaman seri `H01`–`H15`.
+
+**Berkas yang dibuat/diubah:**
+- `resources/js/Pages/Reservasi/Pembayaran.jsx` (baru — halaman publik Pembayaran `/pembayaran` & `/pembayaran/{kode}`: pilih 3 metode `[CONTOH]` Transfer Bank / QRIS / Bayar di Lokasi, instruksi bertanda `[ISI]` tanpa mengarang nomor rekening/VA, kontrol tampilan unggah berkas lokal tanpa upload/jaringan, ringkasan pesanan sticky `Harga menyusul`, serta keadaan `MENUNGGU VERIFIKASI` prototipe).
+- `resources/css/app.css` (blok `.pby2*` unik di akhir berkas; 100% token `var(--*)`, sudut `0px`, border `1px`, tanpa bayangan, tanpa `color: var(--warn)`).
+- `routes/web.php` (tambah route publik GET `/pembayaran` & `/pembayaran/{kode}` → `Inertia::render('Reservasi/Pembayaran')`).
+- `PROGRESS.md` (tandai `H13` main PR #24 & `H14` selesai di branch `ui/h14-pembayaran`).
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
