@@ -42,7 +42,14 @@ export default function Hero() {
                     </div>
 
                     <div className="hero__media op__photo">
-                        <Photo ratio="3/2" label="Foto: Pintu Masuk Bali Mesari Farm" className="hero__ph" />
+                        <Photo
+                            ratio="3/2"
+                            src="/images/hero/pintu-masuk.jpg"
+                            label="Foto: Pintu Masuk Bali Mesari Farm"
+                            alt="Pintu masuk dan jalur hijau kebun agrowisata Bali Mesari Farm di Denpasar Timur"
+                            loading="eager"
+                            className="hero__ph"
+                        />
                     </div>
                 </div>
             </div>

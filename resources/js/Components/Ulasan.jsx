@@ -39,7 +39,13 @@ export default function Ulasan() {
                     </Button>
                 </div>
 
-                <Photo ratio="3/4" label="Foto: Suasana Kebun untuk Ulasan" className="uls__ph" />
+                <Photo
+                    ratio="3/4"
+                    src="/images/ulasan/suasana-kebun.jpg"
+                    label="Foto: Suasana Kebun untuk Ulasan"
+                    alt="Suasana daun hijau segar berembun pagi di kebun Bali Mesari Farm"
+                    className="uls__ph"
+                />
             </div>
         </Section>
     );

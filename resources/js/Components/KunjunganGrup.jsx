@@ -29,12 +29,42 @@ const JENIS = [
 ];
 
 const FOTO = [
-    'Foto: Kunjungan Sekolah',
-    'Foto: Kunjungan Instansi',
-    'Foto: Peserta Edukasi Anak',
-    'Foto: Kegiatan Kelompok di Kebun',
-    'Foto: Foto Bersama Pengunjung',
-    'Foto: Pemandu Menjelaskan Paket',
+    {
+        src: '/images/grup/01-sekolah.jpg',
+        ratio: '3/4',
+        label: 'Foto: Kunjungan Sekolah',
+        alt: 'Rombongan siswa sekolah berjalan bersama menyusuri jalur hijau kebun',
+    },
+    {
+        src: '/images/grup/02-instansi.jpg',
+        ratio: '1/1',
+        label: 'Foto: Kunjungan Instansi',
+        alt: 'Rombongan instansi dan komunitas berbincang santai di area kebun',
+    },
+    {
+        src: '/images/grup/03-edukasi-anak.jpg',
+        ratio: '1/1',
+        label: 'Foto: Peserta Edukasi Anak',
+        alt: 'Peserta edukasi anak belajar langsung mengenal bibit dan tanaman',
+    },
+    {
+        src: '/images/grup/04-kelompok-kebun.jpg',
+        ratio: '3/4',
+        label: 'Foto: Kegiatan Kelompok di Kebun',
+        alt: 'Kegiatan kelompok pengunjung menjelajahi area tanaman hijau kebun',
+    },
+    {
+        src: '/images/grup/05-foto-bersama.jpg',
+        ratio: '1/1',
+        label: 'Foto: Foto Bersama Pengunjung',
+        alt: 'Kebersamaan rombongan pengunjung di tengah suasana hijau agrowisata',
+    },
+    {
+        src: '/images/grup/06-pemandu.jpg',
+        ratio: '1/1',
+        label: 'Foto: Pemandu Menjelaskan Paket',
+        alt: 'Pemandu kebun menjelaskan perawatan tanaman kepada pengunjung',
+    },
 ];
 
 export default function KunjunganGrup() {
@@ -75,9 +105,15 @@ export default function KunjunganGrup() {
                 </div>
 
                 <ul className="grp__board ev__board">
-                    {FOTO.map((label) => (
-                        <li className="grp__ph ev__ph" key={label}>
-                            <Photo ratio="3/4" label={label} className="grp__img" />
+                    {FOTO.map((item) => (
+                        <li className="grp__ph ev__ph" key={item.label}>
+                            <Photo
+                                ratio={item.ratio}
+                                src={item.src}
+                                label={item.label}
+                                alt={item.alt}
+                                className="grp__img"
+                            />
                         </li>
                     ))}
                 </ul>

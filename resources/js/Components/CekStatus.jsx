@@ -48,7 +48,13 @@ export default function CekStatus() {
     return (
         <section id="cek-status" data-8b-section="contact" className="cek-sec" aria-labelledby="cek-title">
             <figure className="cek__bg ct__room">
-                <Photo ratio="3/2" label="Foto: Suasana Kebun" className="cek__bg-ph" />
+                <Photo
+                    ratio="3/2"
+                    src="/images/cek/latar-kebun.jpg"
+                    label="Foto: Suasana Kebun"
+                    alt="Panorama suasana hijau kebun Bali Mesari Farm sebagai latar belakang form cek status"
+                    className="cek__bg-ph"
+                />
             </figure>
 
             <div className="cek__card ct__card">

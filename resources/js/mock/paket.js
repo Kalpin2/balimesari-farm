@@ -40,6 +40,7 @@ export const PAKET = [
         kuota: null,
         status_aktif: true,
         foto: 'Foto: Kebun Anggur',
+        gambar: '/images/paket/kebun-anggur.jpg',
     },
     {
         id_paket: 2,
@@ -52,6 +53,7 @@ export const PAKET = [
         kuota: null,
         status_aktif: true,
         foto: 'Foto: Kebun Sayur',
+        gambar: '/images/paket/kebun-sayur.jpg',
     },
     {
         id_paket: 3,
@@ -64,6 +66,7 @@ export const PAKET = [
         kuota: null,
         status_aktif: true,
         foto: 'Foto: Kolam Lele',
+        gambar: '/images/paket/kolam-lele.jpg',
     },
     {
         id_paket: 4,
@@ -76,6 +79,7 @@ export const PAKET = [
         kuota: null,
         status_aktif: true,
         foto: 'Foto: Kandang Kambing',
+        gambar: '/images/paket/kandang-kambing.jpg',
     },
 ];
 

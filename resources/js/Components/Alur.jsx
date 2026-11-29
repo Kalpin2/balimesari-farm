@@ -16,26 +16,36 @@ const LANGKAH = [
         judul: 'Pilih paket',
         isi: 'Empat paket: wisata anggur, sayur, lele, dan kambing. Harga per paket masih menyusul [ISI], jadi total biaya belum bisa dihitung sekarang.',
         foto: 'Foto: Pilih Paket (portrait kanan)',
+        src: '/images/alur/01-pilih-paket.jpg',
+        alt: 'Jalur hijau asri di kebun untuk memilih paket wisata Bali Mesari Farm',
     },
     {
         judul: 'Pilih jadwal',
         isi: 'Dua sesi per hari, 08.00–10.00 dan 13.00–15.00 [CONTOH]. Sisa kuota tampil di daftar jadwal, jadi sesi yang penuh terlihat sebelum data diisi.',
         foto: 'Foto: Pilih Jadwal (portrait kanan)',
+        src: '/images/alur/02-pilih-jadwal.jpg',
+        alt: 'Cahaya pagi menyinari lorong tanaman sesuai sesi jadwal kunjungan',
     },
     {
         judul: 'Isi data pengunjung',
         isi: 'Nama, nomor HP, email, dan instansi (opsional) — sama dengan kolom tabel pengunjung. Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
         foto: 'Foto: Isi Data Pengunjung (portrait kanan)',
+        src: '/images/alur/03-isi-data.jpg',
+        alt: 'Pengunjung mengisi data reservasi kunjungan melalui ponsel di taman',
     },
     {
         judul: 'Unggah bukti pembayaran',
         isi: 'Setelah kode reservasi terbit, bukti transfer diunggah dari halaman status. Admin memeriksa lalu mengubah status pembayaran menjadi terverifikasi. Metode pembayaran yang diterima masih [ISI].',
         foto: 'Foto: Pembayaran (portrait kanan)',
+        src: '/images/alur/04-pembayaran.jpg',
+        alt: 'Proses konfirmasi pembayaran non-tunai untuk pemesanan kunjungan',
     },
     {
         judul: 'Terima e-tiket',
         isi: 'Pembayaran terverifikasi membuat status pemesanan menjadi lunas. E-tiket terbit dengan nomor tiket dan kode QR; status tiket: aktif, digunakan, batal.',
         foto: 'Foto: E-Tiket (portrait kanan)',
+        src: '/images/alur/05-etiket.jpg',
+        alt: 'E-tiket digital di layar ponsel siap ditunjukkan di pintu masuk kebun',
         script: 'sampai jumpa di kebun',
     },
 ];
@@ -81,7 +91,7 @@ export default function Alur() {
                                     </div>
 
                                     <figure className="alr__ph dusk__ph">
-                                        <Photo ratio="3/4" label={l.foto} className="alr__img" />
+                                        <Photo ratio="3/4" src={l.src} label={l.foto} alt={l.alt} className="alr__img" />
                                     </figure>
                                 </div>
                             </li>

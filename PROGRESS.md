@@ -105,10 +105,10 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T20 | `ui/t20-animasi-kunjungan-grup` | Kunjungan Grup: 6-Photo Stack (`scale ~0.68`, rotasi bervariasi) → Flush 4-Column Bento Grid 4×2 (`gap: 0`, `rotate: 0deg`, `scale(1)`, `scrub: 1`, reversibel) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T21 | `ui/t21-animasi-hero` | Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`, tanpa kubah) + Script Slide-In intro | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
-| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] branch `ui/t23-verifikasi-akhir` selesai (2026-11-29, menunggu persetujuan merge) |
-| T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] Menunggu aset foto asli Bali Mesari Farm |
+| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] main (PR #26, 2026-11-29) |
+| T24 | `ui/t24-foto-asli` | pasang 25 foto landing page (100% stock non-copyright, <240 KB) | [x] branch `ui/t24-foto-asli` selesai (2026-11-29, menunggu push/merge) |
 
-Task berikutnya: **T24 (`ui/t24-foto-asli`)** nanti setelah aset foto asli Bali Mesari Farm siap dipasang. Seluruh Tahap 2 UI/UX (`T0`–`T23` & `H01`–`H15`) selesai.
+Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T24` & `H01`–`H15`) selesai 100%. Siap masuk Tahap 3 (Backend/Integrasi) setelah merge PR `ui/t24-foto-asli`.
 
 ## Pemetaan bagian template → fitur (sinkron 10 animasi 1:1)
 
@@ -1329,6 +1329,17 @@ Branch `ui/t23-verifikasi-akhir`. Menutup seluruh Tahap 2 UI/UX (`T0`–`T23` da
 - **BELUM TERUJI**:
   - Pemeriksaan visual & interaksi browser nyata pada seluruh rute publik & admin (`/`, `/paket/{slug}`, `/reservasi`, `/pembayaran`, `/cek`, `/tiket`, `/ulasan`, `/admin/*`) di lebar `375px` & `1440px`, Dark & Light Mode, console browser bersih, kualitas scrub/pin GSAP + Lenis, `window.print()` di `/tiket`, serta fallback `prefers-reduced-motion: reduce`.
   - Menunggu input pemilik: daftar 12 fakta `[ISI]` dan 25 aset foto asli (`T24`).
+
+## T24 — integrasi 25 foto landing page (2026-11-29)
+
+Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/images/` (100% foto stock non-copyright: 24 Pexels + 1 Wikimedia Commons, nol `backup-ai/`, nol `client-asli/`, nol duplikat URL). Seluruh 25 slot dikurasi mengacu pada metode `jeanpfs/stock-images` dan dikalibrasi secara visual terhadap hawa agro-wisata tropis dataran tinggi Bali (dari 3 foto referensi mood `client-asli/` tanpa menyalin file klien), termasuk penggantian 8 slot yang sebelumnya tidak cocok subjek/nuansa (`#3`, `#8`, `#9`, `#14`, `#18`, `#19`, `#21`, `#22`), seluruhnya color-graded editorial selaras `#08140D`/`#1B7A2C`, rasio presisi `3:2`/`3:4`/`1:1`, ukuran seluruh file `< 240 KB`.
+
+**Berkas yang dibuat/diubah:**
+- `public/images/{hero,paket,galeri,alur,grup,jadwal,ulasan,cek}/*.jpg` (25 file JPEG progresif teroptimasi `< 240 KB`).
+- `resources/js/Components/Photo.jsx` (tambah dukungan default `loading="lazy"` + `decoding="async"` dan override `loading="eager"` untuk Hero LCP).
+- `resources/js/Components/Hero.jsx`, `Paket.jsx`, `Galeri.jsx`, `Alur.jsx`, `KunjunganGrup.jsx`, `Jadwal.jsx`, `Ulasan.jsx`, `CekStatus.jsx`, dan `resources/js/mock/paket.js` (memasang seluruh 25 path `/images/...` dengan `alt` deskriptif berbahasa Indonesia, sudut `0px`, border `1px`, nol shadow).
+- `PROGRESS.md` (tandai `T23` main PR #26 & `T24` selesai di branch `ui/t24-foto-asli`).
+- `.git/info/exclude` (lokal, tidak di-commit): mengecualikan folder sementara `t24-assets-kit/`.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
