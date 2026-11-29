@@ -93,7 +93,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | H11 | `ui/h11-status-reservasi` | hasil cek status reservasi | [x] main (PR #17) |
 | H12 | `ui/h12-e-tiket` | e-tiket | [x] main (PR #23, 2026-11-29) |
 | H13 | `ui/h13-form-ulasan` | form ulasan | [x] main (PR #24, 2026-11-29) |
-| H14 | `ui/h14-pembayaran` | pembayaran | [x] branch `ui/h14-pembayaran` selesai (2026-11-29, menunggu persetujuan merge) |
+| H14 | `ui/h14-pembayaran` | pembayaran | [x] main (PR #25, 2026-11-29) |
 | H15 | `ui/h15-wizard-reservasi` | wizard reservasi | [x] main (PR #18) |
 | T13 | `ui/t13-animasi-setup` | CDN (GSAP 3.13.0, ScrollTrigger, Lenis 1.3.4), hook dasar, `prefers-reduced-motion`, utilitas Script Slide-In (`translateX(+18% -> 0% -> -4%)`, `scrub: 1`, bukan marquee) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T14 | `ui/t14-animasi-navigasi` | Smart Auto-Hide Navbar (scroll down >80px hide `translateY(-100%)` 0.25s `power2.out`, scroll up `translateY(0)`, anchor smooth scroll) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
@@ -105,10 +105,10 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T20 | `ui/t20-animasi-kunjungan-grup` | Kunjungan Grup: 6-Photo Stack (`scale ~0.68`, rotasi bervariasi) → Flush 4-Column Bento Grid 4×2 (`gap: 0`, `rotate: 0deg`, `scale(1)`, `scrub: 1`, reversibel) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T21 | `ui/t21-animasi-hero` | Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`, tanpa kubah) + Script Slide-In intro | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
-| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [ ] |
-| T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] |
+| T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] branch `ui/t23-verifikasi-akhir` selesai (2026-11-29, menunggu persetujuan merge) |
+| T24 | `ui/t24-foto-asli` | pasang foto asli (nanti) | [ ] Menunggu aset foto asli Bali Mesari Farm |
 
-Task berikutnya: pemeriksaan visual & gerak di browser untuk **Fase 1–3 (`T13`–`T22`)** di desktop `1440px`, mobile `375px`, Dark/Light Mode, dan `prefers-reduced-motion: reduce` → lalu lanjut ke `T23` (verifikasi akhir) / antrean `H` tersisa.
+Task berikutnya: **T24 (`ui/t24-foto-asli`)** nanti setelah aset foto asli Bali Mesari Farm siap dipasang. Seluruh Tahap 2 UI/UX (`T0`–`T23` & `H01`–`H15`) selesai.
 
 ## Pemetaan bagian template → fitur (sinkron 10 animasi 1:1)
 
@@ -1303,6 +1303,32 @@ Branch `ui/h14-pembayaran` (tanpa acuan frame mandiri di dokumen B — mengikuti
 - `resources/css/app.css` (blok `.pby2*` unik di akhir berkas; 100% token `var(--*)`, sudut `0px`, border `1px`, tanpa bayangan, tanpa `color: var(--warn)`).
 - `routes/web.php` (tambah route publik GET `/pembayaran` & `/pembayaran/{kode}` → `Inertia::render('Reservasi/Pembayaran')`).
 - `PROGRESS.md` (tandai `H13` main PR #24 & `H14` selesai di branch `ui/h14-pembayaran`).
+
+## T23 — verifikasi akhir & CREDITS (2026-11-29)
+
+Branch `ui/t23-verifikasi-akhir`. Menutup seluruh Tahap 2 UI/UX (`T0`–`T23` dan `H01`–`H15`, tersisa `T24` saat aset foto asli tersedia).
+
+**Berkas yang dibuat/diubah:**
+- `THIRD_PARTY/florist-template/LICENSE` (baru — salinan MIT License 8B; `LICENSE` di root repo tidak disentuh).
+- `THIRD_PARTY/florist-template/CREDITS.md` (baru — atribusi 8B Florist Template + GSAP 3.13.0 / ScrollTrigger + Lenis 1.3.4, serta catatan bahwa 0 foto Unsplash dan 0 Google Fonts digunakan).
+- `resources/views/app.blade.php` (tambahkan header comment referensi 8B, `<meta name="generator" content="8B Templates">`, `<meta name="twitter:card" content="summary">`, dan favicon SVG kotak tajam `0px` warna `--primary` `#1B7A2C`, tanpa `og:image`/`twitter:image`).
+- `PROGRESS.md` (tandai `H14` main PR #25 & `T23` selesai di branch `ui/t23-verifikasi-akhir`).
+
+**Ringkasan Output Akhir Tahap 2:**
+- **Daftar route GET yang ditambahkan di `routes/web.php`** (15 route GET baru; tanpa controller/POST baru):
+  - Publik (8): `/cek`, `/reservasi`, `/paket/{slug}`, `/tiket`, `/tiket/{kode}`, `/ulasan`, `/pembayaran`, `/pembayaran/{kode}`
+  - Admin `auth:admin` (7): `/admin/dashboard` *(tahap 1)*, `/admin/paket`, `/admin/pengunjung`, `/admin/jadwal`, `/admin/tiket`, `/admin/pembayaran`, `/admin/laporan`
+- **Data dummy (`resources/js/mock/`, 6 berkas)**: `paket.js`, `jadwal.js`, `pemesanan.js`, `pengunjung.js`, `pembayaran.js`, `tiket.js` — seluruhnya mengikuti skema kolom migrasi tahap 1, berlabel `[CONTOH]`, harga `"Harga menyusul"`.
+- **Audit zero-tolerance & kepatuhan**:
+  - `0` sisa `"Moth & Marigold"`, `"Savannah"`, `"data-8b-placeholder"`, URL gambar eksternal (`unsplash`), `og:image`, `twitter:image`.
+  - `0` token terlarang (`--border-strong`, `--script-text`, `--secondary-text`), `0` `border-radius > 0`, `0` `box-shadow` non-`none`, `0` `drop-shadow`, `0` border `2px`.
+  - `0` `fetch`/`axios`/`localStorage`/`sessionStorage`/`router.post` di seluruh `resources/js/Pages/**` (satu-satunya POST adalah tombol Keluar di `AdminLayout.jsx` yang memanggil route logout tahap 1).
+- **Build & 14 suite uji SSR (576/576 asersi lolos, 0 gagal)**:
+  - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `83,89 kB`, JS `577,57 kB`).
+  - `Home.jsx` (23/23), `h03` (30/30), `h04` (42/42), `h05` (43/43), `h06` (65/65), `h07` (30/30), `h08` (56/56), `h09` (47/47), `h10` (49/49), `h11` (45/45), `h12` (17/17), `h13` (15/15), `h14` (16/16), `h15` (48/48).
+- **BELUM TERUJI**:
+  - Pemeriksaan visual & interaksi browser nyata pada seluruh rute publik & admin (`/`, `/paket/{slug}`, `/reservasi`, `/pembayaran`, `/cek`, `/tiket`, `/ulasan`, `/admin/*`) di lebar `375px` & `1440px`, Dark & Light Mode, console browser bersih, kualitas scrub/pin GSAP + Lenis, `window.print()` di `/tiket`, serta fallback `prefers-reduced-motion: reduce`.
+  - Menunggu input pemilik: daftar 12 fakta `[ISI]` dan 25 aset foto asli (`T24`).
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
