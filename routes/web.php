@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminJadwalController;
+use App\Http\Controllers\Admin\AdminLaporanController;
 use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\Admin\AdminPembayaranController;
+use App\Http\Controllers\Admin\AdminPengunjungController;
 use App\Http\Controllers\Admin\AdminTiketController;
 use App\Http\Controllers\CekTiketController;
 use App\Http\Controllers\PembayaranController;
@@ -52,9 +55,8 @@ Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
     ->middleware('auth:admin')
     ->name('logout');
 
-Route::get('/admin/dashboard', function () {
-    return Inertia::render('Admin/Dashboard');
-})->middleware('auth:admin')->name('admin.dashboard');
+Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.dashboard');
 
 Route::get('/admin/paket', [AdminPaketController::class, 'index'])
     ->middleware('auth:admin')->name('admin.paket');
@@ -65,9 +67,8 @@ Route::put('/admin/paket/{paket}', [AdminPaketController::class, 'update'])
 Route::delete('/admin/paket/{paket}', [AdminPaketController::class, 'destroy'])
     ->middleware('auth:admin')->name('admin.paket.destroy');
 
-Route::get('/admin/pengunjung', function () {
-    return Inertia::render('Admin/Pengunjung');
-})->middleware('auth:admin')->name('admin.pengunjung');
+Route::get('/admin/pengunjung', [AdminPengunjungController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.pengunjung');
 
 Route::get('/admin/jadwal', [AdminJadwalController::class, 'index'])
     ->middleware('auth:admin')->name('admin.jadwal');
@@ -92,6 +93,7 @@ Route::post('/admin/pembayaran/{pembayaran}/verify', [AdminPembayaranController:
 Route::post('/admin/pembayaran/{pembayaran}/reject', [AdminPembayaranController::class, 'reject'])
     ->middleware('auth:admin')->name('admin.pembayaran.reject');
 
-Route::get('/admin/laporan', function () {
-    return Inertia::render('Admin/Laporan');
-})->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan', [AdminLaporanController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan/export', [AdminLaporanController::class, 'exportCsv'])
+    ->middleware('auth:admin')->name('admin.laporan.export');
