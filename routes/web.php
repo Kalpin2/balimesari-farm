@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReservasiController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -11,9 +12,10 @@ Route::get('/cek', function () {
     return Inertia::render('Cek');
 })->name('cek');
 
-Route::get('/reservasi', function () {
-    return Inertia::render('Reservasi');
-})->name('reservasi');
+Route::get('/reservasi', [ReservasiController::class, 'create'])->name('reservasi');
+Route::post('/reservasi', [ReservasiController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('reservasi.store');
 
 Route::get('/paket/{slug}', [PublicController::class, 'showPaket'])->name('paket.detail');
 

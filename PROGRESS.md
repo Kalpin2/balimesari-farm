@@ -1383,14 +1383,14 @@ Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih ker
 
 | # | Branch | Task | Status |
 |---|---|---|---|
-| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] branch `be/b01-data-publik-seed` selesai (2026-11-30, menunggu push/merge) |
-| B02 | `be/b02-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [ ] |
-| B03 | `be/b03-pembayaran-upload` | Halaman & upload bukti pembayaran + status menunggu verifikasi | [ ] |
-| B04 | `be/b04-cek-status-etiket` | Cek status booking + e-tiket & QR read-only | [ ] |
-| B05 | `be/b05-ulasan-publik` | Pengiriman & penampilan ulasan publik terverifikasi | [ ] |
-| B06 | `be/b06-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [ ] |
-| B07 | `be/b07-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in tiket & kelola pengunjung | [ ] |
-| B08 | `be/b08-admin-laporan-dashboard` | Dashboard operasional real-time, laporan & ekspor | [ ] |
+| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] main (PR #30, 2026-11-30) |
+| B02 | `be/b02-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [ ] |
+| B03 | `be/b03-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [x] branch `be/b03-reservasi-kuota` (2026-11-30, menunggu merge PR) |
+| B04 | `be/b04-pembayaran-upload` | Halaman & upload bukti pembayaran privat + proteksi akses & anti double pay | [ ] |
+| B05 | `be/b05-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in & restore kuota | [ ] |
+| B06 | `be/b06-cek-etiket-qr` | Cek status booking + akses e-tiket & QR terlindungi | [ ] |
+| B07 | `be/b07-dashboard-pengunjung-laporan` | Dashboard operasional real-time, data pengunjung, laporan & ekspor CSV aman | [ ] |
+| B08 | `be/b08-ulasan-notifikasi` | Ulasan pengunjung terverifikasi & log notifikasi | [ ] |
 
 ## B01 — Data Publik Read-Only, Seeder Awal, Keamanan Props & Feature Tests (2026-11-30)
 
@@ -1412,4 +1412,23 @@ Branch `be/b01-data-publik-seed` (dari `main` @ `ebeafba`):
   - `tests/Feature/ExampleTest.php` + `tests/Feature/PublicPagesTest.php`: `10 passed (115 assertions)` via `php artisan test`.
   - `php artisan migrate --force` & `php artisan db:seed`: sukses (`JadwalSeeder` 19 ms).
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `584.67 kB`).
+  - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.
+
+## B03 — Alur Reservasi Publik, Kunci Kuota Atomik & Pencegahan Double Submit (2026-11-30)
+
+Branch `be/b03-reservasi-kuota` (dari `main` @ `90551dc`):
+
+- **Validasi & Controller (`app/Http/`)**:
+  - `Requests/StoreReservasiRequest.php` (baru): normalisasi `nama`, `email`, `no_hp`, `instansi`, validasi ketatnya input pengunjung (`setuju` wajib diterima), serta pesan error berbahasa Indonesia (tanpa menerima `total_biaya`/`harga`/`status` dari client).
+  - `Controllers/ReservasiController.php` (baru):
+    - `create()`: query paket aktif + jadwal mendatang, dukung prefill aman dari query URL (`/reservasi?paket=...&jadwal=...&jumlah=...`), serta kirim `submissionToken` UUID.
+    - `store()`: kunci kuota atomik via `DB::transaction()` + `lockForUpdate()` + conditional `decrement('sisa_kuota')`, upsert `Pengunjung` berdasarkan email unik, hitung `total_biaya = harga * jumlah` di server, paksa `status = 'menunggu'`, dan pencegahan double submit idempoten berbasis `Cache::lock` + `idempotency_key` sebelum redirect ke `/pembayaran/{kode}`.
+  - `routes/web.php`: `GET /reservasi` dan `POST /reservasi` (`throttle:10,1`).
+- **Integrasi Frontend (`resources/js/Pages/`)**:
+  - `Reservasi.jsx`: memakai Inertia props real + handler `router.post('/reservasi')` dengan state `sedangKirim`, token idempotensi, penampilan galat server, prefill dari URL, serta tetap fallback aman ke data mock untuk uji SSR.
+  - `PaketDetail.jsx`: arahkan CTA `Lanjut isi data ↗` dalam mode live ke `/reservasi?paket=...&jadwal=...&jumlah=...`.
+- **Pengujian & Build**:
+  - `tests/Feature/ReservasiTest.php` (baru): 8 pengujian mencakup filter `GET /reservasi`, pengurangan kuota atomik, kekebalan terhadap manipulasi harga/status client, pencegahan double submit idempoten, penolakan overbooking, penolakan paket nonaktif/jadwal lampau, reuse pengunjung via email unik, dan validasi input/persetujuan.
+  - `php artisan test`: `18 passed (186 assertions)`.
+  - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `586.31 kB`).
   - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.
