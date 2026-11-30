@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
@@ -8,9 +8,10 @@ import PAKET from '../mock/paket';
 import JADWAL from '../mock/jadwal';
 
 /*
- * H15 — Wizard reservasi (halaman publik /reservasi).
- * Data lokal dari resources/js/mock/ (tanpa jaringan, tanpa penyimpanan).
- * Spek: design-new/ui-ref/desain/h15.md.
+ * H15 + B02 — Wizard reservasi (halaman publik /reservasi).
+ * Saat dijalankan lewat Laravel/Inertia, memakai props real (paketList, jadwalList,
+ * prefill, submissionToken) & mengirim POST /reservasi.
+ * Bila dirender langsung tanpa props pada uji SSR, fallback ke resources/js/mock/.
  */
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -38,6 +39,12 @@ const INTRO_LANGKAH = {
     4: 'Pembayaran Midtrans QRIS belum terhubung di prototipe ini — lihat catatan di panel.',
     5: 'E-tiket terbit setelah pembayaran diverifikasi admin.',
 };
+
+function formatRupiah(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${angka.toLocaleString('id-ID')}`;
+}
 
 function parseTanggal(tgl) {
     if (!tgl) return null;
@@ -77,11 +84,11 @@ export function jamRapat(mulai, selesai) {
     return `${formatJam(mulai)}–${formatJam(selesai)}`;
 }
 
-export function jadwalPaket(idPaket) {
+export function jadwalPaket(idPaket, daftarJadwal = JADWAL) {
     const target = Number(idPaket);
-    if (!target) return [];
-    return JADWAL
-        .filter((j) => j.id_paket === target)
+    if (!target || !Array.isArray(daftarJadwal)) return [];
+    return daftarJadwal
+        .filter((j) => Number(j.id_paket) === target)
         .sort((a, b) => (
             String(a.tanggal).localeCompare(String(b.tanggal)) ||
             String(a.jam_mulai).localeCompare(String(b.jam_mulai))
@@ -138,6 +145,27 @@ export function validasiData({ nama, hp, email, setuju }) {
 export function ringkasPesanan({ paket, jadwal, jumlah }) {
     const n = Number(jumlah);
     const jumlahTampil = Number.isInteger(n) && n > 0 ? n : 0;
+    const hargaSatuan = Number(paket?.harga || 0);
+    const adaHarga = Boolean(paket) && !Number.isNaN(hargaSatuan) && hargaSatuan > 0;
+
+    if (adaHarga) {
+        const totalAngka = hargaSatuan * jumlahTampil;
+        const totalLabel = jumlahTampil > 0 ? formatRupiah(totalAngka) : formatRupiah(hargaSatuan);
+
+        return {
+            namaPaket: paket.nama_paket,
+            jadwalTeks: jadwal
+                ? `${tanggalPanjang(jadwal.tanggal)} · sesi ${labelSesi(jadwal.jam_mulai).toLowerCase()}`
+                : 'Jadwal belum dipilih',
+            baris: [
+                {
+                    label: `${jumlahTampil} orang × ${formatRupiah(hargaSatuan)}`,
+                    nilai: jumlahTampil > 0 ? totalLabel : '—',
+                },
+            ],
+            total: jumlahTampil > 0 ? totalLabel : '—',
+        };
+    }
 
     return {
         namaPaket: paket ? paket.nama_paket : 'Paket belum dipilih',
@@ -153,7 +181,7 @@ export function ringkasPesanan({ paket, jadwal, jumlah }) {
     };
 }
 
-export function Ringkasan({ paket, jadwal, jumlah, dataSiap }) {
+export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false }) {
     const ringkas = ringkasPesanan({ paket, jadwal, jumlah });
 
     return (
@@ -178,9 +206,13 @@ export function Ringkasan({ paket, jadwal, jumlah, dataSiap }) {
             </dl>
 
             <div className="rsv__tahan">
-                <h3 className="rsv__kotak-judul">Belum ada kursi yang ditahan</h3>
+                <h3 className="rsv__kotak-judul">
+                    {isLive ? 'Kuota dikunci saat lanjut ke pembayaran' : 'Belum ada kursi yang ditahan'}
+                </h3>
                 <p className="rsv__kotak-teks">
-                    Prototipe ini tidak menyimpan data, jadi tidak ada batas waktu pembayaran. Nomor pesanan terbit setelah backend aktif.
+                    {isLive
+                        ? 'Pastikan jumlah pengunjung dan jadwal sudah sesuai. Setelah dikirim, kode pemesanan terbit dan sisa kuota sesi langsung diperbarui.'
+                        : 'Prototipe ini tidak menyimpan data, jadi tidak ada batas waktu pembayaran. Nomor pesanan terbit setelah backend aktif.'}
                 </p>
             </div>
 
@@ -193,7 +225,9 @@ export function Ringkasan({ paket, jadwal, jumlah, dataSiap }) {
 
             {dataSiap ? (
                 <p className="rsv__siap">
-                    Data siap dikirim — pengiriman ke server belum aktif di prototipe.
+                    {isLive
+                        ? 'Data pengunjung lengkap dan siap dikirim ke server.'
+                        : 'Data siap dikirim — pengiriman ke server belum aktif di prototipe.'}
                 </p>
             ) : null}
         </aside>
@@ -253,12 +287,28 @@ export function LangkahEtiket({ onAwal }) {
     );
 }
 
-export default function Reservasi({ langkahAwal = 1 }) {
+export default function Reservasi({
+    langkahAwal = 1,
+    paketList,
+    jadwalList,
+    prefill,
+    submissionToken = '',
+}) {
+    const page = usePage();
+    const serverErrors = page?.props?.errors || {};
+    const isLive = Array.isArray(paketList) && Array.isArray(jadwalList);
+    const sumberPaket = isLive ? paketList : PAKET;
+    const sumberJadwal = isLive ? jadwalList : JADWAL;
+
+    const initialLangkah = isLive
+        ? (prefill?.id_jadwal ? 3 : (prefill?.id_paket ? 2 : langkahAwal))
+        : langkahAwal;
+
     // Urutan state: langkah aktif + paket + jadwal + jumlah + data pengunjung + setuju.
-    const [langkah, setLangkah] = useState(langkahAwal);
-    const [idPaket, setIdPaket] = useState(null);
-    const [idJadwal, setIdJadwal] = useState(null);
-    const [jumlah, setJumlah] = useState('1');
+    const [langkah, setLangkah] = useState(initialLangkah);
+    const [idPaket, setIdPaket] = useState(isLive ? (prefill?.id_paket ?? null) : null);
+    const [idJadwal, setIdJadwal] = useState(isLive ? (prefill?.id_jadwal ?? null) : null);
+    const [jumlah, setJumlah] = useState(isLive && prefill?.jumlah ? String(prefill.jumlah) : '1');
     const [nama, setNama] = useState('');
     const [hp, setHp] = useState('');
     const [email, setEmail] = useState('');
@@ -266,10 +316,11 @@ export default function Reservasi({ langkahAwal = 1 }) {
     const [catatan, setCatatan] = useState('');
     const [setuju, setSetuju] = useState(false);
     const [sentuh, setSentuh] = useState({});
+    const [sedangKirim, setSedangKirim] = useState(false);
 
-    const paketAktif = PAKET.find((p) => p.id_paket === idPaket) || null;
-    const daftarJadwal = idPaket ? jadwalPaket(idPaket) : [];
-    const jadwalAktif = daftarJadwal.find((j) => j.id_jadwal === idJadwal) || null;
+    const paketAktif = sumberPaket.find((p) => Number(p.id_paket) === Number(idPaket)) || null;
+    const daftarJadwal = idPaket ? jadwalPaket(idPaket, sumberJadwal) : [];
+    const jadwalAktif = daftarJadwal.find((j) => Number(j.id_jadwal) === Number(idJadwal)) || null;
     const hasilJumlah = jadwalAktif
         ? validasiJumlah(jumlah, jadwalAktif.sisa_kuota)
         : { ok: false, pesan: null };
@@ -293,9 +344,41 @@ export default function Reservasi({ langkahAwal = 1 }) {
         setSentuh((prev) => (prev[kunci] ? prev : { ...prev, [kunci]: true }));
     }
 
+    function kirimReservasi() {
+        if (!hasilData.ok || !jadwalAktif || !hasilJumlah.ok) return;
+
+        if (!isLive) {
+            setLangkah(4);
+            return;
+        }
+
+        if (sedangKirim) return;
+
+        router.post(
+            '/reservasi',
+            {
+                id_jadwal: jadwalAktif.id_jadwal,
+                jumlah_pengunjung: Number(jumlah),
+                nama,
+                no_hp: hp,
+                email,
+                instansi,
+                setuju,
+                idempotency_key: submissionToken,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setSedangKirim(true),
+                onFinish: () => setSedangKirim(false),
+            },
+        );
+    }
+
     const teksSesiRincian = jadwalAktif
         ? `${labelSesi(jadwalAktif.jam_mulai)} · ${formatJam(jadwalAktif.jam_mulai)}`
         : 'Jadwal belum dipilih';
+
+    const pesanServerKuota = serverErrors.id_jadwal || serverErrors.jumlah_pengunjung;
 
     return (
         <>
@@ -368,8 +451,8 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                     <fieldset className="rsv__pilih">
                                         <legend className="sr-only">Pilih paket wisata</legend>
                                         <div className="rsv__paket-grid">
-                                            {PAKET.map((p) => {
-                                                const terpilih = idPaket === p.id_paket;
+                                            {sumberPaket.map((p) => {
+                                                const terpilih = Number(idPaket) === Number(p.id_paket);
                                                 return (
                                                     <label
                                                         key={p.id_paket}
@@ -390,7 +473,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                                             ) : null}
                                                         </span>
                                                         <span className="rsv__paket-desc">{p.deskripsi}</span>
-                                                        <span className="rsv__paket-harga">Harga menyusul</span>
+                                                        <span className="rsv__paket-harga">{formatRupiah(p.harga)}</span>
                                                     </label>
                                                 );
                                             })}
@@ -422,7 +505,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                         onChange={(e) => pilihPaket(e.target.value)}
                                     >
                                         <option value="">Pilih paket wisata</option>
-                                        {PAKET.map((p) => (
+                                        {sumberPaket.map((p) => (
                                             <option key={p.id_paket} value={p.id_paket}>
                                                 {p.nama_paket}
                                             </option>
@@ -433,13 +516,15 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                         <legend className="rsv__sub">Daftar sesi tersedia</legend>
                                         {daftarJadwal.length === 0 ? (
                                             <p className="rsv__pesan">
-                                                Pilih paket wisata untuk melihat daftar sesi.
+                                                {idPaket
+                                                    ? 'Belum ada sesi jadwal mendatang untuk paket ini.'
+                                                    : 'Pilih paket wisata untuk melihat daftar sesi.'}
                                             </p>
                                         ) : (
                                             <div className="rsv__sesi-list">
                                                 {daftarJadwal.map((j) => {
                                                     const penuh = j.sisa_kuota === 0;
-                                                    const terpilih = idJadwal === j.id_jadwal;
+                                                    const terpilih = Number(idJadwal) === Number(j.id_jadwal);
                                                     return (
                                                         <label
                                                             key={j.id_jadwal}
@@ -479,7 +564,10 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                                 ? `Maksimal ${jadwalAktif.sisa_kuota} orang untuk sesi ini.`
                                                 : 'Pilih sesi terlebih dahulu.'
                                         }
-                                        error={jadwalAktif && !hasilJumlah.ok ? hasilJumlah.pesan : undefined}
+                                        error={
+                                            (jadwalAktif && !hasilJumlah.ok ? hasilJumlah.pesan : undefined) ||
+                                            serverErrors.jumlah_pengunjung
+                                        }
                                     />
 
                                     <div className="rsv__aksi">
@@ -501,6 +589,12 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                 <div className="rsv__card">
                                     <h2 id="rsv-form-judul" className="rsv__label">Data pengunjung</h2>
 
+                                    {pesanServerKuota ? (
+                                        <p className="ui-field__error" role="alert">
+                                            {pesanServerKuota}
+                                        </p>
+                                    ) : null}
+
                                     <div className="rsv__fields">
                                         <FormField
                                             id="rsv-nama"
@@ -514,7 +608,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                                 tandaiSentuh('nama');
                                             }}
                                             onBlur={() => tandaiSentuh('nama')}
-                                            error={sentuh.nama ? hasilData.galat.nama : undefined}
+                                            error={(sentuh.nama ? hasilData.galat.nama : undefined) || serverErrors.nama}
                                         />
 
                                         <FormField
@@ -531,7 +625,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                                 tandaiSentuh('hp');
                                             }}
                                             onBlur={() => tandaiSentuh('hp')}
-                                            error={sentuh.hp ? hasilData.galat.hp : undefined}
+                                            error={(sentuh.hp ? hasilData.galat.hp : undefined) || serverErrors.no_hp}
                                         />
 
                                         <FormField
@@ -547,7 +641,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                                 tandaiSentuh('email');
                                             }}
                                             onBlur={() => tandaiSentuh('email')}
-                                            error={sentuh.email ? hasilData.galat.email : undefined}
+                                            error={(sentuh.email ? hasilData.galat.email : undefined) || serverErrors.email}
                                         />
 
                                         <FormField
@@ -557,6 +651,7 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                             placeholder="—"
                                             value={instansi}
                                             onChange={(e) => setInstansi(e.target.value)}
+                                            error={serverErrors.instansi}
                                         />
                                     </div>
 
@@ -651,9 +746,9 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                             />
                                             <span>Saya setuju dengan syarat kunjungan &amp; kebijakan pembatalan.</span>
                                         </label>
-                                        {sentuh.setuju && hasilData.galat.setuju ? (
+                                        {(sentuh.setuju && hasilData.galat.setuju) || serverErrors.setuju ? (
                                             <p className="ui-field__error" role="alert">
-                                                {hasilData.galat.setuju}
+                                                {(sentuh.setuju && hasilData.galat.setuju) || serverErrors.setuju}
                                             </p>
                                         ) : null}
                                     </div>
@@ -661,13 +756,11 @@ export default function Reservasi({ langkahAwal = 1 }) {
                                     <div className="rsv__aksi">
                                         <Button
                                             variant="primary"
-                                            disabled={!hasilData.ok}
+                                            disabled={!hasilData.ok || !jadwalAktif || !hasilJumlah.ok || sedangKirim}
                                             aria-describedby={!hasilData.ok ? 'rsv-lanjut-hint' : undefined}
-                                            onClick={() => {
-                                                if (hasilData.ok) setLangkah(4);
-                                            }}
+                                            onClick={kirimReservasi}
                                         >
-                                            Lanjut ke pembayaran
+                                            {sedangKirim ? 'Menyimpan...' : 'Lanjut ke pembayaran'}
                                         </Button>
                                         <span id="rsv-lanjut-hint" className="sr-only">
                                             Lengkapi nama, nomor HP, email, dan centang persetujuan.
@@ -696,12 +789,15 @@ export default function Reservasi({ langkahAwal = 1 }) {
                             jadwal={jadwalAktif}
                             jumlah={jumlah}
                             dataSiap={langkah >= 3 && hasilData.ok}
+                            isLive={isLive}
                         />
                     </div>
 
-                    <p className="rsv__catatan">
-                        [CONTOH] Halaman ini memakai data dummy di resources/js/mock/ — belum terhubung ke basis data dan tidak mengirim pesanan.
-                    </p>
+                    {!isLive ? (
+                        <p className="rsv__catatan">
+                            [CONTOH] Halaman ini memakai data dummy di resources/js/mock/ — belum terhubung ke basis data dan tidak mengirim pesanan.
+                        </p>
+                    ) : null}
                 </div>
             </main>
             <Footer />
