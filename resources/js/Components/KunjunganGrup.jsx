@@ -1,13 +1,15 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import useKunjunganGrupScene from '../hooks/useKunjunganGrupScene';
 import Photo from './Photo';
+import Button from './Button';
 import Icon from './Icon';
 
 /*
- * Bagian kunjungan grup (T10 & T20):
- * - Header 2 kolom + 6 foto dalam layout target flush bento grid 4 kolom x 2 baris
- *   (gap: 0; kol 1 & 4 portrait penuh 2 baris; kol 2 & 3 masing-masing 2 tile bertumpuk).
- * - T20: 6-Photo Stack -> Flush Bento Grid reversibel saat di-scroll (desktop >=1024px).
+ * Bagian kunjungan grup (T10, T20 & T24):
+ * - Atas: split judul di kiri, daftar jenis kunjungan bergaris 1px + tombol kotak tajam di kanan.
+ * - Bawah: kolase 6 foto bertumpuk miring secara organik di tengah yang melebar rapi
+ *   menjadi grid multi-kolom (bento 4 kolom x 2 baris, gap: 0, border 1px) saat di-hover,
+ *   difokuskan, atau diklik. Seluruh foto loading="eager".
  * - Minimal peserta & harga rombongan belum ditetapkan pemilik → [ISI].
  */
 const JENIS = [
@@ -69,7 +71,16 @@ const FOTO = [
 
 export default function KunjunganGrup() {
     const sectionRef = useRef(null);
+    const [expanded, setExpanded] = useState(false);
+
     useKunjunganGrupScene(sectionRef);
+
+    function handleKeyDown(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded((prev) => !prev);
+        }
+    }
 
     return (
         <section ref={sectionRef} id="grup" data-8b-section="events" className="ui-section grp" aria-labelledby="grup-title">
@@ -101,10 +112,28 @@ export default function KunjunganGrup() {
                             Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup
                             juga belum punya formulir sendiri — jalurnya menyusul <span className="grp__tag">[ISI]</span>.
                         </p>
+                        <Button variant="secondary" href="/reservasi" className="grp__cta">
+                            Ajukan kunjungan grup
+                        </Button>
                     </div>
                 </div>
 
-                <ul className="grp__board ev__board">
+                <ul
+                    className={expanded ? 'grp__board ev__board grp__board--open' : 'grp__board ev__board'}
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Kolase foto kunjungan grup, arahkan kursor atau fokus untuk melihat seluruh grid foto"
+                    onMouseEnter={() => setExpanded(true)}
+                    onMouseLeave={() => setExpanded(false)}
+                    onFocus={() => setExpanded(true)}
+                    onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                            setExpanded(false);
+                        }
+                    }}
+                    onClick={() => setExpanded((prev) => !prev)}
+                    onKeyDown={handleKeyDown}
+                >
                     {FOTO.map((item) => (
                         <li className="grp__ph ev__ph" key={item.label}>
                             <Photo
@@ -112,6 +141,7 @@ export default function KunjunganGrup() {
                                 src={item.src}
                                 label={item.label}
                                 alt={item.alt}
+                                loading="eager"
                                 className="grp__img"
                             />
                         </li>

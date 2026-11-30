@@ -4,8 +4,9 @@ import Button from './Button';
 import Photo from './Photo';
 
 /*
- * Bagian "Cek status reservasi" (T9 — sinkron geometri 1:1):
- * - Card solid tajam 0px tanpa shadow di atas foto full-bleed (.ct__room / .ct__card).
+ * Bagian "Cek status reservasi" (T9 & T24):
+ * - Foto kebun bernuansa tenang sebagai background full-bleed penuh (.cek__bg / .ct__room)
+ *   dengan kartu form solid tajam 0px tanpa shadow mengambang tepat di tengah (.cek__card / .ct__card).
  * - Input border-bottom: 1px solid var(--border) -> :focus 1px solid var(--primary) tanpa glow/shadow.
  * - Tombol submit hover crisp fill-swap (180ms).
  * - Format kode: `BMF-001`. Fungsi `periksaKode` dipisah supaya bisa diuji tanpa browser.
@@ -52,7 +53,8 @@ export default function CekStatus() {
                     ratio="3/2"
                     src="/images/cek/latar-kebun.jpg"
                     label="Foto: Suasana Kebun"
-                    alt="Panorama suasana hijau kebun Bali Mesari Farm sebagai latar belakang form cek status"
+                    alt="Panorama suasana hijau kebun Bali Mesari Farm bernuansa tenang sebagai latar belakang form cek status"
+                    loading="eager"
                     className="cek__bg-ph"
                 />
             </figure>

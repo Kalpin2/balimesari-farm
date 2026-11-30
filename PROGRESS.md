@@ -106,7 +106,7 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T21 | `ui/t21-animasi-hero` | Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`, tanpa kubah) + Script Slide-In intro | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] main (PR #26, 2026-11-29) |
-| T24 | `ui/t24-foto-asli` | pasang 25 foto landing page (100% stock non-copyright, <240 KB) | [x] branch `ui/t24-foto-asli` selesai (2026-11-29, menunggu push/merge) |
+| T24 | `ui/t24-foto-asli` | pasang 25 foto landing page + penyelarasan layout & interaksi foto editorial | [x] branch `ui/t24-foto-asli` selesai (2026-11-29, menunggu push/merge) |
 
 Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T24` & `H01`–`H15`) selesai 100%. Siap masuk Tahap 3 (Backend/Integrasi) setelah merge PR `ui/t24-foto-asli`.
 
@@ -1330,15 +1330,22 @@ Branch `ui/t23-verifikasi-akhir`. Menutup seluruh Tahap 2 UI/UX (`T0`–`T23` da
   - Pemeriksaan visual & interaksi browser nyata pada seluruh rute publik & admin (`/`, `/paket/{slug}`, `/reservasi`, `/pembayaran`, `/cek`, `/tiket`, `/ulasan`, `/admin/*`) di lebar `375px` & `1440px`, Dark & Light Mode, console browser bersih, kualitas scrub/pin GSAP + Lenis, `window.print()` di `/tiket`, serta fallback `prefers-reduced-motion: reduce`.
   - Menunggu input pemilik: daftar 12 fakta `[ISI]` dan 25 aset foto asli (`T24`).
 
-## T24 — integrasi 25 foto landing page (2026-11-29)
+## T24 — integrasi 25 foto & penyelarasan layout editorial landing page (2026-11-29)
 
-Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/images/` (100% foto stock non-copyright: 24 Pexels + 1 Wikimedia Commons, nol `backup-ai/`, nol `client-asli/`, nol duplikat URL). Seluruh 25 slot dikurasi mengacu pada metode `jeanpfs/stock-images` dan dikalibrasi secara visual terhadap hawa agro-wisata tropis dataran tinggi Bali (dari 3 foto referensi mood `client-asli/` tanpa menyalin file klien), termasuk penggantian 8 slot yang sebelumnya tidak cocok subjek/nuansa (`#3`, `#8`, `#9`, `#14`, `#18`, `#19`, `#21`, `#22`), seluruhnya color-graded editorial selaras `#08140D`/`#1B7A2C`, rasio presisi `3:2`/`3:4`/`1:1`, ukuran seluruh file `< 240 KB`.
+Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/images/` (100% foto stock non-copyright) serta menyelaraskan layout & interaksi foto 8 komponen landing page mengikuti struktur editorial referensi (tetap patuh zero-tolerance tokens: sudut `0px`, border `1px`, nol shadow, murni 9 warna inti):
 
 **Berkas yang dibuat/diubah:**
-- `public/images/{hero,paket,galeri,alur,grup,jadwal,ulasan,cek}/*.jpg` (25 file JPEG progresif teroptimasi `< 240 KB`).
-- `resources/js/Components/Photo.jsx` (tambah dukungan default `loading="lazy"` + `decoding="async"` dan override `loading="eager"` untuk Hero LCP).
-- `resources/js/Components/Hero.jsx`, `Paket.jsx`, `Galeri.jsx`, `Alur.jsx`, `KunjunganGrup.jsx`, `Jadwal.jsx`, `Ulasan.jsx`, `CekStatus.jsx`, dan `resources/js/mock/paket.js` (memasang seluruh 25 path `/images/...` dengan `alt` deskriptif berbahasa Indonesia, sudut `0px`, border `1px`, nol shadow).
-- `PROGRESS.md` (tandai `T23` main PR #26 & `T24` selesai di branch `ui/t24-foto-asli`).
+- `public/images/{hero,paket,galeri,alur,grup,jadwal,ulasan,cek}/*.jpg` (25 file foto stock non-copyright).
+- `resources/js/Components/Hero.jsx` & `resources/js/hooks/useHeroScene.js` (header tipografi raksasa di atas foto landscape full-bleed dengan `loading="eager"` dan `fetchPriority="high"`, serta lengkungan/arch gelap via `clip-path: ellipse(...)` saat scroll menuju blok pernyataan editorial gelap).
+- `resources/js/Components/Paket.jsx`, `resources/js/hooks/usePaketScene.js` & `resources/js/mock/paket.js` (split-screen 40% foto vertikal sticky `aspect-[3/4]` di kiri + 60% daftar paket bergaris `1px` di kanan, preload seluruh 4 foto agar perpindahan instan tanpa kedip saat hover/fokus/klik/scroll).
+- `resources/js/Components/Galeri.jsx` & `resources/js/hooks/useGaleriScene.js` (grid editorial 3×2 edge-to-edge tanpa gap dengan pembatas `1px` dan gradient overlay gelap halus di bagian bawah tiap foto untuk judul kapital dan subjudul lokasi/aktivitas 1 baris).
+- `resources/js/Components/Alur.jsx` (panel timeline 5 warna solid bergantian + foto `3/4` kanan dengan `loading="eager"` dan `decoding="sync"` di semua panel agar tidak pernah muncul kotak kosong saat scroll cepat).
+- `resources/js/Components/KunjunganGrup.jsx` & `resources/js/hooks/useKunjunganGrupScene.js` (header split judul kiri + daftar bergaris `1px` & tombol kotak tajam di kanan, serta kolase 6 foto bertumpuk miring organik di tengah yang melebar rapi menjadi bento grid 4×2 saat di-hover, difokuskan, atau diklik).
+- `resources/js/Components/Jadwal.jsx` (blok warna aksen penuh `--primary` dengan split 60% kiri daftar jadwal bergaris `1px` + tombol kotak tajam, dan 40% kanan foto vertikal tinggi penuh edge-to-edge).
+- `resources/js/Components/Ulasan.jsx` (tanpa avatar kecil; layout split 42% kiri foto `aspect-[3/4]` dan 58% kanan kartu kutipan editorial bergaris pembatas `1px`, tetap tanpa testimoni palsu).
+- `resources/js/Components/CekStatus.jsx` (foto kebun tenang full-bleed sebagai latar penuh dengan kartu form solid tajam `0px` mengambang tepat di tengah).
+- `resources/css/app.css` (penyelarasan CSS section landing `.hero*`, `.alr*`, `.gal*`, `.grp*`, `.cek*`, `.uls*`, `.jdw*`, `.paket*`, nol pelanggaran token).
+- `PROGRESS.md` (tandai `T24` selesai di branch `ui/t24-foto-asli`).
 - `.git/info/exclude` (lokal, tidak di-commit): mengecualikan folder sementara `t24-assets-kit/`.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)

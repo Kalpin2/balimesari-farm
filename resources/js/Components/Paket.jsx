@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import usePaketScene from '../hooks/usePaketScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -6,12 +6,11 @@ import Icon from './Icon';
 import { PAKET } from '../mock/paket';
 
 /*
- * Bagian paket wisata (T6 & T17):
- * - Sticky split-screen: kolom kiri position: sticky menahan tumpukan 4 foto
- *   (.bench__frame / .bench__deck / .bench__ph), kolom kanan daftar 4 paket
- *   dipisah 1px solid var(--border) (.bench__rows / .bench__row).
- * - T17: active highlight judul + bidirectional right-to-left clip-path wipe (desktop >=1024px).
- * - Harga dari data dummy = 0 → "Harga menyusul". Durasi & kuota → [ISI].
+ * Bagian paket wisata (T6, T17 & T24):
+ * - Split-screen 40% kolom kiri (position: sticky menahan satu frame foto vertikal
+ *   aspect-[3/4]) dan 60% kolom kanan (daftar 4 paket bergaris pemisah 1px).
+ * - Seluruh gambar paket di-preload (loading="eager" + Image preload) agar pergantian
+ *   gambar saat hover, fokus, klik, maupun scroll berlangsung instan tanpa kedip.
  */
 function rupiah(nilai) {
     if (!nilai) return null;
@@ -24,7 +23,17 @@ export default function Paket() {
     const [activeIdx, setActiveIdx] = useState(0);
     const sectionRef = useRef(null);
 
-    usePaketScene(sectionRef, setActiveIdx);
+    usePaketScene(sectionRef, activeIdx, setActiveIdx);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.Image !== 'function') return;
+        aktif.forEach((p) => {
+            if (p.gambar) {
+                const img = new window.Image();
+                img.src = p.gambar;
+            }
+        });
+    }, [aktif]);
 
     return (
         <section
@@ -51,7 +60,9 @@ export default function Paket() {
                                     ratio="3/4"
                                     src={p.gambar}
                                     label={p.foto}
-                                    alt={`${p.nama_paket} di Bali Mesari Farm — ${p.foto.replace(/^Foto:\s*/i, '')}`}
+                                    alt={p.alt || `${p.nama_paket} di Bali Mesari Farm — ${p.foto.replace(/^Foto:\s*/i, '')}`}
+                                    loading="eager"
+                                    decoding="sync"
                                     className="paket__ph"
                                 />
                             </figure>

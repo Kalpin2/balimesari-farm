@@ -1,5 +1,5 @@
 /*
- * Data dummy paket wisata (T6 prototipe UI). Bentuk mengikuti skema tahap 1
+ * Data dummy paket wisata (T6 & T24 prototipe UI). Bentuk mengikuti skema tahap 1
  * (tabel paket_wisata: id_paket, nama_paket, deskripsi, harga, status_aktif).
  * Nama paket = nama di seeder proposal. Harga 0 → ditampilkan "Harga menyusul".
  * Deskripsi [CONTOH]: hanya memakai fakta proposal (kebun anggur ±30 varietas,
@@ -41,6 +41,7 @@ export const PAKET = [
         status_aktif: true,
         foto: 'Foto: Kebun Anggur',
         gambar: '/images/paket/kebun-anggur.jpg',
+        alt: 'Lorong para-para kebun anggur hijau yang rimbun di Bali Mesari Farm',
     },
     {
         id_paket: 2,
@@ -54,6 +55,7 @@ export const PAKET = [
         status_aktif: true,
         foto: 'Foto: Kebun Sayur',
         gambar: '/images/paket/kebun-sayur.jpg',
+        alt: 'Bedeng tanaman sayuran hijau segar di area kebun sayur Bali Mesari Farm',
     },
     {
         id_paket: 3,
@@ -67,6 +69,7 @@ export const PAKET = [
         status_aktif: true,
         foto: 'Foto: Kolam Lele',
         gambar: '/images/paket/kolam-lele.jpg',
+        alt: 'Kolam budi daya ikan lele dengan pengamatan air dan pakan di Bali Mesari Farm',
     },
     {
         id_paket: 4,
@@ -80,6 +83,7 @@ export const PAKET = [
         status_aktif: true,
         foto: 'Foto: Kandang Kambing',
         gambar: '/images/paket/kandang-kambing.jpg',
+        alt: 'Kandang kayu dan kambing ternak di area peternakan Bali Mesari Farm',
     },
 ];
 

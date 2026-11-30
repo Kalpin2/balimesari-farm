@@ -1,16 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { getMotionGlobals, MQ_DESKTOP_MOTION } from './motion';
 
 /*
- * T17 — Paket Wisata: Sticky Split-Screen + Active Highlight + Bidirectional RTL Image Wipe:
+ * T17 & T24 — Paket Wisata: Sticky Split-Screen + Active Highlight + Bidirectional RTL Image Wipe:
  * - Hanya aktif di desktop >= 1024px dengan prefers-reduced-motion: no-preference.
- * - Saat item kanan memasuki area tengah viewport (start: "top 55%", end: "bottom 45%"):
- *   (a) judul aktif berubah warna (--primary terang / --secondary gelap), item lain --text;
- *   (b) foto kiri berganti dengan horizontal wipe kanan-ke-kiri:
- *       clip-path: inset(0% 0% 0% 100%) -> inset(0% 0% 0% 0%), 0.55s power3.inOut,
- *       reversibel saat scroll naik.
+ * - Merespons baik perpindahan scroll maupun hover/fokus/klik pada item kanan:
+ *   foto kiri berganti mulus dengan horizontal wipe kanan-ke-kiri
+ *   (clip-path: inset(0% 0% 0% 100%) -> inset(0% 0% 0% 0%), 0.55s power3.inOut).
  */
-export default function usePaketScene(sectionRef, onActiveChange) {
+export default function usePaketScene(sectionRef, activeIdx, onActiveChange) {
+    const stateRef = useRef({ current: 0, zCounter: 10, slides: [], animReady: false });
+
     useEffect(() => {
         const section = sectionRef?.current;
         const { gsap, ScrollTrigger } = getMotionGlobals();
@@ -26,9 +26,12 @@ export default function usePaketScene(sectionRef, onActiveChange) {
                 if (count < 2) return undefined;
 
                 section.setAttribute('data-paket-anim', 'true');
-
-                let current = 0;
-                let zCounter = count + 2;
+                stateRef.current = {
+                    current: 0,
+                    zCounter: count + 2,
+                    slides: slides.slice(0, count),
+                    animReady: true,
+                };
 
                 slides.slice(0, count).forEach((slide, i) => {
                     gsap.set(slide, {
@@ -38,54 +41,23 @@ export default function usePaketScene(sectionRef, onActiveChange) {
                     });
                 });
 
-                const activate = (nextIndex) => {
-                    if (typeof onActiveChange === 'function') {
-                        onActiveChange(nextIndex);
-                    }
-
-                    if (nextIndex === current) return;
-
-                    const prevSlide = slides[current];
-                    const nextSlide = slides[nextIndex];
-                    current = nextIndex;
-
-                    if (prevSlide) {
-                        gsap.killTweensOf(prevSlide);
-                        gsap.set(prevSlide, {
-                            clipPath: 'inset(0% 0% 0% 0%)',
-                            zIndex: zCounter - 1,
-                        });
-                    }
-
-                    if (nextSlide) {
-                        zCounter += 1;
-                        gsap.killTweensOf(nextSlide);
-                        gsap.set(nextSlide, { zIndex: zCounter, opacity: 1 });
-                        gsap.fromTo(
-                            nextSlide,
-                            { clipPath: 'inset(0% 0% 0% 100%)' },
-                            {
-                                clipPath: 'inset(0% 0% 0% 0%)',
-                                duration: 0.55,
-                                ease: 'power3.inOut',
-                                overwrite: 'auto',
-                            }
-                        );
-                    }
-                };
-
                 rows.slice(0, count).forEach((row, i) => {
                     ScrollTrigger.create({
                         trigger: row,
                         start: 'top 55%',
                         end: 'bottom 45%',
                         invalidateOnRefresh: true,
-                        onEnter: () => activate(i),
-                        onEnterBack: () => activate(i),
+                        onEnter: () => {
+                            if (typeof onActiveChange === 'function') onActiveChange(i);
+                        },
+                        onEnterBack: () => {
+                            if (typeof onActiveChange === 'function') onActiveChange(i);
+                        },
                     });
                 });
 
                 return () => {
+                    stateRef.current.animReady = false;
                     section.removeAttribute('data-paket-anim');
                 };
             });
@@ -93,4 +65,39 @@ export default function usePaketScene(sectionRef, onActiveChange) {
 
         return () => ctx.revert();
     }, [sectionRef, onActiveChange]);
+
+    useEffect(() => {
+        const { gsap } = getMotionGlobals();
+        const st = stateRef.current;
+        if (!gsap || !st.animReady) return;
+        if (activeIdx === st.current) return;
+
+        const prevSlide = st.slides[st.current];
+        const nextSlide = st.slides[activeIdx];
+        st.current = activeIdx;
+
+        if (prevSlide) {
+            gsap.killTweensOf(prevSlide);
+            gsap.set(prevSlide, {
+                clipPath: 'inset(0% 0% 0% 0%)',
+                zIndex: st.zCounter - 1,
+            });
+        }
+
+        if (nextSlide) {
+            st.zCounter += 1;
+            gsap.killTweensOf(nextSlide);
+            gsap.set(nextSlide, { zIndex: st.zCounter, opacity: 1 });
+            gsap.fromTo(
+                nextSlide,
+                { clipPath: 'inset(0% 0% 0% 100%)' },
+                {
+                    clipPath: 'inset(0% 0% 0% 0%)',
+                    duration: 0.45,
+                    ease: 'power3.inOut',
+                    overwrite: 'auto',
+                }
+            );
+        }
+    }, [activeIdx]);
 }

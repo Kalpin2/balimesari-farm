@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import useJadwalScene from '../hooks/useJadwalScene';
-import Section from './Section';
 import Photo from './Photo';
 import Button from './Button';
 import Icon from './Icon';
@@ -8,15 +7,11 @@ import { PAKET } from '../mock/paket';
 import { JADWAL } from '../mock/jadwal';
 
 /*
- * Bagian jadwal kunjungan (T7). Diadaptasi dari section `school` template
- * (daftar bertanggal + satu foto), tetapi isinya jadwal per paket, bukan kelas.
- *
- * Isi tiap baris: tanggal (`<time>`), sesi jam, nama paket, sisa kuota,
- * tombol "Pilih". Baris dengan sisa_kuota 0 ditandai "Penuh" dan tombolnya
- * nonaktif — penanda bukan hanya warna (teks + aria-disabled).
- *
- * Nama hari/bulan ditulis manual, bukan lewat Intl: hasil Intl bisa berbeda
- * antara server (Node) dan browser sehingga memicu peringatan hidrasi.
+ * Bagian jadwal kunjungan (T7, T19 & T24):
+ * - Blok warna aksen penuh (--primary) dengan split 60% kiri (judul editorial,
+ *   deskripsi, daftar jadwal/kuota bergaris 1px, tombol kotak tajam) dan 40% kanan
+ *   berupa satu foto vertikal tinggi penuh edge-to-edge (h-full w-full object-cover).
+ * - Nama hari/bulan ditulis manual (bukan Intl) agar SSR dan browser identik.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
@@ -38,16 +33,26 @@ export default function Jadwal() {
     useJadwalScene(sectionRef);
 
     return (
-        <Section
+        <section
             ref={sectionRef}
             id="jadwal"
             data-8b-section="school"
-            eyebrow="Jadwal kunjungan"
-            title="Pilih tanggal dan sesi"
-            intro="Kunjungan dibagi menjadi dua sesi per hari. Sisa kuota berkurang sesuai jumlah pengunjung yang didaftarkan, jadi satu sesi bisa penuh."
+            className="jdw-sec"
+            aria-labelledby="jadwal-title"
         >
             <div className="jdw">
-                <div className="jdw__main">
+                <div className="jdw__left">
+                    <header className="jdw__head">
+                        <p className="jdw__eyebrow">Jadwal kunjungan</p>
+                        <h2 id="jadwal-title" className="jdw__title">
+                            Pilih tanggal dan sesi
+                        </h2>
+                        <p className="jdw__intro">
+                            Kunjungan dibagi menjadi dua sesi per hari. Sisa kuota berkurang sesuai jumlah pengunjung
+                            yang didaftarkan, jadi satu sesi bisa penuh.
+                        </p>
+                    </header>
+
                     <p className="jdw__note">
                         Tanggal, jam, dan angka kuota di bawah masih contoh <span className="jdw__tag">[CONTOH]</span> —
                         kuota per sesi menyusul <span className="jdw__tag">[ISI]</span>.
@@ -88,16 +93,26 @@ export default function Jadwal() {
                             );
                         })}
                     </ul>
+
+                    <div className="jdw__foot">
+                        <Button variant="secondary" href="/reservasi" className="jdw__main-cta">
+                            Reservasi jadwal kunjungan
+                        </Button>
+                    </div>
                 </div>
 
-                <Photo
-                    ratio="3/2"
-                    src="/images/jadwal/kelas-edukasi.jpg"
-                    label="Foto: Kelas Edukasi Anak"
-                    alt="Sesi kelas edukasi dan tur terpandu di area kebun hijau Bali Mesari Farm"
-                    className="jdw__ph sc__ph"
-                />
+                <figure className="jdw__media">
+                    <Photo
+                        ratio="3/4"
+                        src="/images/jadwal/kelas-edukasi.jpg"
+                        label="Foto: Kelas Edukasi Anak"
+                        alt="Sesi kelas edukasi dan tur terpandu di area kebun hijau Bali Mesari Farm"
+                        loading="eager"
+                        decoding="sync"
+                        className="jdw__ph sc__ph"
+                    />
+                </figure>
             </div>
-        </Section>
+        </section>
     );
 }
