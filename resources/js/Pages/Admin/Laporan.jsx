@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import PEMESANAN from '../../mock/pemesanan';
@@ -6,9 +7,10 @@ import PAKET from '../../mock/paket';
 import JADWAL from '../../mock/jadwal';
 
 /*
- * H09 Laporan (prototipe). Data statis dihitung dari mock/pemesanan.js,
- * mock/paket.js, dan mock/jadwal.js — keadaan memuat/galat tidak berlaku
- * (tanpa jaringan). Semua tombol ekspor dinonaktifkan (tanpa POST/berkas).
+ * H09 + B07 — Laporan Admin.
+ * Saat menerima prop laporan dari Laravel/Inertia, menampilkan agregasi real
+ * pendapatan, pemesanan, rekap per paket, dan ekspor CSV aman.
+ * Tanpa prop server (uji SSR), fallback ke data mock/ untuk 100% kompatibilitas h09.
  */
 const BULAN_PANJANG = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -105,34 +107,53 @@ export function persenBatang(daftar) {
 }
 
 export function rupiah() {
-    // Harga di mock/paket.js masih 0; ganti ke format harga × pengunjung saat harga ditetapkan.
     return 'Harga menyusul';
+}
+
+function formatPendapatan(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Rp0';
+    return `Rp${Math.round(angka).toLocaleString('id-ID')}`;
 }
 
 const DAFTAR_PERIODE = Array.from(
     new Set(PEMESANAN.map((p) => periodeDari(p.tanggal_pemesanan)).filter(Boolean)),
 ).sort((a, b) => b.localeCompare(a));
 
-export default function Laporan() {
-    const [periode, setPeriode] = useState(DAFTAR_PERIODE[0] ?? '');
+export default function Laporan({ laporan }) {
+    const isLive = Boolean(laporan);
+    const [periodeMock, setPeriodeMock] = useState(DAFTAR_PERIODE[0] ?? '');
 
-    const daftar = pemesananPeriode(PEMESANAN, periode);
+    const daftarPeriode = isLive ? laporan.daftarPeriode : DAFTAR_PERIODE;
+    const periode = isLive ? laporan.periodeAktif : periodeMock;
+    const daftarMock = pemesananPeriode(PEMESANAN, periodeMock);
     const labelPeriode = bulanLabel(periode);
-    const total = ringkas(daftar);
-    const mingguan = perMinggu(daftar);
+
+    const total = isLive ? laporan.summary : ringkas(daftarMock);
+    const mingguan = isLive ? laporan.mingguan : perMinggu(daftarMock);
     const persen = persenBatang(mingguan);
     const maksMinggu = Math.max(0, ...mingguan.map((m) => m.n));
-    const rekap = perPaket(daftar);
+    const rekap = isLive ? laporan.rekapPaket : perPaket(daftarMock);
     const labelGrafik = `Pemesanan per minggu: ${mingguan.map((m) => `${m.label} ${m.n}`).join(', ')}`;
+
+    function pilihPeriode(val) {
+        if (!isLive) {
+            setPeriodeMock(val);
+            return;
+        }
+        router.visit(`/admin/laporan?periode=${encodeURIComponent(val)}`);
+    }
 
     return (
         <AdminLayout judul="Laporan">
             <div className="lpr">
                 <h1 className="adm__h1">Laporan</h1>
                 <p className="lpr__sub">Rekap kunjungan &amp; pendapatan · {labelPeriode.judul}</p>
-                <p className="lpr__note">
-                    [CONTOH] Angka di halaman ini dihitung dari data dummy resources/js/mock/ — belum terhubung ke basis data.
-                </p>
+                {!isLive ? (
+                    <p className="lpr__note">
+                        [CONTOH] Angka di halaman ini dihitung dari data dummy resources/js/mock/ — belum terhubung ke basis data.
+                    </p>
+                ) : null}
 
                 <div className="lpr__bar">
                     <div className="lpr__filter">
@@ -141,34 +162,42 @@ export default function Laporan() {
                             id="lpr-periode"
                             className="lpr__select"
                             value={periode}
-                            onChange={(e) => setPeriode(e.target.value)}
+                            onChange={(e) => pilihPeriode(e.target.value)}
                         >
-                            {DAFTAR_PERIODE.map((p) => (
+                            {daftarPeriode.map((p) => (
                                 <option key={p} value={p}>{bulanLabel(p).rentang}</option>
                             ))}
                         </select>
                     </div>
 
                     <div className="lpr__ekspor">
-                        <Button
-                            variant="secondary"
-                            disabled
-                            aria-disabled="true"
-                            aria-describedby="lpr-ekspor-hint"
-                        >
-                            Ekspor PDF
-                        </Button>
-                        <Button
-                            variant="primary"
-                            disabled
-                            aria-disabled="true"
-                            aria-describedby="lpr-ekspor-hint"
-                        >
-                            Ekspor Excel
-                        </Button>
-                        <span id="lpr-ekspor-hint" className="sr-only">
-                            Mode prototipe — ekspor belum tersedia.
-                        </span>
+                        {isLive ? (
+                            <a href={laporan.exportUrl} className="ui-btn ui-btn--primary">
+                                Unduh CSV
+                            </a>
+                        ) : (
+                            <>
+                                <Button
+                                    variant="secondary"
+                                    disabled
+                                    aria-disabled="true"
+                                    aria-describedby="lpr-ekspor-hint"
+                                >
+                                    Ekspor PDF
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    disabled
+                                    aria-disabled="true"
+                                    aria-describedby="lpr-ekspor-hint"
+                                >
+                                    Ekspor Excel
+                                </Button>
+                                <span id="lpr-ekspor-hint" className="sr-only">
+                                    Mode prototipe — ekspor belum tersedia.
+                                </span>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -183,7 +212,9 @@ export default function Laporan() {
                     </div>
                     <div className="lpr__kartu">
                         <p className="lpr__kartu-label">Pendapatan</p>
-                        <p className="lpr__kartu-nilai">{rupiah(0)}</p>
+                        <p className="lpr__kartu-nilai">
+                            {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
+                        </p>
                     </div>
                 </div>
 
@@ -225,7 +256,9 @@ export default function Laporan() {
 
                     <div className="lpr__scroll" tabIndex={0} role="region" aria-label="Rekap per paket">
                         <table className="lpr__table">
-                            <caption className="sr-only">Rekap pemesanan per paket [CONTOH]</caption>
+                            <caption className="sr-only">
+                                {isLive ? 'Rekap pemesanan per paket' : 'Rekap pemesanan per paket [CONTOH]'}
+                            </caption>
                             <colgroup>
                                 <col />
                                 <col />
@@ -246,7 +279,7 @@ export default function Laporan() {
                                         <td className="lpr__paket">{r.nama_paket}</td>
                                         <td>{r.reservasi}</td>
                                         <td>{r.pengunjung}</td>
-                                        <td>{rupiah(0)}</td>
+                                        <td>{isLive ? formatPendapatan(r.pendapatan) : rupiah(0)}</td>
                                     </tr>
                                 )) : (
                                     <tr>
@@ -260,7 +293,7 @@ export default function Laporan() {
 
                 <footer className="lpr__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>Data diperbarui [CONTOH] 12.40 WITA</span>
+                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
                 </footer>
             </div>
         </AdminLayout>

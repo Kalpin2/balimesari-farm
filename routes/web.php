@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminLaporanController;
+use App\Http\Controllers\Admin\AdminPengunjungController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -56,17 +59,15 @@ Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
     ->middleware('auth:admin')
     ->name('logout');
 
-Route::get('/admin/dashboard', function () {
-    return Inertia::render('Admin/Dashboard');
-})->middleware('auth:admin')->name('admin.dashboard');
+Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.dashboard');
 
 Route::get('/admin/paket', function () {
     return Inertia::render('Admin/Paket');
 })->middleware('auth:admin')->name('admin.paket');
 
-Route::get('/admin/pengunjung', function () {
-    return Inertia::render('Admin/Pengunjung');
-})->middleware('auth:admin')->name('admin.pengunjung');
+Route::get('/admin/pengunjung', [AdminPengunjungController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.pengunjung');
 
 Route::get('/admin/jadwal', function () {
     return Inertia::render('Admin/Jadwal');
@@ -80,6 +81,7 @@ Route::get('/admin/pembayaran', function () {
     return Inertia::render('Admin/Pembayaran');
 })->middleware('auth:admin')->name('admin.pembayaran');
 
-Route::get('/admin/laporan', function () {
-    return Inertia::render('Admin/Laporan');
-})->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan', [AdminLaporanController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan/export', [AdminLaporanController::class, 'exportCsv'])
+    ->middleware('auth:admin')->name('admin.laporan.export');

@@ -7,45 +7,41 @@ import { JADWAL } from '../../mock/jadwal';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
 /*
- * H03 — Dashboard admin (prototipe): 3 kartu ringkasan + tabel pemesanan terbaru.
- *
- * Keadaan memuat TIDAK dirender: semua data statis dari resources/js/mock/,
- * tanpa jaringan/fetch, jadi tidak ada momen "memuat" untuk ditampilkan —
- * skeleton hanya akan menambah kebisingan.
- *
- * "Hari ini" = tanggal tetap [CONTOH], bukan new Date(): halaman harus
- * deterministik (render server dan uji) dan tidak berubah sendiri besok.
+ * H03 + B07 — Dashboard admin.
+ * Saat menerima props stats & pemesananTerbaru dari server, menampilkan data operasional real-time.
+ * Tanpa props server (uji SSR), fallback ke data statis mock/ untuk render deterministik.
  */
 const HARI_INI = '2026-11-09'; // [CONTOH]
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tanggalID = (iso) => `${parseInt(iso.slice(8), 10)} ${BULAN[parseInt(iso.slice(5, 7), 10) - 1]} ${iso.slice(0, 4)}`;
-const jamID = (jam) => jam.replace(':', '.');
+const jamID = (jam) => String(jam || '').replace(':', '.');
 
-function labelJadwal(idJadwal) {
+function labelJadwalMock(idJadwal) {
     const j = JADWAL.find((x) => x.id_jadwal === idJadwal);
     const p = j && PAKET.find((x) => x.id_paket === j.id_paket);
     if (!j || !p) return '[ISI]';
     return `${tanggalID(j.tanggal)} · ${jamID(j.jam_mulai)}–${jamID(j.jam_selesai)} · ${p.nama_paket} [CONTOH]`;
 }
 
-// Keputusan PM: kartu sisa kuota = jumlah sisa_kuota SEMUA jadwal hari ini.
-const jadwalHariIni = JADWAL.filter((j) => j.tanggal === HARI_INI);
-const sisaKuota = jadwalHariIni.reduce((t, j) => t + j.sisa_kuota, 0);
-const totalKuota = jadwalHariIni.reduce((t, j) => t + j.kuota, 0);
+function formatTotalRp(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${Math.round(angka).toLocaleString('id-ID')}`;
+}
 
-// Keputusan PM: menunggu verifikasi dihitung dari status pemesanan (mock
-// pembayaran belum ada), bukan dari tabel pembayaran.
-const pemesananHariIni = PEMESANAN.filter((p) => p.tanggal_pemesanan.startsWith(HARI_INI)).length;
-const menungguVerifikasi = PEMESANAN.filter((p) => p.status === 'menunggu').length;
+const jadwalHariIniMock = JADWAL.filter((j) => j.tanggal === HARI_INI);
+const sisaKuotaMock = jadwalHariIniMock.reduce((t, j) => t + j.sisa_kuota, 0);
+const totalKuotaMock = jadwalHariIniMock.reduce((t, j) => t + j.kuota, 0);
+const pemesananHariIniMock = PEMESANAN.filter((p) => p.tanggal_pemesanan.startsWith(HARI_INI)).length;
+const menungguVerifikasiMock = PEMESANAN.filter((p) => p.status === 'menunggu').length;
 
-const KARTU = [
-    { label: 'Pemesanan hari ini', nilai: `${pemesananHariIni} [CONTOH]`, ket: `${tanggalID(HARI_INI)} [CONTOH]` },
-    { label: 'Sisa kuota hari ini', nilai: `${sisaKuota} dari ${totalKuota} [CONTOH]`, ket: `Jumlah semua jadwal ${tanggalID(HARI_INI)} [CONTOH]` },
-    { label: 'Menunggu verifikasi', nilai: `${menungguVerifikasi} [CONTOH]`, ket: 'Pemesanan berstatus menunggu' },
+const KARTU_MOCK = [
+    { label: 'Pemesanan hari ini', nilai: `${pemesananHariIniMock} [CONTOH]`, ket: `${tanggalID(HARI_INI)} [CONTOH]` },
+    { label: 'Sisa kuota hari ini', nilai: `${sisaKuotaMock} dari ${totalKuotaMock} [CONTOH]`, ket: `Jumlah semua jadwal ${tanggalID(HARI_INI)} [CONTOH]` },
+    { label: 'Menunggu verifikasi', nilai: `${menungguVerifikasiMock} [CONTOH]`, ket: 'Pemesanan berstatus menunggu' },
 ];
 
-// Format ID sengaja [CONTOH]: format ID pemesanan belum ditetapkan pemilik.
 const idTampil = (id) => `PM-${String(id).padStart(3, '0')}`;
 
 const STATUS = {
@@ -64,17 +60,31 @@ function BadgeStatus({ status }) {
     );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ stats, pemesananTerbaru }) {
+    const isLive = Boolean(stats) && Array.isArray(pemesananTerbaru);
+
+    const kartu = isLive
+        ? [
+            { label: 'Pemesanan hari ini', nilai: String(stats.pemesananHariIni), ket: tanggalID(stats.tanggal) },
+            { label: 'Sisa kuota hari ini', nilai: `${stats.sisaKuotaHariIni} dari ${stats.totalKuotaHariIni}`, ket: `Semua jadwal ${tanggalID(stats.tanggal)}` },
+            { label: 'Menunggu verifikasi', nilai: String(stats.menungguVerifikasi), ket: 'Pemesanan berstatus menunggu' },
+        ]
+        : KARTU_MOCK;
+
+    const daftarPemesanan = isLive ? pemesananTerbaru : PEMESANAN;
+
     return (
         <AdminLayout judul="Dashboard">
             <h1 className="adm__h1">Dashboard</h1>
             <p className="adm__note">
-                Angka di halaman ini [CONTOH] — belum terhubung ke basis data.
+                {isLive
+                    ? 'Ringkasan operasional Bali Mesari Farm secara real-time.'
+                    : 'Angka di halaman ini [CONTOH] — belum terhubung ke basis data.'}
             </p>
 
             <div className="dsh">
                 <div className="dsh__cards">
-                    {KARTU.map(({ label, nilai, ket }) => (
+                    {kartu.map(({ label, nilai, ket }) => (
                         <Card key={label} className="dsh__card">
                             <p className="dsh__card-label">{label}</p>
                             <p className="dsh__card-value">{nilai}</p>
@@ -86,18 +96,28 @@ export default function Dashboard() {
                 <section aria-labelledby="dsh-terbaru">
                     <div className="dsh__head">
                         <h2 id="dsh-terbaru" className="dsh__h2">Pemesanan terbaru</h2>
-                        <Button variant="secondary" disabled>
-                            Lihat semua — Segera hadir
-                        </Button>
+                        {isLive ? (
+                            <Button variant="secondary" href="/admin/pembayaran">
+                                Kelola pembayaran
+                            </Button>
+                        ) : (
+                            <Button variant="secondary" disabled>
+                                Lihat semua — Segera hadir
+                            </Button>
+                        )}
                     </div>
 
-                    {PEMESANAN.length === 0 ? (
-                        <p className="dsh__kosong">Belum ada pemesanan pada contoh ini.</p>
+                    {daftarPemesanan.length === 0 ? (
+                        <p className="dsh__kosong">
+                            {isLive ? 'Belum ada pemesanan tercatat.' : 'Belum ada pemesanan pada contoh ini.'}
+                        </p>
                     ) : (
                         <div className="dsh__scroll">
                             <table className="dsh__table">
                                 <caption className="sr-only">
-                                    Empat pemesanan contoh terbaru: pengunjung, jadwal, jumlah orang, total, dan status.
+                                    {isLive
+                                        ? 'Daftar pemesanan terbaru pengunjung Bali Mesari Farm.'
+                                        : 'Empat pemesanan contoh terbaru: pengunjung, jadwal, jumlah orang, total, dan status.'}
                                 </caption>
                                 <thead>
                                     <tr>
@@ -110,13 +130,29 @@ export default function Dashboard() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {PEMESANAN.map((p) => {
+                                    {daftarPemesanan.map((p) => {
+                                        if (isLive) {
+                                            const jdw = p.tanggal_kunjungan
+                                                ? `${tanggalID(p.tanggal_kunjungan)} · ${jamID(p.jam_mulai)}–${jamID(p.jam_selesai)} · ${p.paket}`
+                                                : p.paket;
+                                            return (
+                                                <tr key={p.id_pemesanan}>
+                                                    <td>{p.kode}</td>
+                                                    <td>{p.pengunjung}</td>
+                                                    <td>{jdw}</td>
+                                                    <td>{p.jumlah_pengunjung} orang</td>
+                                                    <td>{formatTotalRp(p.total_biaya)}</td>
+                                                    <td><BadgeStatus status={p.status} /></td>
+                                                </tr>
+                                            );
+                                        }
+
                                         const u = PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
                                         return (
                                             <tr key={p.id_pemesanan}>
                                                 <td>{idTampil(p.id_pemesanan)}</td>
                                                 <td>{u ? u.nama : '[ISI]'}</td>
-                                                <td>{labelJadwal(p.id_jadwal)}</td>
+                                                <td>{labelJadwalMock(p.id_jadwal)}</td>
                                                 <td>{p.jumlah_pengunjung} orang</td>
                                                 <td>Harga menyusul</td>
                                                 <td><BadgeStatus status={p.status} /></td>
