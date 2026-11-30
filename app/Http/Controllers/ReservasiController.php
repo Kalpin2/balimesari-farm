@@ -101,6 +101,8 @@ class ReservasiController extends Controller
             $existingKode = Cache::get($idemCacheKey);
 
             if (is_string($existingKode) && $existingKode !== '') {
+                $this->rememberVerifiedBooking($request, $existingKode);
+
                 return redirect()
                     ->route('pembayaran.kode', ['kode' => $existingKode])
                     ->with('success', "Reservasi {$existingKode} sudah tercatat.");
@@ -119,6 +121,8 @@ class ReservasiController extends Controller
                 return $kode;
             });
 
+            $this->rememberVerifiedBooking($request, $kodeBooking);
+
             return redirect()
                 ->route('pembayaran.kode', ['kode' => $kodeBooking])
                 ->with('success', "Reservasi {$kodeBooking} berhasil dibuat. Silakan lanjutkan pembayaran.");
@@ -126,10 +130,20 @@ class ReservasiController extends Controller
 
         $pemesanan = $this->createReservationTransaction($validated);
         $kodeBooking = $pemesanan->kode_booking;
+        $this->rememberVerifiedBooking($request, $kodeBooking);
 
         return redirect()
             ->route('pembayaran.kode', ['kode' => $kodeBooking])
             ->with('success', "Reservasi {$kodeBooking} berhasil dibuat. Silakan lanjutkan pembayaran.");
+    }
+
+    private function rememberVerifiedBooking(Request $request, string $kodeBooking): void
+    {
+        $verified = (array) $request->session()->get('verified_bookings', []);
+        if (!in_array($kodeBooking, $verified, true)) {
+            $verified[] = $kodeBooking;
+            $request->session()->put('verified_bookings', $verified);
+        }
     }
 
     private function createReservationTransaction(array $validated): Pemesanan

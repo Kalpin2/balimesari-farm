@@ -1386,11 +1386,11 @@ Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih ker
 | B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] main (PR #30, 2026-11-30) |
 | B02 | `be/b02-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [x] sync `be/b02-b07-sync` (2026-11-30) |
 | B03 | `be/b03-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [x] sync `be/b02-b07-sync` (2026-11-30) |
-| B04 | `be/b04-pembayaran-upload` | Halaman & upload bukti pembayaran privat + proteksi akses & anti double pay | [ ] |
-| B05 | `be/b05-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in & restore kuota | [ ] |
-| B06 | `be/b06-cek-etiket-qr` | Cek status booking + akses e-tiket & QR terlindungi | [ ] |
-| B07 | `be/b07-dashboard-pengunjung-laporan` | Dashboard operasional real-time, data pengunjung, laporan & ekspor CSV aman | [ ] |
-| B08 | `be/b08-ulasan-notifikasi` | Ulasan pengunjung terverifikasi & log notifikasi | [x] main (PR B08, 2026-11-30) |
+| B04 | `be/b04-pembayaran-upload` | Halaman & upload bukti pembayaran privat + proteksi akses & anti double pay | [x] sync `be/b02-b07-sync` (2026-11-30) |
+| B05 | `be/b05-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in & restore kuota | [x] sync `be/b02-b07-sync` (2026-11-30) |
+| B06 | `be/b06-cek-etiket-qr` | Cek status booking + akses e-tiket & QR terlindungi | [x] sync `be/b02-b07-sync` (2026-11-30) |
+| B07 | `be/b07-dashboard-pengunjung-laporan` | Dashboard operasional real-time, data pengunjung, laporan & ekspor CSV aman | [x] sync `be/b02-b07-sync` (2026-11-30) |
+| B08 | `be/b08-ulasan-notifikasi` | Ulasan pengunjung terverifikasi & log notifikasi | [x] main (2026-11-30) |
 
 ## B01 — Data Publik Read-Only, Seeder Awal, Keamanan Props & Feature Tests (2026-11-30)
 
@@ -1447,6 +1447,34 @@ Branch `be/b03-reservasi-kuota` (dari `main` @ `90551dc`):
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `586.31 kB`).
   - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.
 
+## B04 — Pembayaran & Upload Bukti Privat (2026-11-30)
+
+Branch `be/b04-pembayaran-upload` → disinkronkan di `be/b02-b07-sync`:
+
+- `app/Http/Requests/StorePembayaranRequest.php` & `app/Http/Controllers/PembayaranController.php`: proteksi PII pada `/pembayaran/{kode}` (email/session `verified_bookings`), cegah double pay pada `lunas`/`batal`/`verified`, simpan bukti bayar ke disk privat `local` dengan nama UUID acak, kalkulasi `jumlah_bayar` di server, dan idempotensi `Cache::lock`.
+- `resources/js/Pages/Reservasi/Pembayaran.jsx` & `tests/Feature/PembayaranTest.php`.
+
+## B05 — Verifikasi Pembayaran Idempoten, E-Tiket & Cek-in (2026-11-30)
+
+Branch `be/b05-admin-verifikasi-tiket` → disinkronkan di `be/b02-b07-sync`:
+
+- `app/Http/Controllers/Admin/AdminPembayaranController.php` & `AdminTiketController.php`: streaming bukti privat (`auth:admin`), `verify()` / `reject()` idempoten dalam `DB::transaction()` + `lockForUpdate()` (terbit `Tiket`, restore kuota aman, `LogNotifikasi`), serta cek-in status tiket (`aktif`/`digunakan`/`batal`).
+- `resources/js/Pages/Admin/Pembayaran.jsx`, `Tiket.jsx`, & `tests/Feature/AdminVerifikasiTiketTest.php`.
+
+## B06 — Cek Status Booking & E-Tiket QR Terlindungi (2026-11-30)
+
+Branch `be/b06-cek-etiket-qr` → disinkronkan di `be/b02-b07-sync`:
+
+- `app/Http/Controllers/CekTiketController.php`: lookup kode + email anti-enumeration (`throttle:15,1`), simpan session `verified_bookings`, proteksi `/tiket/{kode}` dari akses tanpa otorisasi.
+- `resources/js/Pages/Cek.jsx`, `Tiket/Show.jsx`, & `tests/Feature/CekTiketTest.php`.
+
+## B07 — Dashboard Operasional, Data Pengunjung & Laporan CSV Aman (2026-11-30)
+
+Branch `be/b07-dashboard-pengunjung-laporan` → disinkronkan di `be/b02-b07-sync`:
+
+- `app/Http/Controllers/Admin/{AdminDashboardController,AdminPengunjungController,AdminLaporanController}.php`: statistik real-time, daftar pengunjung, filter laporan periode & pendapatan `lunas`, serta `exportCsv()` aman dari CSV formula injection.
+- `resources/js/Pages/Admin/{Dashboard,Pengunjung,Laporan}.jsx` & `tests/Feature/AdminOperasionalTest.php`.
+
 ## B08 — Ulasan Pengunjung Terverifikasi & Log Notifikasi (2026-11-30)
 
 Branch `be/b08-ulasan-notifikasi` (dari `main` @ `90551dc`):
@@ -1460,3 +1488,11 @@ Branch `be/b08-ulasan-notifikasi` (dari `main` @ `90551dc`):
   - `Pages/Ulasan/Create.jsx`, `Pages/Home.jsx`, `Components/Ulasan.jsx`: form & daftar ulasan terverifikasi tanpa merusak SSR (`h13` 15/15, `t24-ssr` 13/13).
 - **Pengujian & Build:**
   - `tests/Feature/UlasanNotifikasiTest.php`: `12 passed (153 assertions)` via `php artisan test`, `npm.cmd run build` exit 0, seluruh 14 suite SSR + `audit_t24` 100% hijau.
+
+## Sinkronisasi Gabungan B01–B08 (`be/b02-b07-sync`, 2026-11-30)
+
+- Menggabungkan `be/b02-*` s.d. `be/b07-*` di atas `main` (`2d397b6` yang sudah memuat B01 & B08), menyelaraskan seluruh `routes/web.php` (39 route bersih tanpa duplikasi), menyambungkan session `verified_bookings` saat `POST /reservasi` selesai ke `/pembayaran/{kode}`, serta memverifikasi `php artisan migrate:fresh --seed`.
+- **Verifikasi Gabungan Penuh:**
+  - `php artisan test`: **38 passed (551 assertions)** dalam 9.72s (seluruh 10 suite test B01–B08 hijau).
+  - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `600.99 kB`).
+  - Seluruh 14 suite SSR (`h03`–`h15` + `t24-ssr`) & `audit_t24` (26/26 gambar): **100% lolos (0 gagal)**.

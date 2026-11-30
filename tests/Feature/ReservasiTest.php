@@ -112,6 +112,17 @@ class ReservasiTest extends TestCase
 
         $jadwal->refresh();
         $this->assertSame(6, (int) $jadwal->sisa_kuota);
+
+        // Integrasi sesi B03 -> B04: pengunjung yang baru membuat reservasi langsung
+        // dapat membuka /pembayaran/{kode} di sesi yang sama tanpa verifikasi ulang.
+        $this->get('/pembayaran/' . $pemesanan->kode_booking)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Reservasi/Pembayaran')
+                ->where('needsVerification', false)
+                ->where('pesanan.kode', $pemesanan->kode_booking)
+                ->where('pesanan.total_biaya', 140000)
+            );
     }
 
     public function test_store_reservasi_ignores_client_manipulated_price_and_status(): void
