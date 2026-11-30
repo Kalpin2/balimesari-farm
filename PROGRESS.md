@@ -1383,14 +1383,14 @@ Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih ker
 
 | # | Branch | Task | Status |
 |---|---|---|---|
-| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] branch `be/b01-data-publik-seed` selesai (2026-11-30, menunggu push/merge) |
-| B02 | `be/b02-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [ ] |
-| B03 | `be/b03-pembayaran-upload` | Halaman & upload bukti pembayaran + status menunggu verifikasi | [ ] |
-| B04 | `be/b04-cek-status-etiket` | Cek status booking + e-tiket & QR read-only | [ ] |
-| B05 | `be/b05-ulasan-publik` | Pengiriman & penampilan ulasan publik terverifikasi | [ ] |
-| B06 | `be/b06-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [ ] |
-| B07 | `be/b07-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in tiket & kelola pengunjung | [ ] |
-| B08 | `be/b08-admin-laporan-dashboard` | Dashboard operasional real-time, laporan & ekspor | [ ] |
+| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] main (PR #30, 2026-11-30) |
+| B02 | `be/b02-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [x] branch `be/b02-admin-paket-jadwal` (2026-11-30, menunggu merge PR) |
+| B03 | `be/b03-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [x] PR `be/b03-reservasi-kuota` (2026-11-30) |
+| B04 | `be/b04-pembayaran-upload` | Halaman & upload bukti pembayaran privat + proteksi akses & anti double pay | [ ] |
+| B05 | `be/b05-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in & restore kuota | [ ] |
+| B06 | `be/b06-cek-etiket-qr` | Cek status booking + akses e-tiket & QR terlindungi | [ ] |
+| B07 | `be/b07-dashboard-pengunjung-laporan` | Dashboard operasional real-time, data pengunjung, laporan & ekspor CSV aman | [ ] |
+| B08 | `be/b08-ulasan-notifikasi` | Ulasan pengunjung terverifikasi & log notifikasi | [ ] |
 
 ## B01 — Data Publik Read-Only, Seeder Awal, Keamanan Props & Feature Tests (2026-11-30)
 
@@ -1413,3 +1413,17 @@ Branch `be/b01-data-publik-seed` (dari `main` @ `ebeafba`):
   - `php artisan migrate --force` & `php artisan db:seed`: sukses (`JadwalSeeder` 19 ms).
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `584.67 kB`).
   - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.
+
+## B02 — CRUD Admin Paket Wisata & Sesi Jadwal (2026-11-30)
+
+Branch `be/b02-admin-paket-jadwal` (dari `main` @ `90551dc`):
+
+- **Validasi & Controller Admin (`auth:admin`):**
+  - `app/Http/Requests/Admin/{StorePaketRequest,UpdatePaketRequest,StoreJadwalRequest,UpdateJadwalRequest}.php`: validasi paket (unik nama, harga >= 0) & sesi jadwal (tanggal >= today saat tambah, jam selesai > jam mulai, kuota 1..500).
+  - `app/Http/Controllers/Admin/AdminPaketController.php`: CRUD `paket_wisata`, cegah hapus paket yang sudah memiliki jadwal.
+  - `app/Http/Controllers/Admin/AdminJadwalController.php`: CRUD `jadwal` dalam `DB::transaction()` + `lockForUpdate()`, deteksi bentrok jam pada paket & tanggal yang sama, jaga konsistensi `sisa_kuota` terhadap peserta terdaftar saat kuota diubah, serta blokir hapus jadwal yang memiliki pemesanan.
+  - `routes/web.php`: route resource `auth:admin` `/admin/paket/*` dan `/admin/jadwal/*`.
+- **Integrasi Frontend (`resources/js/Pages/Admin/`):**
+  - `Paket.jsx` & `Jadwal.jsx`: integrasi props Inertia & kirim form via `router.visit`, tetap kompatibel penuh dengan uji SSR (`h04` 42/42, `h06` 65/65).
+- **Pengujian & Build:**
+  - `tests/Feature/AdminPaketJadwalTest.php`: `14 passed (182 assertions)` via `php artisan test`, `npm.cmd run build` exit 0.
