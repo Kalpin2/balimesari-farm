@@ -29,7 +29,7 @@ export default function useJadwalScene(sectionRef) {
                         scrollTrigger: {
                             trigger: photo,
                             start: 'top 86%',
-                            end: 'center 52%',
+                            end: 'top 35%',
                             scrub: 1,
                             invalidateOnRefresh: true,
                         },
