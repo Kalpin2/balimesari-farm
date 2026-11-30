@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Pemesanan extends Model
 {
+    public const KODE_PREFIX = 'BMF';
+
     protected $table = 'pemesanan';
     protected $primaryKey = 'id_pemesanan';
     public $timestamps = false;
@@ -18,6 +20,27 @@ class Pemesanan extends Model
     protected function casts(): array
     {
         return ['total_biaya' => 'decimal:2', 'tanggal_pemesanan' => 'datetime'];
+    }
+
+    public static function formatKodeBooking(int $idPemesanan): string
+    {
+        return sprintf('%s-%03d', self::KODE_PREFIX, max(0, $idPemesanan));
+    }
+
+    public static function parseKodeBooking(string $kode): ?int
+    {
+        if (preg_match('/^BMF-(\d+)$/i', trim($kode), $matches) !== 1) {
+            return null;
+        }
+
+        $id = (int) $matches[1];
+
+        return $id > 0 ? $id : null;
+    }
+
+    public function getKodeBookingAttribute(): string
+    {
+        return $this->id_pemesanan ? self::formatKodeBooking((int) $this->id_pemesanan) : '';
     }
 
     public function pengunjung()

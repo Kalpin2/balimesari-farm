@@ -43,20 +43,48 @@ export function ubahJumlah(saatIni, delta, maks = MAKS_JUMLAH) {
 }
 
 export function formatHarga(harga) {
-    if (!harga || Number(harga) <= 0) return 'Harga menyusul';
-    return 'Harga menyusul';
+    const angka = Number(harga);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${angka.toLocaleString('id-ID')}`;
 }
 
 export function hitungTotal(harga, jumlah) {
-    if (!harga || Number(harga) <= 0) return '—';
-    const total = Number(harga) * Number(jumlah);
-    return Number.isNaN(total) || total <= 0 ? '—' : String(total);
+    const angka = Number(harga);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return '—';
+    const total = angka * Number(jumlah);
+    return Number.isNaN(total) || total <= 0 ? '—' : `Rp${total.toLocaleString('id-ID')}`;
 }
 
-export default function PaketDetail({ slug = 'kebun-anggur', jumlahAwal = 1, sesiIdAwal }) {
-    const paket = cariPaketBySlug(slug);
-    const daftarSesi = paket.sesi || PAKET[0].sesi;
-    const daftarParagraf = paket.deskripsiDetail || [paket.deskripsi];
+function mapJadwalToSesi(jadwalList) {
+    return jadwalList.map((j) => {
+        const tanggalRingkas = typeof j.tanggal === 'string' && j.tanggal.length >= 10
+            ? `${j.tanggal.slice(8, 10)}/${j.tanggal.slice(5, 7)}`
+            : '';
+
+        return {
+            id: String(j.id_jadwal),
+            jam: tanggalRingkas ? `${j.jam_mulai} · ${tanggalRingkas}` : j.jam_mulai,
+            sisa: Number(j.sisa_kuota),
+            penuh: Boolean(j.penuh) || Number(j.sisa_kuota) <= 0,
+        };
+    });
+}
+
+export default function PaketDetail({
+    slug = 'kebun-anggur',
+    paket: paketProp,
+    jadwalList,
+    jumlahAwal = 1,
+    sesiIdAwal,
+}) {
+    const isLive = Boolean(paketProp);
+    const paket = paketProp || cariPaketBySlug(slug);
+    const daftarSesi = Array.isArray(jadwalList)
+        ? mapJadwalToSesi(jadwalList)
+        : (paket.sesi || PAKET[0].sesi);
+    const daftarParagraf = Array.isArray(paket.deskripsiDetail) && paket.deskripsiDetail.length > 0
+        ? paket.deskripsiDetail
+        : [paket.deskripsi];
     const daftarAktivitas = paket.aktivitas || PAKET[0].aktivitas;
     const batasMaks = paket.batasMaks || MAKS_JUMLAH;
     const defaultSesi = sesiIdAwal && daftarSesi.some((s) => s.id === sesiIdAwal && !s.penuh)
@@ -136,33 +164,37 @@ export default function PaketDetail({ slug = 'kebun-anggur', jumlahAwal = 1, ses
                                 <p className="pdt__label" id="pdt-pilih-sesi">
                                     PILIH SESI
                                 </p>
-                                <div className="pdt__sesi-grid" role="group" aria-labelledby="pdt-pilih-sesi">
-                                    {daftarSesi.map((s) => {
-                                        const aktif = sesiAktif === s.id && !s.penuh;
-                                        const cls = [
-                                            'pdt__chip',
-                                            aktif ? 'pdt__chip--aktif' : '',
-                                            s.penuh ? 'pdt__chip--penuh' : '',
-                                        ].filter(Boolean).join(' ');
+                                {daftarSesi.length === 0 ? (
+                                    <p className="pdt__catatan-cta">Belum ada sesi mendatang untuk paket ini.</p>
+                                ) : (
+                                    <div className="pdt__sesi-grid" role="group" aria-labelledby="pdt-pilih-sesi">
+                                        {daftarSesi.map((s) => {
+                                            const aktif = sesiAktif === s.id && !s.penuh;
+                                            const cls = [
+                                                'pdt__chip',
+                                                aktif ? 'pdt__chip--aktif' : '',
+                                                s.penuh ? 'pdt__chip--penuh' : '',
+                                            ].filter(Boolean).join(' ');
 
-                                        return (
-                                            <button
-                                                key={s.id}
-                                                type="button"
-                                                className={cls}
-                                                disabled={s.penuh}
-                                                aria-disabled={s.penuh || undefined}
-                                                aria-pressed={!s.penuh ? aktif : undefined}
-                                                onClick={() => setSesiAktif((prev) => pilihSesi(daftarSesi, prev, s.id))}
-                                            >
-                                                <span className="pdt__chip-jam">{s.jam}</span>
-                                                <span className="pdt__chip-sisa">
-                                                    {s.penuh ? 'penuh' : `sisa ${s.sisa}`}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                            return (
+                                                <button
+                                                    key={s.id}
+                                                    type="button"
+                                                    className={cls}
+                                                    disabled={s.penuh}
+                                                    aria-disabled={s.penuh || undefined}
+                                                    aria-pressed={!s.penuh ? aktif : undefined}
+                                                    onClick={() => setSesiAktif((prev) => pilihSesi(daftarSesi, prev, s.id))}
+                                                >
+                                                    <span className="pdt__chip-jam">{s.jam}</span>
+                                                    <span className="pdt__chip-sisa">
+                                                        {s.penuh ? 'penuh' : `sisa ${s.sisa}`}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="pdt__jumlah-blok">
@@ -210,9 +242,11 @@ export default function PaketDetail({ slug = 'kebun-anggur', jumlahAwal = 1, ses
                         </aside>
                     </div>
 
-                    <p className="pdt__catatan">
-                        [CONTOH] Halaman ini memakai data dummy di resources/js/mock/paket.js — foto, jadwal sesi, dan sisa kuota masih contoh prototipe.
-                    </p>
+                    {!isLive ? (
+                        <p className="pdt__catatan">
+                            [CONTOH] Halaman ini memakai data dummy di resources/js/mock/paket.js — foto, jadwal sesi, dan sisa kuota masih contoh prototipe.
+                        </p>
+                    ) : null}
                 </div>
             </main>
             <Footer />

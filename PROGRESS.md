@@ -107,9 +107,9 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] main (PR #26, 2026-11-29) |
 | T24 | `ui/t24-foto-asli` | pasang 25 foto landing page + penyelarasan layout & interaksi foto editorial | [x] main (PR #28, 2026-11-30) |
-| T25 | `ui/t25-kesesuaian-desain` | penyelarasan akhir container `1280px`, `--nav-h 66px`, gutter tablet `<=1023px`, & slit-reveal `#jadwal` | [x] branch `ui/t25-kesesuaian-desain` selesai (2026-11-30, menunggu push/merge) |
+| T25 | `ui/t25-kesesuaian-desain` | penyelarasan akhir container `1280px`, `--nav-h 66px`, gutter tablet `<=1023px`, & slit-reveal `#jadwal` | [x] main (PR #29, 2026-11-30) |
 
-Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T25` & `H01`–`H15`) selesai 100%. Siap masuk Tahap 3 (Backend/Integrasi) setelah merge PR `ui/t25-kesesuaian-desain`.
+Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T25` & `H01`–`H15`) selesai 100%. Berlanjut ke **Tahap 3: Backend & Integrasi** (`B01`–`B08`).
 
 ## Pemetaan bagian template → fitur (sinkron 10 animasi 1:1)
 
@@ -1374,3 +1374,42 @@ Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih ker
 - Belum teruji: tampilan visual, mode gelap, buka/tutup menu, klik Keluar — port 8000 mati.
 - H05 `ui/h05-data-pengunjung`: `Pages/Admin/Pengunjung.jsx` + `mock/pengunjung.js` + route GET `/admin/pengunjung` + `.pgn__*`; badge segera 6→5 di branch ini (jadi 4 setelah H04 merge); uji 39/39, build exit 0 — **BELUM di-merge**.
 - Berikutnya: PR H03/H04/H05/H06.
+
+---
+
+# PROGRESS — Tahap 3: Backend & Integrasi
+
+## Status Task B01–B08
+
+| # | Branch | Task | Status |
+|---|---|---|---|
+| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] branch `be/b01-data-publik-seed` selesai (2026-11-30, menunggu push/merge) |
+| B02 | `be/b02-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [ ] |
+| B03 | `be/b03-pembayaran-upload` | Halaman & upload bukti pembayaran + status menunggu verifikasi | [ ] |
+| B04 | `be/b04-cek-status-etiket` | Cek status booking + e-tiket & QR read-only | [ ] |
+| B05 | `be/b05-ulasan-publik` | Pengiriman & penampilan ulasan publik terverifikasi | [ ] |
+| B06 | `be/b06-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [ ] |
+| B07 | `be/b07-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in tiket & kelola pengunjung | [ ] |
+| B08 | `be/b08-admin-laporan-dashboard` | Dashboard operasional real-time, laporan & ekspor | [ ] |
+
+## B01 — Data Publik Read-Only, Seeder Awal, Keamanan Props & Feature Tests (2026-11-30)
+
+Branch `be/b01-data-publik-seed` (dari `main` @ `ebeafba`):
+
+- **Model & Helper (`app/Models/`)**:
+  - `PaketWisata.php`: tambah `SLUG_MAP`, scope `aktif()`, accessor `slug`, `findActiveBySlug()`, dan `publicMeta()`.
+  - `Jadwal.php`: tambah casts integer untuk `kuota`/`sisa_kuota`, scope `mendatang()`, helper `formattedJamMulai()` / `formattedJamSelesai()`.
+  - `Pemesanan.php`: tambah helper `kode_booking` (`formatKodeBooking()` → `BMF-001`, `parseKodeBooking()`, accessor `getKodeBookingAttribute()`) tanpa mengubah skema 8 tabel.
+- **Seeder (`database/seeders/`)**:
+  - `DatabaseSeeder.php`: isi 4 paket aktif (`Wisata Anggur` Rp35.000, `Wisata Sayur` Rp25.000, `Wisata Lele` Rp25.000, `Wisata Kambing` Rp30.000) secara idempoten lalu panggil `JadwalSeeder`.
+  - `JadwalSeeder.php` (baru): isi 6 sesi jadwal mendatang (`tanggal >= today()`) secara idempoten dengan kombinasi sesi tersedia & penuh (`sisa_kuota = 0`).
+- **Controller & Routing**:
+  - `app/Http/Controllers/PublicController.php` (baru): `home()` & `showPaket(string $slug)` dengan filter ketat (`status_aktif = true`, `jadwal.tanggal >= today()`), pemetaan props eksplisit (tanpa kolom internal/sensitif atau `app.laravel`/`app.php`), dan `abort(404)` untuk paket nonaktif/slug tidak dikenal.
+  - `routes/web.php`: sambungkan `GET /` (`home`) & `GET /paket/{slug}` (`paket.detail`) ke `PublicController`.
+- **Integrasi Frontend (`resources/js/`)**:
+  - `Pages/Home.jsx`, `Components/Paket.jsx`, `Components/Jadwal.jsx`, `Pages/PaketDetail.jsx`: memakai Inertia props saat tersedia dari server dan fallback aman ke data mock bila dirender langsung pada uji SSR.
+- **Pengujian & Build**:
+  - `tests/Feature/ExampleTest.php` + `tests/Feature/PublicPagesTest.php`: `10 passed (115 assertions)` via `php artisan test`.
+  - `php artisan migrate --force` & `php artisan db:seed`: sukses (`JadwalSeeder` 19 ms).
+  - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `584.67 kB`).
+  - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.

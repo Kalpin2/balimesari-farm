@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import usePaketScene from '../hooks/usePaketScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -13,13 +13,18 @@ import { PAKET } from '../mock/paket';
  *   gambar saat hover, fokus, klik, maupun scroll berlangsung instan tanpa kedip.
  */
 function rupiah(nilai) {
-    if (!nilai) return null;
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return null;
 
-    return `Rp${nilai.toLocaleString('id-ID')}`;
+    return `Rp${angka.toLocaleString('id-ID')}`;
 }
 
-export default function Paket() {
-    const aktif = PAKET.filter((p) => p.status_aktif);
+export default function Paket({ paketList }) {
+    const isLive = Array.isArray(paketList);
+    const aktif = useMemo(
+        () => (isLive ? paketList : PAKET.filter((p) => p.status_aktif)),
+        [isLive, paketList],
+    );
     const [activeIdx, setActiveIdx] = useState(0);
     const sectionRef = useRef(null);
 
@@ -59,8 +64,8 @@ export default function Paket() {
                                 <Photo
                                     ratio="3/4"
                                     src={p.gambar}
-                                    label={p.foto}
-                                    alt={p.alt || `${p.nama_paket} di Bali Mesari Farm — ${p.foto.replace(/^Foto:\s*/i, '')}`}
+                                    label={p.foto || `Foto: ${p.nama_paket}`}
+                                    alt={p.alt || `${p.nama_paket} di Bali Mesari Farm`}
                                     loading="eager"
                                     decoding="sync"
                                     className="paket__ph"
@@ -75,8 +80,9 @@ export default function Paket() {
                         <p className="ui-section__eyebrow">Pilih kunjunganmu</p>
                         <h2 id="paket-title">Empat paket wisata kebun</h2>
                         <p className="ui-section__intro">
-                            Setiap paket menyusuri bagian kebun yang berbeda. Harga dan durasi menyusul — semua paket
-                            saat ini berstatus aktif.
+                            {isLive
+                                ? 'Setiap paket menyusuri bagian kebun yang berbeda. Semua paket aktif siap dipilih sesuai jadwal sesi.'
+                                : 'Setiap paket menyusuri bagian kebun yang berbeda. Harga dan durasi menyusul — semua paket saat ini berstatus aktif.'}
                         </p>
                     </header>
 
