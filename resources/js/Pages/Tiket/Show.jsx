@@ -1,7 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
+import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
@@ -9,10 +11,10 @@ import JADWAL from '../../mock/jadwal';
 import PAKET from '../../mock/paket';
 
 /*
- * H12 — Halaman publik E-Tiket (/tiket & /tiket/{kode}).
- * Tanpa acuan frame mandiri di dokumen B; mengikuti pola layar publik H10/H11.
- * Data lokal dari resources/js/mock/ tanpa jaringan dan tanpa penyimpanan sisi klien.
- * Tombol cetak memanggil window.print() bila tersedia; unduh PDF ditandai "Segera hadir".
+ * H12 + B06 — Halaman publik E-Tiket (/tiket & /tiket/{kode}).
+ * Saat dijalankan lewat Laravel/Inertia (isLive), mewajibkan verifikasi sesi/email
+ * sebelum menampilkan data pemesan & token QR.
+ * Tanpa props server (uji SSR), fallback aman ke resources/js/mock/.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
@@ -86,13 +88,42 @@ export function cariTiket(kode) {
     };
 }
 
-export default function Show({ kode = 'BMF-003' }) {
-    const data = cariTiket(kode);
+function formatTotalBiaya(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${angka.toLocaleString('id-ID')}`;
+}
+
+export default function Show({
+    kode = 'BMF-003',
+    isLive = false,
+    needsVerification = false,
+    verificationFailed = false,
+    belumLunas = false,
+    dataTiket = null,
+}) {
+    const [emailVerif, setEmailVerif] = useState('');
+
+    const data = isLive
+        ? (dataTiket
+            ? {
+                ...dataTiket,
+                tanggal: tanggalPanjang(dataTiket.tanggal),
+                jam: `${formatJam(dataTiket.jam_mulai)}–${formatJam(dataTiket.jam_selesai)} WITA`,
+            }
+            : null)
+        : cariTiket(kode);
 
     function cetakTiket() {
         if (typeof window !== 'undefined' && typeof window.print === 'function') {
             window.print();
         }
+    }
+
+    function verifikasiAkses(e) {
+        e.preventDefault();
+        if (!kode || !emailVerif.trim()) return;
+        router.visit(`/tiket/${encodeURIComponent(kode)}?email=${encodeURIComponent(emailVerif.trim())}`);
     }
 
     return (
@@ -113,13 +144,52 @@ export default function Show({ kode = 'BMF-003' }) {
                     <header className="tkt__head">
                         <p className="tkt__eyebrow">E-Tiket Kunjungan</p>
                         <h1 className="tkt__judul">E-tiket Bali Mesari Farm</h1>
-                        <p className="tkt__note">
-                            [CONTOH] Tampilan prototipe e-tiket memakai data dummy di resources/js/mock/tiket.js — kode
-                            QR sungguhan dibuat pada tahap backend.
-                        </p>
+                        {!isLive ? (
+                            <p className="tkt__note">
+                                [CONTOH] Tampilan prototipe e-tiket memakai data dummy di resources/js/mock/tiket.js — kode
+                                QR sungguhan dibuat pada tahap backend.
+                            </p>
+                        ) : null}
                     </header>
 
-                    {data ? (
+                    {isLive && needsVerification ? (
+                        <section className="tkt__kosong" aria-labelledby="tkt-verif-judul">
+                            <h2 id="tkt-verif-judul" className="tkt__kosong-judul">
+                                Verifikasi akses e-tiket {kode || ''}
+                            </h2>
+                            <p className="tkt__kosong-teks">
+                                Masukkan email pemesan atau periksa status reservasi terlebih dahulu untuk membuka e-tiket.
+                            </p>
+                            {kode ? (
+                                <form onSubmit={verifikasiAkses}>
+                                    <FormField
+                                        id="tkt-email-verif"
+                                        name="email"
+                                        type="email"
+                                        label="Email pemesan"
+                                        required
+                                        value={emailVerif}
+                                        onChange={(e) => setEmailVerif(e.target.value)}
+                                        error={verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined}
+                                    />
+                                    <div className="tkt__aksi">
+                                        <Button variant="primary" type="submit">
+                                            Buka e-tiket
+                                        </Button>
+                                        <Button variant="secondary" href="/cek">
+                                            Cek status reservasi
+                                        </Button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <div className="tkt__aksi">
+                                    <Button variant="primary" href="/cek">
+                                        Buka halaman cek status
+                                    </Button>
+                                </div>
+                            )}
+                        </section>
+                    ) : data ? (
                         <article className="tkt__card" aria-labelledby="tkt-nomor-judul">
                             <div className="tkt__card-head">
                                 <div>
@@ -166,7 +236,7 @@ export default function Show({ kode = 'BMF-003' }) {
                                     </div>
                                     <div className="tkt__dl-item">
                                         <dt>Total biaya</dt>
-                                        <dd>Harga menyusul</dd>
+                                        <dd>{isLive ? formatTotalBiaya(data.total_biaya) : 'Harga menyusul'}</dd>
                                     </div>
                                 </dl>
 
@@ -174,13 +244,13 @@ export default function Show({ kode = 'BMF-003' }) {
                                     <div
                                         className="tkt__qr"
                                         role="img"
-                                        aria-label={`Kotak placeholder QR untuk e-tiket ${data.tiket.nomor_tiket}`}
+                                        aria-label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
                                     >
                                         <span className="tkt__qr-teks" aria-hidden="true">
                                             QR
                                         </span>
                                         <span className="tkt__qr-tag" aria-hidden="true">
-                                            [QR SEGERA]
+                                            {isLive ? 'TERVERIFIKASI' : '[QR SEGERA]'}
                                         </span>
                                         <span className="tkt__qr-kode" aria-hidden="true">
                                             {data.tiket.kode_qr}
@@ -205,35 +275,47 @@ export default function Show({ kode = 'BMF-003' }) {
                                 <Button variant="primary" type="button" onClick={cetakTiket}>
                                     Cetak e-tiket
                                 </Button>
-                                <Button
-                                    variant="secondary"
-                                    disabled
-                                    aria-disabled="true"
-                                    aria-describedby="tkt-unduh-hint"
-                                >
-                                    Unduh PDF — Segera hadir
-                                </Button>
+                                {!isLive ? (
+                                    <>
+                                        <Button
+                                            variant="secondary"
+                                            disabled
+                                            aria-disabled="true"
+                                            aria-describedby="tkt-unduh-hint"
+                                        >
+                                            Unduh PDF — Segera hadir
+                                        </Button>
+                                        <span id="tkt-unduh-hint" className="sr-only">
+                                            Mode prototipe — ekspor PDF e-tiket belum tersedia.
+                                        </span>
+                                    </>
+                                ) : null}
                                 <Button variant="secondary" href="/cek">
                                     Kembali ke status reservasi
                                 </Button>
-                                <span id="tkt-unduh-hint" className="sr-only">
-                                    Mode prototipe — ekspor PDF e-tiket belum tersedia.
-                                </span>
                             </div>
                         </article>
                     ) : (
                         <section className="tkt__kosong" role="alert" aria-labelledby="tkt-kosong-judul">
                             <h2 id="tkt-kosong-judul" className="tkt__kosong-judul">
-                                E-tiket tidak ditemukan
+                                {isLive && belumLunas ? 'E-tiket belum terbit' : 'E-tiket tidak ditemukan'}
                             </h2>
                             <p className="tkt__kosong-teks">
-                                Kode <strong>{kode}</strong> tidak cocok dengan data contoh yang tersedia. E-tiket
-                                hanya terbit untuk pemesanan berstatus lunas.
+                                {isLive
+                                    ? `E-tiket untuk kode ${kode} hanya terbit setelah pembayaran diverifikasi admin dan status menjadi lunas.`
+                                    : (
+                                        <>
+                                            Kode <strong>{kode}</strong> tidak cocok dengan data contoh yang tersedia. E-tiket
+                                            hanya terbit untuk pemesanan berstatus lunas.
+                                        </>
+                                    )}
                             </p>
                             <div className="tkt__aksi">
-                                <Button variant="primary" href="/tiket/BMF-003">
-                                    Lihat contoh e-tiket (BMF-003)
-                                </Button>
+                                {!isLive ? (
+                                    <Button variant="primary" href="/tiket/BMF-003">
+                                        Lihat contoh e-tiket (BMF-003)
+                                    </Button>
+                                ) : null}
                                 <Button variant="secondary" href="/cek">
                                     Cek status reservasi
                                 </Button>

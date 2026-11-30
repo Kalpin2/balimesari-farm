@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminJadwalController;
 use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\Admin\AdminPembayaranController;
 use App\Http\Controllers\Admin\AdminTiketController;
+use App\Http\Controllers\CekTiketController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReservasiController;
@@ -14,9 +15,10 @@ use Inertia\Inertia;
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
 
-Route::get('/cek', function () {
-    return Inertia::render('Cek');
-})->name('cek');
+Route::get('/cek', [CekTiketController::class, 'cekIndex'])->name('cek');
+Route::post('/cek', [CekTiketController::class, 'cekLookup'])
+    ->middleware('throttle:15,1')
+    ->name('cek.lookup');
 
 Route::get('/reservasi', [ReservasiController::class, 'create'])->name('reservasi');
 Route::post('/reservasi', [ReservasiController::class, 'store'])
@@ -25,17 +27,8 @@ Route::post('/reservasi', [ReservasiController::class, 'store'])
 
 Route::get('/paket/{slug}', [PublicController::class, 'showPaket'])->name('paket.detail');
 
-Route::get('/tiket', function () {
-    return Inertia::render('Tiket/Show', [
-        'kode' => 'BMF-003',
-    ]);
-})->name('tiket.index');
-
-Route::get('/tiket/{kode}', function (string $kode) {
-    return Inertia::render('Tiket/Show', [
-        'kode' => $kode,
-    ]);
-})->name('tiket.show');
+Route::get('/tiket', [CekTiketController::class, 'showTiket'])->name('tiket.index');
+Route::get('/tiket/{kode}', [CekTiketController::class, 'showTiket'])->name('tiket.show');
 
 Route::get('/ulasan', [UlasanController::class, 'create'])->name('ulasan.create');
 Route::post('/ulasan', [UlasanController::class, 'store'])
