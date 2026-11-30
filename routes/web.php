@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\Admin\AdminJadwalController;
+use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
@@ -62,17 +64,27 @@ Route::get('/admin/dashboard', function () {
     return Inertia::render('Admin/Dashboard');
 })->middleware('auth:admin')->name('admin.dashboard');
 
-Route::get('/admin/paket', function () {
-    return Inertia::render('Admin/Paket');
-})->middleware('auth:admin')->name('admin.paket');
+Route::get('/admin/paket', [AdminPaketController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.paket');
+Route::post('/admin/paket', [AdminPaketController::class, 'store'])
+    ->middleware('auth:admin')->name('admin.paket.store');
+Route::put('/admin/paket/{paket}', [AdminPaketController::class, 'update'])
+    ->middleware('auth:admin')->name('admin.paket.update');
+Route::delete('/admin/paket/{paket}', [AdminPaketController::class, 'destroy'])
+    ->middleware('auth:admin')->name('admin.paket.destroy');
 
 Route::get('/admin/pengunjung', function () {
     return Inertia::render('Admin/Pengunjung');
 })->middleware('auth:admin')->name('admin.pengunjung');
 
-Route::get('/admin/jadwal', function () {
-    return Inertia::render('Admin/Jadwal');
-})->middleware('auth:admin')->name('admin.jadwal');
+Route::get('/admin/jadwal', [AdminJadwalController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.jadwal');
+Route::post('/admin/jadwal', [AdminJadwalController::class, 'store'])
+    ->middleware('auth:admin')->name('admin.jadwal.store');
+Route::put('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'update'])
+    ->middleware('auth:admin')->name('admin.jadwal.update');
+Route::delete('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'destroy'])
+    ->middleware('auth:admin')->name('admin.jadwal.destroy');
 
 Route::get('/admin/tiket', function () {
     return Inertia::render('Admin/Tiket');
