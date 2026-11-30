@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\Admin\AdminJadwalController;
 use App\Http\Controllers\Admin\AdminPaketController;
+use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReservasiController;
 use App\Http\Controllers\UlasanController;
@@ -39,17 +40,11 @@ Route::post('/ulasan', [UlasanController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('ulasan.store');
 
-Route::get('/pembayaran', function () {
-    return Inertia::render('Reservasi/Pembayaran', [
-        'kode' => 'BMF-001',
-    ]);
-})->name('pembayaran.show');
-
-Route::get('/pembayaran/{kode}', function (string $kode) {
-    return Inertia::render('Reservasi/Pembayaran', [
-        'kode' => $kode,
-    ]);
-})->name('pembayaran.kode');
+Route::get('/pembayaran', [PembayaranController::class, 'show'])->name('pembayaran.show');
+Route::get('/pembayaran/{kode}', [PembayaranController::class, 'show'])->name('pembayaran.kode');
+Route::post('/pembayaran/{kode}', [PembayaranController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('pembayaran.store');
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
