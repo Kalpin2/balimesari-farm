@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
@@ -11,9 +11,10 @@ import PEMBAYARAN from '../mock/pembayaran';
 import TIKET from '../mock/tiket';
 
 /*
- * H11 — Halaman publik Status & e-tiket (/cek).
- * Data lokal dari resources/js/mock/ (tanpa jaringan, tanpa keadaan memuat).
- * Spek: design-new/ui-ref/desain/h11.md.
+ * H11 + B06 — Halaman publik Status & e-tiket (/cek).
+ * Saat menerima props isLive dari Laravel/Inertia, mencari status booking & e-tiket
+ * via POST /cek dengan verifikasi email pemilik booking.
+ * Tanpa props server (uji SSR), fallback aman ke resources/js/mock/.
  */
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -29,7 +30,6 @@ const BULAN_PENDEK = [
 
 export const POLA_KODE = /^BMF-\d{3}$/;
 
-// Alasan: tabel pemesanan tidak punya kolom kode; kode diturunkan dari id_pemesanan supaya stabil dan bisa dicocokkan, bukan dikarang per baris.
 export function kodeBooking(id) {
     return 'BMF-' + String(id).padStart(3, '0');
 }
@@ -144,7 +144,13 @@ export function cariPemesanan(kode, email) {
     return { ok: true, pemesanan, pengunjung, paket, jadwal, pembayaran, tiket };
 }
 
-export function Hasil({ hasil }) {
+function formatTotalRp(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${angka.toLocaleString('id-ID')}`;
+}
+
+export function Hasil({ hasil, isLive = false }) {
     if (!hasil) return null;
 
     if (!hasil.ok) {
@@ -158,11 +164,13 @@ export function Hasil({ hasil }) {
         );
     }
 
-    const { pemesanan, pengunjung, paket, jadwal, pembayaran } = hasil;
-    const kode = kodeBooking(pemesanan.id_pemesanan);
+    const { pemesanan, pengunjung, paket, jadwal, pembayaran, tiket } = hasil;
+    const kode = pemesanan.kode || kodeBooking(pemesanan.id_pemesanan);
     const status = pemesanan.status;
     const statusTeks = labelStatus(status);
-    const riwayat = riwayatPemesan(pemesanan.id_pengunjung, pemesanan.id_pemesanan);
+    const riwayat = Array.isArray(hasil.riwayat)
+        ? hasil.riwayat
+        : riwayatPemesan(pemesanan.id_pengunjung, pemesanan.id_pemesanan);
 
     const teksPaket = `${paket ? paket.nama_paket : '[ISI]'} · ${pemesanan.jumlah_pengunjung} orang`;
     const teksTanggal = jadwal ? tanggalPanjang(jadwal.tanggal) : '[ISI]';
@@ -209,20 +217,36 @@ export function Hasil({ hasil }) {
                         </div>
                         <div className="cek2__dl-item">
                             <dt>Total</dt>
-                            <dd>Harga menyusul</dd>
+                            <dd>{isLive ? formatTotalRp(pemesanan.total_biaya) : 'Harga menyusul'}</dd>
                         </div>
                     </dl>
 
                     <div className="cek2__aksi">
-                        <Button variant="primary" disabled aria-describedby="cek2-aksi-hint">
-                            Unduh e-tiket
-                        </Button>
-                        <Button variant="secondary" disabled aria-describedby="cek2-aksi-hint">
-                            Jadwal ulang
-                        </Button>
-                        <span id="cek2-aksi-hint" className="sr-only">
-                            Mode prototipe — unduh dan ubah jadwal belum tersedia.
-                        </span>
+                        {isLive ? (
+                            <>
+                                {status === 'lunas' ? (
+                                    <Button variant="primary" href={`/tiket/${encodeURIComponent(kode)}`}>
+                                        Buka e-tiket
+                                    </Button>
+                                ) : status === 'menunggu' ? (
+                                    <Button variant="primary" href={`/pembayaran/${encodeURIComponent(kode)}`}>
+                                        Lanjutkan pembayaran
+                                    </Button>
+                                ) : null}
+                            </>
+                        ) : (
+                            <>
+                                <Button variant="primary" disabled aria-describedby="cek2-aksi-hint">
+                                    Unduh e-tiket
+                                </Button>
+                                <Button variant="secondary" disabled aria-describedby="cek2-aksi-hint">
+                                    Jadwal ulang
+                                </Button>
+                                <span id="cek2-aksi-hint" className="sr-only">
+                                    Mode prototipe — unduh dan ubah jadwal belum tersedia.
+                                </span>
+                            </>
+                        )}
                     </div>
 
                     <p className="cek2__bantuan">
@@ -237,9 +261,15 @@ export function Hasil({ hasil }) {
                         <p className="cek2__tiket-tagline">sampai jumpa di kebun</p>
 
                         <div className="cek2__tiket-isi">
-                            <div className="cek2__qr" role="img" aria-label="Gambar QR tiket [CONTOH]">
+                            <div
+                                className="cek2__qr"
+                                role="img"
+                                aria-label={isLive ? `Token QR ${tiket?.nomor_tiket || kode}` : 'Gambar QR tiket [CONTOH]'}
+                            >
                                 <span className="cek2__qr-teks" aria-hidden="true">QR</span>
-                                <span className="cek2__qr-contoh" aria-hidden="true">[CONTOH]</span>
+                                <span className="cek2__qr-contoh" aria-hidden="true">
+                                    {isLive ? (tiket?.nomor_tiket || kode) : '[CONTOH]'}
+                                </span>
                             </div>
 
                             <dl className="cek2__tiket-dl">
@@ -262,7 +292,9 @@ export function Hasil({ hasil }) {
                             Tunjukkan e-tiket ini ke petugas. Satu tiket untuk satu kunjungan.
                         </p>
                         <p className="cek2__tiket-terbit">
-                            Diterbitkan [CONTOH] 12 November 2026 · 13.24 WITA
+                            {isLive
+                                ? `Nomor tiket: ${tiket?.nomor_tiket || kode} · status ${tiket?.status || 'aktif'}`
+                                : 'Diterbitkan [CONTOH] 12 November 2026 · 13.24 WITA'}
                         </p>
                     </section>
                 ) : (
@@ -281,7 +313,9 @@ export function Hasil({ hasil }) {
 
                 <div className="cek2__scroll" tabIndex={0} role="region" aria-label="Riwayat reservasi">
                     <table className="cek2__table">
-                        <caption className="sr-only">Riwayat reservasi pemesan [CONTOH]</caption>
+                        <caption className="sr-only">
+                            {isLive ? 'Riwayat reservasi pemesan' : 'Riwayat reservasi pemesan [CONTOH]'}
+                        </caption>
                         <colgroup>
                             <col />
                             <col />
@@ -301,19 +335,27 @@ export function Hasil({ hasil }) {
                         <tbody>
                             {riwayat.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5}>Belum ada kunjungan sebelumnya pada data contoh.</td>
+                                    <td colSpan={5}>
+                                        {isLive
+                                            ? 'Belum ada kunjungan sebelumnya.'
+                                            : 'Belum ada kunjungan sebelumnya pada data contoh.'}
+                                    </td>
                                 </tr>
                             ) : (
                                 riwayat.map((r) => {
-                                    const rJadwal = JADWAL.find((j) => j.id_jadwal === r.id_jadwal) || null;
-                                    const rPaket = rJadwal
-                                        ? (PAKET.find((pk) => pk.id_paket === rJadwal.id_paket) || null)
-                                        : null;
+                                    const rJadwal = isLive ? null : (JADWAL.find((j) => j.id_jadwal === r.id_jadwal) || null);
+                                    const rPaket = isLive
+                                        ? null
+                                        : (rJadwal ? (PAKET.find((pk) => pk.id_paket === rJadwal.id_paket) || null) : null);
+                                    const tglTampil = isLive
+                                        ? (r.tanggal ? tanggalPendek(r.tanggal) : '[ISI]')
+                                        : (rJadwal ? tanggalPendek(rJadwal.tanggal) : '[ISI]');
+                                    const paketTampil = isLive ? r.paket : (rPaket ? rPaket.nama_paket : '[ISI]');
                                     return (
                                         <tr key={r.id_pemesanan}>
-                                            <td className="cek2__td-kode">{kodeBooking(r.id_pemesanan)}</td>
-                                            <td>{rJadwal ? tanggalPendek(rJadwal.tanggal) : '[ISI]'}</td>
-                                            <td>{rPaket ? rPaket.nama_paket : '[ISI]'}</td>
+                                            <td className="cek2__td-kode">{r.kode || kodeBooking(r.id_pemesanan)}</td>
+                                            <td>{tglTampil}</td>
+                                            <td>{paketTampil}</td>
                                             <td>{`${r.jumlah_pengunjung} orang`}</td>
                                             <td>
                                                 <span className={`cek2__badge cek2__badge--${r.status}`}>
@@ -332,17 +374,37 @@ export function Hasil({ hasil }) {
     );
 }
 
-export default function Cek() {
-    const [kode, setKode] = useState('');
+export default function Cek({ isLive = false, initialKode = '', hasil: hasilServer = null }) {
+    const page = usePage();
+    const serverErrors = page?.props?.errors || {};
+
+    const [kode, setKode] = useState(initialKode);
     const [email, setEmail] = useState('');
-    const [hasil, setHasil] = useState(null);
+    const [hasilLokal, setHasilLokal] = useState(null);
+    const [memuat, setMemuat] = useState(false);
+
+    const hasilAktif = isLive ? hasilServer : hasilLokal;
 
     function kirim(e) {
         e.preventDefault();
-        setHasil(cariPemesanan(kode, email));
+        if (!isLive) {
+            setHasilLokal(cariPemesanan(kode, email));
+            return;
+        }
+
+        if (memuat) return;
+        router.visit('/cek', {
+            method: 'post',
+            data: { kode, email },
+            preserveScroll: true,
+            onStart: () => setMemuat(true),
+            onFinish: () => setMemuat(false),
+        });
     }
 
-    const galatForm = hasil && !hasil.ok && !hasil.tidakCocok ? hasil.pesan : null;
+    const galatForm = (hasilAktif && !hasilAktif.ok && !hasilAktif.tidakCocok ? hasilAktif.pesan : null)
+        || serverErrors.kode
+        || serverErrors.email;
 
     return (
         <>
@@ -356,9 +418,11 @@ export default function Cek() {
                         <p className="cek2__intro">
                             Masukkan kode booking dan email yang dipakai saat memesan. E-tiket aktif setelah pembayaran diverifikasi admin.
                         </p>
-                        <p className="cek2__note">
-                            [CONTOH] Halaman ini membaca data dummy di resources/js/mock/ — belum terhubung ke basis data.
-                        </p>
+                        {!isLive ? (
+                            <p className="cek2__note">
+                                [CONTOH] Halaman ini membaca data dummy di resources/js/mock/ — belum terhubung ke basis data.
+                            </p>
+                        ) : null}
                     </header>
 
                     <form className="cek2__form" onSubmit={kirim} noValidate>
@@ -387,8 +451,8 @@ export default function Cek() {
                         />
 
                         <div className="cek2__form-aksi">
-                            <Button type="submit" variant="primary" className="cek2__submit">
-                                Cek status
+                            <Button type="submit" variant="primary" className="cek2__submit" disabled={memuat}>
+                                {memuat ? 'Memeriksa...' : 'Cek status'}
                             </Button>
                         </div>
 
@@ -399,7 +463,7 @@ export default function Cek() {
                         ) : null}
                     </form>
 
-                    <Hasil hasil={hasil} />
+                    <Hasil hasil={hasilAktif} isLive={isLive} />
                 </div>
             </main>
             <Footer />

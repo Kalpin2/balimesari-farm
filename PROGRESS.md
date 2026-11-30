@@ -1383,14 +1383,14 @@ Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih ker
 
 | # | Branch | Task | Status |
 |---|---|---|---|
-| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] branch `be/b01-data-publik-seed` selesai (2026-11-30, menunggu push/merge) |
-| B02 | `be/b02-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [ ] |
-| B03 | `be/b03-pembayaran-upload` | Halaman & upload bukti pembayaran + status menunggu verifikasi | [ ] |
-| B04 | `be/b04-cek-status-etiket` | Cek status booking + e-tiket & QR read-only | [ ] |
-| B05 | `be/b05-ulasan-publik` | Pengiriman & penampilan ulasan publik terverifikasi | [ ] |
-| B06 | `be/b06-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [ ] |
-| B07 | `be/b07-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in tiket & kelola pengunjung | [ ] |
-| B08 | `be/b08-admin-laporan-dashboard` | Dashboard operasional real-time, laporan & ekspor | [ ] |
+| B01 | `be/b01-data-publik-seed` | Query read-only `paket_wisata` & `jadwal`, seeder awal + `JadwalSeeder`, helper `kode_booking`, integrasi props `Home`/`PaketDetail`, filter ketat & 404, Feature Tests | [x] main (PR #30, 2026-11-30) |
+| B02 | `be/b02-admin-paket-jadwal` | CRUD Admin paket wisata & sesi jadwal + validasi bentrok/kuota | [x] PR `be/b02-admin-paket-jadwal` (2026-11-30) |
+| B03 | `be/b03-reservasi-kuota` | Alur reservasi publik + kunci kuota atomik & pencegahan double submit | [x] PR `be/b03-reservasi-kuota` (2026-11-30) |
+| B04 | `be/b04-pembayaran-upload` | Halaman & upload bukti pembayaran privat + proteksi akses & anti double pay | [x] PR `be/b04-pembayaran-upload` (2026-11-30) |
+| B05 | `be/b05-admin-verifikasi-tiket` | Verifikasi/tolak pembayaran idempoten, terbit e-tiket, cek-in & restore kuota | [x] PR `be/b05-admin-verifikasi-tiket` (2026-11-30) |
+| B06 | `be/b06-cek-etiket-qr` | Cek status booking + akses e-tiket & QR terlindungi | [x] branch `be/b06-cek-etiket-qr` (2026-11-30, menunggu merge PR) |
+| B07 | `be/b07-dashboard-pengunjung-laporan` | Dashboard operasional real-time, data pengunjung, laporan & ekspor CSV aman | [ ] |
+| B08 | `be/b08-ulasan-notifikasi` | Ulasan pengunjung terverifikasi & log notifikasi | [ ] |
 
 ## B01 — Data Publik Read-Only, Seeder Awal, Keamanan Props & Feature Tests (2026-11-30)
 
@@ -1413,3 +1413,15 @@ Branch `be/b01-data-publik-seed` (dari `main` @ `ebeafba`):
   - `php artisan migrate --force` & `php artisan db:seed`: sukses (`JadwalSeeder` 19 ms).
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `584.67 kB`).
   - Seluruh 13 suite SSR `h03`–`h15` + `t24-ssr` (13/13) + `audit_t24` (26/26 gambar): 100% lolos, 0 gagal.
+
+## B06 — Cek Status Booking & E-Tiket QR Terlindungi (2026-11-30)
+
+Branch `be/b06-cek-etiket-qr` (dari `main` @ `90551dc`):
+
+- **Controller & Routing:**
+  - `app/Http/Controllers/CekTiketController.php`: `cekIndex()`, `cekLookup()` (`POST /cek` `throttle:15,1`, pencocokan kode + email case-insensitive dengan pesan generik anti-enumeration + simpan session `verified_bookings`), serta `showTiket()` (`/tiket` & `/tiket/{kode}`, mewajibkan verifikasi sesi/email sebelum menampilkan PII & `kode_qr`, serta status khusus bila belum `lunas`).
+  - `routes/web.php`: `GET/POST /cek`, `GET /tiket`, `GET /tiket/{kode}`.
+- **Integrasi Frontend (`resources/js/Pages/`):**
+  - `Cek.jsx` & `Tiket/Show.jsx`: integrasi form cek status, rincian riwayat kunjungan nyata, verifikasi akses e-tiket, serta menjaga SSR `h11` (45/45) dan `h12` (17/17) tetap hijau.
+- **Pengujian & Build:**
+  - `tests/Feature/CekTiketTest.php`: `13 passed (193 assertions)` via `php artisan test`, `npm.cmd run build` exit 0.
