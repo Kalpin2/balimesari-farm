@@ -1496,3 +1496,20 @@ Branch `be/b08-ulasan-notifikasi` (dari `main` @ `90551dc`):
   - `php artisan test`: **38 passed (551 assertions)** dalam 9.72s (seluruh 10 suite test B01–B08 hijau).
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `600.99 kB`).
   - Seluruh 14 suite SSR (`h03`–`h15` + `t24-ssr`) & `audit_t24` (26/26 gambar): **100% lolos (0 gagal)**.
+
+---
+
+# PROGRESS — Tahap 4: Verifikasi End-to-End Browser Nyata (2026-11-30)
+
+Branch `test/e2e-browser-verification` (dari `main` @ `59613e5`):
+
+- **Cakupan Uji Browser Nyata (Desktop `1440×900` & Mobile `390×844`, Light & Dark Mode):**
+  - Alur penuh publik → admin → publik: `/` (GSAP + Lenis + 19 ScrollTrigger, 26 gambar OK, 0 radius/shadow) → `/paket/kebun-anggur` (`Rp35.000`, prefill `jumlah=2`) → `/reservasi` (`BMF-001`, `Rp70.000`, `sisa_kuota` berkurang `12 → 10`) → `/pembayaran/BMF-001` (upload PNG ke disk privat `local`, status `MENUNGGU VERIFIKASI`) → `/admin/login` → `/admin/pembayaran` (akses bukti privat HTTP 200 & **Verifikasi** → terbit `TKT-0001`) → `/cek` (`Lunas`) → `/tiket/BMF-001` (`window.print()`) → `/admin/tiket` (**Tandai digunakan** → `DIGUNAKAN`) → `/ulasan` (rating 5★ + komentar) → `/` (ulasan terverifikasi muncul di `#ulasan` tanpa bocor email/no_hp).
+  - Halaman operasional admin (`/admin/dashboard`, `/admin/pengunjung`, `/admin/paket`, `/admin/jadwal`, `/admin/laporan` + `/admin/laporan/export` CSV `200 text/csv`): seluruh agregasi real-time akurat (`Rp70.000` di laporan).
+- **Temuan & Perbaikan selama Uji Browser Nyata:**
+  - `resources/css/app.css`:
+    - Perbaiki overflow mobile (`390px`) pada `/admin/dashboard` (`742px → 375px`) dengan menambahkan `grid-template-columns: minmax(0, 1fr);` pada `.dsh` dan `min-width: 0;` pada `.dsh > *` agar `.dsh__table` menggulir di dalam `.dsh__scroll`.
+    - Perbaiki overflow mobile (`390px`) pada `/tiket/{kode}` (`396px → 375px`) akibat token QR SHA-256 64 karakter dengan menambahkan `max-width: 100%; overflow-wrap: anywhere; word-break: break-word;` pada `.tkt__qr-kode` & `.tkta__qr-kode` serta `minmax(0, 1fr)`/`min-width: 0` pada `.tkt__body` & `.tkt__qr-wrap`.
+- **Verifikasi Ulang Setelah Perbaikan:**
+  - Browser Playwright (`1440×900` & `390×844`, Light & Dark Mode): **0 console/page error**, **0 horizontal overflow**, seluruh alur E2E lolos.
+  - Database dikembalikan bersih lewat `php artisan migrate:fresh --seed` (akun & data uji dibersihkan).
