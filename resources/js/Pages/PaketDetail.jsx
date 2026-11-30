@@ -234,7 +234,15 @@ export default function PaketDetail({
                                 <span className="pdt__total-val">{labelTotal}</span>
                             </div>
 
-                            <Button variant="primary" href="/reservasi" className="pdt__cta">
+                            <Button
+                                variant="primary"
+                                href={
+                                    isLive
+                                        ? `/reservasi?paket=${encodeURIComponent(paket.slug)}${sesiAktif ? `&jadwal=${encodeURIComponent(sesiAktif)}` : ''}&jumlah=${jumlah}`
+                                        : '/reservasi'
+                                }
+                                className="pdt__cta"
+                            >
                                 Lanjut isi data ↗
                             </Button>
 

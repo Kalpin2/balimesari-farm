@@ -1,51 +1,48 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminJadwalController;
+use App\Http\Controllers\Admin\AdminLaporanController;
+use App\Http\Controllers\Admin\AdminPaketController;
+use App\Http\Controllers\Admin\AdminPembayaranController;
+use App\Http\Controllers\Admin\AdminPengunjungController;
+use App\Http\Controllers\Admin\AdminTiketController;
+use App\Http\Controllers\CekTiketController;
+use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReservasiController;
 use App\Http\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
 
-Route::get('/cek', function () {
-    return Inertia::render('Cek');
-})->name('cek');
+Route::get('/cek', [CekTiketController::class, 'cekIndex'])->name('cek');
+Route::post('/cek', [CekTiketController::class, 'cekLookup'])
+    ->middleware('throttle:15,1')
+    ->name('cek.lookup');
 
-Route::get('/reservasi', function () {
-    return Inertia::render('Reservasi');
-})->name('reservasi');
+Route::get('/reservasi', [ReservasiController::class, 'create'])->name('reservasi');
+Route::post('/reservasi', [ReservasiController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('reservasi.store');
 
 Route::get('/paket/{slug}', [PublicController::class, 'showPaket'])->name('paket.detail');
 
-Route::get('/tiket', function () {
-    return Inertia::render('Tiket/Show', [
-        'kode' => 'BMF-003',
-    ]);
-})->name('tiket.index');
-
-Route::get('/tiket/{kode}', function (string $kode) {
-    return Inertia::render('Tiket/Show', [
-        'kode' => $kode,
-    ]);
-})->name('tiket.show');
+Route::get('/tiket', [CekTiketController::class, 'showTiket'])->name('tiket.index');
+Route::get('/tiket/{kode}', [CekTiketController::class, 'showTiket'])->name('tiket.show');
 
 Route::get('/ulasan', [UlasanController::class, 'create'])->name('ulasan.create');
 Route::post('/ulasan', [UlasanController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('ulasan.store');
 
-Route::get('/pembayaran', function () {
-    return Inertia::render('Reservasi/Pembayaran', [
-        'kode' => 'BMF-001',
-    ]);
-})->name('pembayaran.show');
-
-Route::get('/pembayaran/{kode}', function (string $kode) {
-    return Inertia::render('Reservasi/Pembayaran', [
-        'kode' => $kode,
-    ]);
-})->name('pembayaran.kode');
+Route::get('/pembayaran', [PembayaranController::class, 'show'])->name('pembayaran.show');
+Route::get('/pembayaran/{kode}', [PembayaranController::class, 'show'])->name('pembayaran.kode');
+Route::post('/pembayaran/{kode}', [PembayaranController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('pembayaran.store');
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
@@ -58,30 +55,45 @@ Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
     ->middleware('auth:admin')
     ->name('logout');
 
-Route::get('/admin/dashboard', function () {
-    return Inertia::render('Admin/Dashboard');
-})->middleware('auth:admin')->name('admin.dashboard');
+Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.dashboard');
 
-Route::get('/admin/paket', function () {
-    return Inertia::render('Admin/Paket');
-})->middleware('auth:admin')->name('admin.paket');
+Route::get('/admin/paket', [AdminPaketController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.paket');
+Route::post('/admin/paket', [AdminPaketController::class, 'store'])
+    ->middleware('auth:admin')->name('admin.paket.store');
+Route::put('/admin/paket/{paket}', [AdminPaketController::class, 'update'])
+    ->middleware('auth:admin')->name('admin.paket.update');
+Route::delete('/admin/paket/{paket}', [AdminPaketController::class, 'destroy'])
+    ->middleware('auth:admin')->name('admin.paket.destroy');
 
-Route::get('/admin/pengunjung', function () {
-    return Inertia::render('Admin/Pengunjung');
-})->middleware('auth:admin')->name('admin.pengunjung');
+Route::get('/admin/pengunjung', [AdminPengunjungController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.pengunjung');
 
-Route::get('/admin/jadwal', function () {
-    return Inertia::render('Admin/Jadwal');
-})->middleware('auth:admin')->name('admin.jadwal');
+Route::get('/admin/jadwal', [AdminJadwalController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.jadwal');
+Route::post('/admin/jadwal', [AdminJadwalController::class, 'store'])
+    ->middleware('auth:admin')->name('admin.jadwal.store');
+Route::put('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'update'])
+    ->middleware('auth:admin')->name('admin.jadwal.update');
+Route::delete('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'destroy'])
+    ->middleware('auth:admin')->name('admin.jadwal.destroy');
 
-Route::get('/admin/tiket', function () {
-    return Inertia::render('Admin/Tiket');
-})->middleware('auth:admin')->name('admin.tiket');
+Route::get('/admin/tiket', [AdminTiketController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.tiket');
+Route::patch('/admin/tiket/{tiket}/status', [AdminTiketController::class, 'updateStatus'])
+    ->middleware('auth:admin')->name('admin.tiket.status');
 
-Route::get('/admin/pembayaran', function () {
-    return Inertia::render('Admin/Pembayaran');
-})->middleware('auth:admin')->name('admin.pembayaran');
+Route::get('/admin/pembayaran', [AdminPembayaranController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.pembayaran');
+Route::get('/admin/pembayaran/{pembayaran}/bukti', [AdminPembayaranController::class, 'bukti'])
+    ->middleware('auth:admin')->name('admin.pembayaran.bukti');
+Route::post('/admin/pembayaran/{pembayaran}/verify', [AdminPembayaranController::class, 'verify'])
+    ->middleware('auth:admin')->name('admin.pembayaran.verify');
+Route::post('/admin/pembayaran/{pembayaran}/reject', [AdminPembayaranController::class, 'reject'])
+    ->middleware('auth:admin')->name('admin.pembayaran.reject');
 
-Route::get('/admin/laporan', function () {
-    return Inertia::render('Admin/Laporan');
-})->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan', [AdminLaporanController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.laporan');
+Route::get('/admin/laporan/export', [AdminLaporanController::class, 'exportCsv'])
+    ->middleware('auth:admin')->name('admin.laporan.export');

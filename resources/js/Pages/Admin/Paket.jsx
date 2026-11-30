@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
@@ -9,62 +10,182 @@ const KOSONG = { nama_paket: '', deskripsi: '', harga: '', status_aktif: true };
 const isi = (paket = {}) => ({
     nama_paket: paket.nama_paket || '',
     deskripsi: paket.deskripsi || '',
-    harga: paket.harga || '',
+    harga: paket.harga > 0 ? String(paket.harga) : '',
     status_aktif: paket.status_aktif !== false,
 });
 
-export default function Paket() {
+export default function Paket({ paketList }) {
+    const page = usePage();
+    const errors = page?.props?.errors || {};
+    const flashSuccess = page?.props?.flash?.success;
+    const isLive = Array.isArray(paketList);
+    const items = isLive ? paketList : PAKET;
+
     const dialog = useRef(null);
     const [form, setForm] = useState(KOSONG);
+    const [editId, setEditId] = useState(null);
     const [nama, setNama] = useState('');
+    const [saving, setSaving] = useState(false);
+
     const ubah = (field) => (e) => setForm((lama) => ({ ...lama, [field]: e.target.value }));
 
     function buka(paket) {
+        setEditId(paket?.id_paket ?? null);
         setNama(paket?.nama_paket || '');
         setForm(isi(paket));
-        dialog.current.showModal();
+        dialog.current?.showModal();
     }
 
-    // Statis tanpa submit: keadaan memuat, galat, dan sukses tidak berlaku.
+    function simpan(e) {
+        e.preventDefault();
+        if (!isLive || saving) return;
+
+        const url = editId ? `/admin/paket/${editId}` : '/admin/paket';
+        const method = editId ? 'put' : 'post';
+
+        router.visit(url, {
+            method,
+            data: {
+                nama_paket: form.nama_paket,
+                deskripsi: form.deskripsi,
+                harga: form.harga === '' ? 0 : Number(form.harga),
+                status_aktif: form.status_aktif,
+            },
+            preserveScroll: true,
+            onStart: () => setSaving(true),
+            onSuccess: () => dialog.current?.close(),
+            onFinish: () => setSaving(false),
+        });
+    }
+
     return (
         <AdminLayout judul="Paket wisata">
             <div className="pkt__head">
                 <div>
                     <h1 className="adm__h1">Paket wisata</h1>
-                    <p className="adm__note">Daftar paket [CONTOH] — belum terhubung ke basis data.</p>
+                    <p className="adm__note">
+                        {isLive
+                            ? 'Kelola paket wisata aktif, deskripsi, dan tarif resmi Bali Mesari Farm.'
+                            : 'Daftar paket [CONTOH] — belum terhubung ke basis data.'}
+                    </p>
                 </div>
                 <Button onClick={() => buka()}>Tambah paket</Button>
             </div>
+
+            {isLive && flashSuccess ? (
+                <p className="adm__note" role="status">{flashSuccess}</p>
+            ) : null}
+            {isLive && errors.paket ? (
+                <p className="ui-field__error" role="alert">{errors.paket}</p>
+            ) : null}
+
             <div className="pkt__scroll" role="region" aria-label="Daftar paket wisata" tabIndex={0}>
                 <table className="pkt__table">
-                    <caption className="sr-only">Daftar paket wisata [CONTOH]</caption>
-                    <thead><tr>{['Nama paket', 'Deskripsi', 'Harga', 'Status', 'Aksi'].map((kolom) => <th key={kolom} scope="col">{kolom}</th>)}</tr></thead>
+                    <caption className="sr-only">
+                        {isLive ? 'Daftar paket wisata Bali Mesari Farm' : 'Daftar paket wisata [CONTOH]'}
+                    </caption>
+                    <thead>
+                        <tr>
+                            {['Nama paket', 'Deskripsi', 'Harga', 'Status', 'Aksi'].map((kolom) => (
+                                <th key={kolom} scope="col">{kolom}</th>
+                            ))}
+                        </tr>
+                    </thead>
                     <tbody>
-                        {PAKET.length === 0 ? <tr><td colSpan={5}>Belum ada paket pada contoh ini.</td></tr> : PAKET.map((paket) => (
-                            <tr key={paket.id_paket}>
-                                <td>{paket.nama_paket}</td>
-                                <td>{paket.deskripsi}</td>
-                                <td>{paket.harga > 0 ? `Rp ${paket.harga.toLocaleString('id-ID')}` : 'Harga menyusul'}</td>
-                                <td><span className={`adm__badge pkt__status${paket.status_aktif ? '' : ' pkt__status--off'}`}><Icon name={paket.status_aktif ? 'check' : 'close'} size={16} />{paket.status_aktif ? 'Aktif' : 'Nonaktif'}</span></td>
-                                <td><Button variant="secondary" aria-label={`Ubah paket ${paket.nama_paket}`} onClick={() => buka(paket)}>Ubah</Button></td>
+                        {items.length === 0 ? (
+                            <tr>
+                                <td colSpan={5}>
+                                    {isLive ? 'Belum ada paket wisata tersimpan.' : 'Belum ada paket pada contoh ini.'}
+                                </td>
                             </tr>
-                        ))}
+                        ) : (
+                            items.map((paket) => (
+                                <tr key={paket.id_paket}>
+                                    <td>{paket.nama_paket}</td>
+                                    <td>{paket.deskripsi}</td>
+                                    <td>
+                                        {Number(paket.harga) > 0
+                                            ? `Rp ${Number(paket.harga).toLocaleString('id-ID')}`
+                                            : 'Harga menyusul'}
+                                    </td>
+                                    <td>
+                                        <span className={`adm__badge pkt__status${paket.status_aktif ? '' : ' pkt__status--off'}`}>
+                                            <Icon name={paket.status_aktif ? 'check' : 'close'} size={16} />
+                                            {paket.status_aktif ? 'Aktif' : 'Nonaktif'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <Button
+                                            variant="secondary"
+                                            aria-label={`Ubah paket ${paket.nama_paket}`}
+                                            onClick={() => buka(paket)}
+                                        >
+                                            Ubah
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>
-            <p className="adm__note">Contoh status: Aktif · Nonaktif [CONTOH]</p>
-            <dialog className="pkt__dialog" ref={dialog} aria-labelledby="pkt-jdl" onClose={() => { setForm(KOSONG); setNama(''); }}>
+
+            {!isLive ? <p className="adm__note">Contoh status: Aktif · Nonaktif [CONTOH]</p> : null}
+
+            <dialog
+                className="pkt__dialog"
+                ref={dialog}
+                aria-labelledby="pkt-jdl"
+                onClose={() => { setForm(KOSONG); setEditId(null); setNama(''); }}
+            >
                 <h2 id="pkt-jdl">{nama ? `Ubah paket — ${nama}` : 'Tambah paket'}</h2>
-                <form className="pkt__form" onSubmit={(e) => e.preventDefault()}>
-                    <FormField id="pkt-nama" label="Nama paket" required autoFocus value={form.nama_paket} onChange={ubah('nama_paket')} />
-                    <FormField id="pkt-deskripsi" label="Deskripsi" as="textarea" value={form.deskripsi} onChange={ubah('deskripsi')} />
-                    <FormField id="pkt-harga" label="Harga" inputMode="numeric" hint="Kosongkan bila belum ditetapkan" value={form.harga} onChange={ubah('harga')} />
-                    <FormField id="pkt-status" label="Status" as="select" value={String(form.status_aktif)} onChange={(e) => setForm((lama) => ({ ...lama, status_aktif: e.target.value === 'true' }))}>
-                        <option value="true">Aktif</option><option value="false">Nonaktif</option>
+                <form className="pkt__form" onSubmit={simpan}>
+                    <FormField
+                        id="pkt-nama"
+                        label="Nama paket"
+                        required
+                        autoFocus
+                        value={form.nama_paket}
+                        onChange={ubah('nama_paket')}
+                        error={errors.nama_paket}
+                    />
+                    <FormField
+                        id="pkt-deskripsi"
+                        label="Deskripsi"
+                        as="textarea"
+                        value={form.deskripsi}
+                        onChange={ubah('deskripsi')}
+                        error={errors.deskripsi}
+                    />
+                    <FormField
+                        id="pkt-harga"
+                        label="Harga"
+                        inputMode="numeric"
+                        hint="Kosongkan bila belum ditetapkan"
+                        value={form.harga}
+                        onChange={ubah('harga')}
+                        error={errors.harga}
+                    />
+                    <FormField
+                        id="pkt-status"
+                        label="Status"
+                        as="select"
+                        value={String(form.status_aktif)}
+                        onChange={(e) => setForm((lama) => ({ ...lama, status_aktif: e.target.value === 'true' }))}
+                        error={errors.status_aktif}
+                    >
+                        <option value="true">Aktif</option>
+                        <option value="false">Nonaktif</option>
                     </FormField>
                     <div className="pkt__actions">
-                        <Button variant="secondary" onClick={() => dialog.current.close()}>Batal</Button>
-                        <Button disabled>Simpan — Segera hadir</Button>
+                        <Button variant="secondary" onClick={() => dialog.current?.close()}>Batal</Button>
+                        {isLive ? (
+                            <Button type="submit" disabled={saving}>
+                                {saving ? 'Menyimpan...' : 'Simpan'}
+                            </Button>
+                        ) : (
+                            <Button disabled>Simpan — Segera hadir</Button>
+                        )}
                     </div>
                 </form>
             </dialog>

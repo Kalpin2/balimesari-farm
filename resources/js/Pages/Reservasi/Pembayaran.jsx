@@ -1,18 +1,19 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
+import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
 import PAKET from '../../mock/paket';
 
 /*
- * H14 — Halaman publik Pembayaran (/pembayaran & /pembayaran/{kode}).
- * Tanpa acuan frame mandiri di dokumen B; mengikuti pola layar publik H10–H13 & H15.
- * Fitur: pilih metode, instruksi, kontrol tampilan unggah bukti (tanpa unggah sungguhan),
- * dan keadaan menunggu verifikasi prototipe. Tanpa jaringan dan tanpa penyimpanan sisi klien.
+ * H14 + B04 — Halaman publik Pembayaran (/pembayaran & /pembayaran/{kode}).
+ * Saat dijalankan lewat Laravel/Inertia (menerima props pesanan/needsVerification),
+ * mendukung proteksi kepemilikan email & unggah bukti bayar privat ke backend.
+ * Tanpa props server (uji SSR), fallback aman ke mock/pemesanan.js.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
@@ -111,14 +112,59 @@ export function validasiPembayaran(metodeId, namaBerkas) {
     return { ok: true, metode };
 }
 
-export default function Pembayaran({ kode = 'BMF-001' }) {
-    const data = cariPesananBayar(kode);
-    const [metodeId, setMetodeId] = useState(METODE_BAYAR[0].id);
+function formatTotal(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    return `Rp${angka.toLocaleString('id-ID')}`;
+}
+
+export default function Pembayaran({
+    kode = 'BMF-001',
+    pesanan,
+    needsVerification,
+    verificationFailed = false,
+    submissionToken = '',
+}) {
+    const page = usePage();
+    const serverErrors = page?.props?.errors || {};
+    const flashSuccess = page?.props?.flash?.success;
+
+    const isLive = pesanan !== undefined || needsVerification !== undefined;
+    const data = isLive
+        ? (pesanan
+            ? {
+                ...pesanan,
+                tanggal: tanggalPanjang(pesanan.tanggal),
+                jam: `${formatJam(pesanan.jam_mulai)}–${formatJam(pesanan.jam_selesai)} WITA`,
+            }
+            : null)
+        : cariPesananBayar(kode);
+
+    const [metodeId, setMetodeId] = useState(
+        pesanan?.pembayaran?.metode && METODE_BAYAR.some((m) => m.id === pesanan.pembayaran.metode)
+            ? pesanan.pembayaran.metode
+            : METODE_BAYAR[0].id
+    );
+    const [berkas, setBerkas] = useState(null);
     const [namaBerkas, setNamaBerkas] = useState('');
+    const [emailVerif, setEmailVerif] = useState(pesanan?.email || '');
     const [galat, setGalat] = useState(null);
     const [menungguVerifikasi, setMenungguVerifikasi] = useState(false);
+    const [mengirim, setMengirim] = useState(false);
 
     const metodeAktif = METODE_BAYAR.find((m) => m.id === metodeId) || METODE_BAYAR[0];
+    const pembayaranServer = isLive ? pesanan?.pembayaran : null;
+    const sudahTerkirimServer = isLive && Boolean(pembayaranServer) && !menungguVerifikasi ? false : menungguVerifikasi;
+    const tampilStatusMenunggu = isLive
+        ? (Boolean(pembayaranServer) && !menungguVerifikasi)
+            ? (pembayaranServer.status === 'menunggu' || pembayaranServer.status === 'verified')
+            : false
+        : menungguVerifikasi;
+
+    const [ubahUlang, setUbahUlang] = useState(false);
+    const showStatusPanel = isLive
+        ? (Boolean(pembayaranServer) && !ubahUlang)
+        : sudahTerkirimServer;
 
     function pilihMetode(id) {
         setMetodeId(id);
@@ -126,9 +172,17 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
     }
 
     function pilihBerkas(e) {
-        const file = e.target.files?.[0];
+        const file = e.target.files?.[0] || null;
+        setBerkas(file);
         setNamaBerkas(file ? file.name : '');
         setGalat(null);
+    }
+
+    function verifikasiAkses(e) {
+        e.preventDefault();
+        if (!kode || !emailVerif.trim()) return;
+
+        router.visit(`/pembayaran/${encodeURIComponent(kode)}?email=${encodeURIComponent(emailVerif.trim())}`);
     }
 
     function konfirmasi(e) {
@@ -138,9 +192,32 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
             setGalat(cek.pesan);
             return;
         }
+
+        if (!isLive) {
+            setGalat(null);
+            setMenungguVerifikasi(true);
+            return;
+        }
+
+        if (mengirim) return;
+
         setGalat(null);
-        setMenungguVerifikasi(true);
+        router.visit(`/pembayaran/${encodeURIComponent(kode)}`, {
+            method: 'post',
+            data: {
+                email: data?.email || emailVerif,
+                metode: metodeId,
+                bukti_bayar: berkas,
+                idempotency_key: submissionToken,
+            },
+            preserveScroll: true,
+            onStart: () => setMengirim(true),
+            onSuccess: () => setUbahUlang(false),
+            onFinish: () => setMengirim(false),
+        });
     }
+
+    const galatGabung = galat || serverErrors.bukti_bayar || serverErrors.email || serverErrors.metode || serverErrors.pembayaran;
 
     return (
         <>
@@ -160,29 +237,82 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
                     <header className="pby2__head">
                         <p className="pby2__eyebrow">Langkah 4 dari 5 · Pembayaran</p>
                         <h1 className="pby2__judul">Pembayaran reservasi</h1>
-                        <p className="pby2__note">
-                            [CONTOH] Halaman ini mode prototipe memakai data dummy — metode resmi, nomor rekening, dan
-                            unggah berkas sungguhan dihubungkan pada tahap backend.
-                        </p>
+                        {!isLive ? (
+                            <p className="pby2__note">
+                                [CONTOH] Halaman ini mode prototipe memakai data dummy — metode resmi, nomor rekening, dan
+                                unggah berkas sungguhan dihubungkan pada tahap backend.
+                            </p>
+                        ) : flashSuccess ? (
+                            <p className="pby2__note" role="status">{flashSuccess}</p>
+                        ) : null}
                     </header>
 
-                    {data ? (
+                    {isLive && needsVerification ? (
+                        <section className="pby2__card" aria-labelledby="pby2-verif-judul">
+                            <h2 id="pby2-verif-judul" className="pby2__label">
+                                Verifikasi kepemilikan pesanan {kode}
+                            </h2>
+                            <p className="pby2__status-teks">
+                                Masukkan email yang Anda gunakan saat membuat reservasi untuk membuka rincian pembayaran.
+                            </p>
+                            <form onSubmit={verifikasiAkses}>
+                                <FormField
+                                    id="pby2-email-verif"
+                                    name="email"
+                                    type="email"
+                                    label="Email pemesan"
+                                    required
+                                    value={emailVerif}
+                                    onChange={(e) => setEmailVerif(e.target.value)}
+                                    error={verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined}
+                                />
+                                <div className="pby2__aksi">
+                                    <Button type="submit" variant="primary">
+                                        Buka rincian pembayaran
+                                    </Button>
+                                    <Button variant="secondary" href="/cek">
+                                        Cek status reservasi
+                                    </Button>
+                                </div>
+                            </form>
+                        </section>
+                    ) : data ? (
                         <div className="pby2__grid">
                             <div className="pby2__main">
-                                {menungguVerifikasi ? (
+                                {showStatusPanel ? (
                                     <section className="pby2__status" role="status" aria-labelledby="pby2-status-judul">
                                         <span className="pby2__badge pby2__badge--menunggu">
                                             <Icon name="clock" size={14} />
-                                            MENUNGGU VERIFIKASI
+                                            {pembayaranServer?.status === 'verified'
+                                                ? 'TERVERIFIKASI'
+                                                : pembayaranServer?.status === 'ditolak'
+                                                    ? 'DITOLAK'
+                                                    : 'MENUNGGU VERIFIKASI'}
                                         </span>
                                         <h2 id="pby2-status-judul" className="pby2__status-judul">
-                                            Prototipe: bukti pembayaran tidak diunggah ke server
+                                            {isLive
+                                                ? (pembayaranServer?.status === 'verified'
+                                                    ? 'Pembayaran Anda telah diverifikasi admin'
+                                                    : pembayaranServer?.status === 'ditolak'
+                                                        ? 'Bukti pembayaran ditolak admin'
+                                                        : 'Bukti pembayaran menunggu verifikasi admin')
+                                                : 'Prototipe: bukti pembayaran tidak diunggah ke server'}
                                         </h2>
                                         <p className="pby2__status-teks">
-                                            Pada sistem aktif nanti, bukti pembayaran untuk kode{' '}
-                                            <strong>{data.kode}</strong> masuk ke antrean verifikasi admin. Setelah
-                                            diverifikasi, status pemesanan berubah menjadi <strong>lunas</strong> dan
-                                            e-tiket terbit otomatis.
+                                            {isLive ? (
+                                                <>
+                                                    Status pembayaran untuk kode <strong>{data.kode}</strong> tercatat dalam
+                                                    antrean verifikasi pengelola. Setelah diverifikasi, e-tiket dapat diakses
+                                                    di halaman cek status.
+                                                </>
+                                            ) : (
+                                                <>
+                                                    Pada sistem aktif nanti, bukti pembayaran untuk kode{' '}
+                                                    <strong>{data.kode}</strong> masuk ke antrean verifikasi admin. Setelah
+                                                    diverifikasi, status pemesanan berubah menjadi <strong>lunas</strong> dan
+                                                    e-tiket terbit otomatis.
+                                                </>
+                                            )}
                                         </p>
 
                                         <dl className="pby2__dl">
@@ -191,12 +321,22 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
                                                 <dd>{metodeAktif.nama}</dd>
                                             </div>
                                             <div className="pby2__dl-row">
-                                                <dt>Berkas bukti (lokal)</dt>
-                                                <dd>{namaBerkas || 'Tidak memerlukan unggah bukti'}</dd>
+                                                <dt>Berkas bukti</dt>
+                                                <dd>
+                                                    {isLive
+                                                        ? (pembayaranServer?.has_bukti ? 'Tersimpan aman di server' : 'Tidak memerlukan unggah bukti')
+                                                        : (namaBerkas || 'Tidak memerlukan unggah bukti')}
+                                                </dd>
                                             </div>
                                             <div className="pby2__dl-row">
                                                 <dt>Status pembayaran</dt>
-                                                <dd>Menunggu verifikasi admin</dd>
+                                                <dd>
+                                                    {pembayaranServer?.status === 'verified'
+                                                        ? 'Terverifikasi (Lunas)'
+                                                        : pembayaranServer?.status === 'ditolak'
+                                                            ? 'Ditolak'
+                                                            : 'Menunggu verifikasi admin'}
+                                                </dd>
                                             </div>
                                         </dl>
 
@@ -204,13 +344,18 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
                                             <Button variant="primary" href="/cek">
                                                 Cek status reservasi
                                             </Button>
-                                            <Button
-                                                variant="secondary"
-                                                type="button"
-                                                onClick={() => setMenungguVerifikasi(false)}
-                                            >
-                                                Ubah metode / bukti
-                                            </Button>
+                                            {(!isLive || (data.status === 'menunggu' && pembayaranServer?.status !== 'verified')) ? (
+                                                <Button
+                                                    variant="secondary"
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMenungguVerifikasi(false);
+                                                        setUbahUlang(true);
+                                                    }}
+                                                >
+                                                    Ubah metode / bukti
+                                                </Button>
+                                            ) : null}
                                         </div>
                                     </section>
                                 ) : (
@@ -260,58 +405,62 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
 
                                         <section className="pby2__upload" aria-labelledby="pby2-up-judul">
                                             <h2 id="pby2-up-judul" className="pby2__label">
-                                                3. Unggah bukti pembayaran (kontrol tampilan)
+                                                3. Unggah bukti pembayaran {isLive ? '' : '(kontrol tampilan)'}
                                             </h2>
 
                                             {metodeAktif.butuhBukti ? (
-                                                <>
-                                                    <div className="pby2__drop">
-                                                        <label htmlFor="pby2-file" className="ui-field__label">
-                                                            Pilih berkas bukti (JPG, PNG, atau PDF)
-                                                        </label>
-                                                        <input
-                                                            id="pby2-file"
-                                                            name="bukti_bayar"
-                                                            type="file"
-                                                            accept="image/jpeg,image/png,application/pdf"
-                                                            className="pby2__file"
-                                                            onChange={pilihBerkas}
-                                                        />
-                                                        <p className="ui-field__hint">
-                                                            Mode prototipe: berkas hanya dibaca namanya di layar dan
-                                                            tidak diunggah ke server.
-                                                        </p>
-                                                        {namaBerkas ? (
-                                                            <div className="pby2__file-info">
-                                                                <span>Berkas dipilih: {namaBerkas}</span>
-                                                                <button
-                                                                    type="button"
-                                                                    className="pby2__hapus"
-                                                                    onClick={() => setNamaBerkas('')}
-                                                                >
-                                                                    Hapus
-                                                                </button>
-                                                            </div>
-                                                        ) : null}
-                                                    </div>
-                                                </>
+                                                <div className="pby2__drop">
+                                                    <label htmlFor="pby2-file" className="ui-field__label">
+                                                        Pilih berkas bukti (JPG, PNG, atau PDF)
+                                                    </label>
+                                                    <input
+                                                        id="pby2-file"
+                                                        name="bukti_bayar"
+                                                        type="file"
+                                                        accept="image/jpeg,image/png,application/pdf"
+                                                        className="pby2__file"
+                                                        onChange={pilihBerkas}
+                                                    />
+                                                    <p className="ui-field__hint">
+                                                        {isLive
+                                                            ? 'Maksimal ukuran berkas 2 MB. File disimpan secara privat untuk verifikasi admin.'
+                                                            : 'Mode prototipe: berkas hanya dibaca namanya di layar dan tidak diunggah ke server.'}
+                                                    </p>
+                                                    {namaBerkas ? (
+                                                        <div className="pby2__file-info">
+                                                            <span>Berkas dipilih: {namaBerkas}</span>
+                                                            <button
+                                                                type="button"
+                                                                className="pby2__hapus"
+                                                                onClick={() => {
+                                                                    setBerkas(null);
+                                                                    setNamaBerkas('');
+                                                                }}
+                                                            >
+                                                                Hapus
+                                                            </button>
+                                                        </div>
+                                                    ) : null}
+                                                </div>
                                             ) : (
                                                 <p className="pby2__upload-skip">
                                                     Metode pembayaran di lokasi tidak memerlukan unggah bukti transfer.
                                                 </p>
                                             )}
 
-                                            {galat ? (
+                                            {galatGabung ? (
                                                 <p className="ui-field__error" role="alert">
                                                     <Icon name="alert" size={16} />
-                                                    {galat}
+                                                    {galatGabung}
                                                 </p>
                                             ) : null}
                                         </section>
 
                                         <div className="pby2__aksi">
-                                            <Button type="submit" variant="primary">
-                                                Konfirmasi pembayaran (prototipe)
+                                            <Button type="submit" variant="primary" disabled={mengirim}>
+                                                {isLive
+                                                    ? (mengirim ? 'Mengunggah...' : 'Konfirmasi pembayaran')
+                                                    : 'Konfirmasi pembayaran (prototipe)'}
                                             </Button>
                                             <Button variant="secondary" href="/reservasi">
                                                 Kembali ke reservasi
@@ -329,7 +478,7 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
                                     <p className="pby2__kode">{data.kode}</p>
                                     <span className="pby2__badge pby2__badge--menunggu">
                                         <Icon name="clock" size={14} />
-                                        MENUNGGU
+                                        {isLive ? String(data.status || 'menunggu').toUpperCase() : 'MENUNGGU'}
                                     </span>
                                 </div>
 
@@ -348,7 +497,7 @@ export default function Pembayaran({ kode = 'BMF-001' }) {
                                     </div>
                                     <div className="pby2__dl-row pby2__dl-total">
                                         <dt>Total pembayaran</dt>
-                                        <dd>Harga menyusul</dd>
+                                        <dd>{isLive ? formatTotal(data.total_biaya) : 'Harga menyusul'}</dd>
                                     </div>
                                 </dl>
 
