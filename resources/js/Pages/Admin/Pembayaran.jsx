@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import PEMBAYARAN from '../../mock/pembayaran';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
 /*
- * H08 Verifikasi Pembayaran (prototipe). Data statis dari mock/pembayaran.js
- * dan mock/pemesanan.js — keadaan memuat/galat tidak berlaku (tanpa jaringan).
- * Satu-satunya interaksi adalah pindah tab status dan memilih baris tabel
- * untuk panel detail. Semua aksi simpan/verifikasi/tolak dinonaktifkan (tanpa POST).
+ * H08 + B05 — Verifikasi Pembayaran.
+ * Saat menerima props pembayaranList dari Laravel/Inertia, terhubung ke verifikasi,
+ * penolakan (restore kuota idempoten), dan akses berkas bukti bayar privat.
+ * Tanpa props server (uji SSR), fallback ke mock/pembayaran.js & mock/pemesanan.js.
  */
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -75,26 +76,48 @@ export function pemesanDari(idPemesanan) {
     return { nama: u.nama, jumlah: p.jumlah_pengunjung };
 }
 
-// Format kode [CONTOH] mengikuti idTampil di Dashboard.jsx (PM-001 dst.).
-const kodeBayar = (idPemesanan) => `PM-${String(idPemesanan).padStart(3, '0')}`;
+const kodeBayarMock = (idPemesanan) => `PM-${String(idPemesanan).padStart(3, '0')}`;
 
-export default function Pembayaran() {
+export default function Pembayaran({ pembayaranList }) {
+    const page = usePage();
+    const errors = page?.props?.errors || {};
+    const flashSuccess = page?.props?.flash?.success;
+    const isLive = Array.isArray(pembayaranList);
+    const sumber = isLive ? pembayaranList : PEMBAYARAN;
+
     const [tab, setTab] = useState('menunggu');
     const [terpilihId, setTerpilihId] = useState(() => {
-        const awal = saringStatus(PEMBAYARAN, 'menunggu');
+        const awal = saringStatus(sumber, 'menunggu');
         return awal.length ? awal[0].id_pembayaran : null;
     });
+    const [memproses, setMemproses] = useState(false);
 
-    const hitungan = hitungStatus(PEMBAYARAN);
-    const daftar = saringStatus(PEMBAYARAN, tab);
+    const hitungan = hitungStatus(sumber);
+    const daftar = saringStatus(sumber, tab);
     const tabAktif = TABS.find((t) => t.key === tab) ?? TABS[0];
     const terpilih = daftar.find((b) => b.id_pembayaran === terpilihId) ?? daftar[0] ?? null;
-    const infoTerpilih = terpilih ? pemesanDari(terpilih.id_pemesanan) : null;
+    const infoTerpilih = terpilih
+        ? (isLive
+            ? { nama: terpilih.pemesan, jumlah: terpilih.jumlah_pengunjung }
+            : pemesanDari(terpilih.id_pemesanan))
+        : null;
 
     function pilihTab(key) {
         setTab(key);
-        const baru = saringStatus(PEMBAYARAN, key);
+        const baru = saringStatus(sumber, key);
         setTerpilihId(baru.length ? baru[0].id_pembayaran : null);
+    }
+
+    function jalankanAksi(aksi) {
+        if (!isLive || !terpilih || memproses) return;
+
+        router.visit(`/admin/pembayaran/${terpilih.id_pembayaran}/${aksi}`, {
+            method: 'post',
+            data: aksi === 'reject' ? { alasan: 'Bukti pembayaran ditolak admin.' } : {},
+            preserveScroll: true,
+            onStart: () => setMemproses(true),
+            onFinish: () => setMemproses(false),
+        });
     }
 
     return (
@@ -102,9 +125,17 @@ export default function Pembayaran() {
             <div className="pby">
                 <h1 className="adm__h1">Verifikasi pembayaran</h1>
                 <p className="pby__sub">{hitungan.menunggu} bukti bayar menunggu verifikasi</p>
-                <p className="pby__note">
-                    [CONTOH] Bukti bayar dan status di bawah data dummy — belum terhubung ke basis data.
-                </p>
+                {!isLive ? (
+                    <p className="pby__note">
+                        [CONTOH] Bukti bayar dan status di bawah data dummy — belum terhubung ke basis data.
+                    </p>
+                ) : flashSuccess ? (
+                    <p className="pby__note" role="status">{flashSuccess}</p>
+                ) : null}
+
+                {isLive && errors.pembayaran ? (
+                    <p className="ui-field__error" role="alert">{errors.pembayaran}</p>
+                ) : null}
 
                 <div className="pby__bar">
                     <div className="pby__tabs" role="tablist">
@@ -144,7 +175,9 @@ export default function Pembayaran() {
                 <div className="pby__grid">
                     <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel bukti bayar">
                         <table className="pby__table">
-                            <caption className="sr-only">Daftar bukti bayar [CONTOH]</caption>
+                            <caption className="sr-only">
+                                {isLive ? 'Daftar bukti bayar Bali Mesari Farm' : 'Daftar bukti bayar [CONTOH]'}
+                            </caption>
                             <colgroup>
                                 <col />
                                 <col />
@@ -165,8 +198,11 @@ export default function Pembayaran() {
                             </thead>
                             <tbody>
                                 {daftar.length ? daftar.map((b) => {
-                                    const info = pemesanDari(b.id_pemesanan);
+                                    const info = isLive
+                                        ? { nama: b.pemesan, jumlah: b.jumlah_pengunjung }
+                                        : pemesanDari(b.id_pemesanan);
                                     const nama = typeof info === 'object' ? info.nama : info;
+                                    const kodeTampil = isLive ? b.kode : kodeBayarMock(b.id_pemesanan);
                                     const aktif = terpilih != null && terpilih.id_pembayaran === b.id_pembayaran;
                                     return (
                                         <tr key={b.id_pembayaran} className={aktif ? 'pby__row--on' : undefined}>
@@ -177,7 +213,7 @@ export default function Pembayaran() {
                                                     aria-pressed={aktif}
                                                     onClick={() => setTerpilihId(b.id_pembayaran)}
                                                 >
-                                                    {kodeBayar(b.id_pemesanan)}
+                                                    {kodeTampil}
                                                 </button>
                                             </td>
                                             <td>{nama}</td>
@@ -210,11 +246,33 @@ export default function Pembayaran() {
                         {terpilih ? (
                             <>
                                 <p className="pby__label">Kode</p>
-                                <p className="pby__kode-besar">{kodeBayar(terpilih.id_pemesanan)}</p>
+                                <p className="pby__kode-besar">
+                                    {isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
+                                </p>
 
                                 <div className="pby__foto">
-                                    <p className="pby__foto-jdl">Bukti transfer [CONTOH]</p>
-                                    <p className="pby__foto-ket">Berkas gambar tidak disertakan pada prototipe.</p>
+                                    {isLive ? (
+                                        <>
+                                            <p className="pby__foto-jdl">Bukti pembayaran</p>
+                                            {terpilih.has_bukti && terpilih.bukti_url ? (
+                                                <a
+                                                    href={terpilih.bukti_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="pby__foto-ket"
+                                                >
+                                                    Buka berkas bukti privat
+                                                </a>
+                                            ) : (
+                                                <p className="pby__foto-ket">Metode bayar di lokasi (tanpa berkas bukti).</p>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p className="pby__foto-jdl">Bukti transfer [CONTOH]</p>
+                                            <p className="pby__foto-ket">Berkas gambar tidak disertakan pada prototipe.</p>
+                                        </>
+                                    )}
                                 </div>
 
                                 <dl className="pby__dl">
@@ -236,12 +294,33 @@ export default function Pembayaran() {
                                 </dl>
 
                                 <div className="pby__aksi">
-                                    <Button variant="primary" disabled aria-disabled="true">
-                                        Verifikasi
-                                    </Button>
-                                    <Button variant="secondary" disabled aria-disabled="true">
-                                        Tolak
-                                    </Button>
+                                    {isLive ? (
+                                        <>
+                                            <Button
+                                                variant="primary"
+                                                disabled={terpilih.status !== 'menunggu' || memproses}
+                                                onClick={() => jalankanAksi('verify')}
+                                            >
+                                                Verifikasi
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
+                                                disabled={terpilih.status !== 'menunggu' || memproses}
+                                                onClick={() => jalankanAksi('reject')}
+                                            >
+                                                Tolak
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button variant="primary" disabled aria-disabled="true">
+                                                Verifikasi
+                                            </Button>
+                                            <Button variant="secondary" disabled aria-disabled="true">
+                                                Tolak
+                                            </Button>
+                                        </>
+                                    )}
                                 </div>
 
                                 <p className="pby__aksi-note">
@@ -256,7 +335,7 @@ export default function Pembayaran() {
 
                 <footer className="pby__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>Data diperbarui [CONTOH] 12.40 WITA</span>
+                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
                 </footer>
             </div>
         </AdminLayout>
