@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StorePembayaranRequest;
+use App\Models\Pembayaran;
+use App\Models\Pemesanan;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PembayaranController extends Controller
+{
+    public function show(Request $request, ?string $kode = null): Response
+    {
+        if ($kode === null || trim($kode) === '') {
+            return Inertia::render('Reservasi/Pembayaran', [
+                'kode' => '',
+                'pesanan' => null,
+                'needsVerification' => false,
+                'submissionToken' => (string) Str::uuid(),
+            ]);
+        }
+
+        $id = Pemesanan::parseKodeBooking($kode);
+        $pemesanan = $id
+            ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])->find($id)
+            : null;
+
+        if (!$pemesanan) {
+            abort(404);
+        }
+
+        $kodeResmi = $pemesanan->kode_booking;
+        $emailQuery = strtolower(trim((string) $request->query('email', '')));
+        $verifiedList = (array) $request->session()->get('verified_bookings', []);
+        $emailCocok = $emailQuery !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery;
+
+        if ($emailCocok && !in_array($kodeResmi, $verifiedList, true)) {
+            $verifiedList[] = $kodeResmi;
+            $request->session()->put('verified_bookings', $verifiedList);
+        }
+
+        $authorized = $request->user('admin') !== null
+            || in_array($kodeResmi, $verifiedList, true);
+
+        if (!$authorized) {
+            return Inertia::render('Reservasi/Pembayaran', [
+                'kode' => $kodeResmi,
+                'pesanan' => null,
+                'needsVerification' => true,
+                'verificationFailed' => $emailQuery !== '',
+                'submissionToken' => (string) Str::uuid(),
+            ]);
+        }
+
+        $jadwal = $pemesanan->jadwal;
+        $paket = $jadwal?->paketWisata;
+        $pembayaran = $pemesanan->pembayaran;
+
+        return Inertia::render('Reservasi/Pembayaran', [
+            'kode' => $kodeResmi,
+            'needsVerification' => false,
+            'submissionToken' => (string) Str::uuid(),
+            'pesanan' => [
+                'kode' => $kodeResmi,
+                'status' => $pemesanan->status,
+                'pemesan' => $pemesanan->pengunjung?->nama ?? '',
+                'email' => $pemesanan->pengunjung?->email ?? '',
+                'jumlah' => (int) $pemesanan->jumlah_pengunjung,
+                'total_biaya' => (float) $pemesanan->total_biaya,
+                'paket' => $paket?->nama_paket ?? '',
+                'tanggal' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
+                'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
+                'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                'pembayaran' => $pembayaran ? [
+                    'metode' => $pembayaran->metode,
+                    'jumlah_bayar' => (float) $pembayaran->jumlah_bayar,
+                    'status' => $pembayaran->status,
+                    'waktu_bayar' => $pembayaran->waktu_bayar?->toIso8601String(),
+                    'has_bukti' => (bool) $pembayaran->bukti_bayar,
+                ] : null,
+            ],
+        ]);
+    }
+
+    public function store(StorePembayaranRequest $request, string $kode): RedirectResponse
+    {
+        $id = Pemesanan::parseKodeBooking($kode);
+        if (!$id) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+        $idemKey = trim((string) ($validated['idempotency_key'] ?? ''));
+
+        if ($idemKey !== '') {
+            $hash = hash('sha256', $kode . '|' . $idemKey);
+            $cacheKey = "pembayaran:idem:{$hash}";
+
+            if (Cache::get($cacheKey) === true) {
+                return redirect()
+                    ->route('pembayaran.kode', ['kode' => Pemesanan::formatKodeBooking($id)])
+                    ->with('success', 'Konfirmasi pembayaran sudah tercatat.');
+            }
+
+            $kodeResmi = Cache::lock("pembayaran:lock:{$hash}", 10)->block(5, function () use ($cacheKey, $id, $validated, $request): string {
+                if (Cache::get($cacheKey) === true) {
+                    return Pemesanan::formatKodeBooking($id);
+                }
+
+                $kodeSaved = $this->processPaymentUpload($id, $validated, $request);
+                Cache::put($cacheKey, true, now()->addMinutes(15));
+
+                return $kodeSaved;
+            });
+
+            return redirect()
+                ->route('pembayaran.kode', ['kode' => $kodeResmi])
+                ->with('success', 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.');
+        }
+
+        $kodeResmi = $this->processPaymentUpload($id, $validated, $request);
+
+        return redirect()
+            ->route('pembayaran.kode', ['kode' => $kodeResmi])
+            ->with('success', 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.');
+    }
+
+    private function processPaymentUpload(int $idPemesanan, array $validated, StorePembayaranRequest $request): string
+    {
+        $file = $request->file('bukti_bayar');
+
+        $kodeResmi = DB::transaction(function () use ($idPemesanan, $validated, $file): string {
+            $pemesanan = Pemesanan::query()
+                ->with(['pengunjung', 'pembayaran'])
+                ->where('id_pemesanan', $idPemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$pemesanan) {
+                abort(404);
+            }
+
+            if (strtolower((string) $pemesanan->pengunjung?->email) !== $validated['email']) {
+                throw ValidationException::withMessages([
+                    'email' => 'Email tidak cocok dengan data pemesanan ini.',
+                ]);
+            }
+
+            if ($pemesanan->status === 'lunas' || $pemesanan->status === 'batal' || $pemesanan->pembayaran?->status === 'verified') {
+                throw ValidationException::withMessages([
+                    'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, atau telah diverifikasi.',
+                ]);
+            }
+
+            $oldPath = $pemesanan->pembayaran?->bukti_bayar;
+            $storedPath = $oldPath;
+
+            if ($file !== null) {
+                $ext = $file->extension() ?: 'bin';
+                $filename = (string) Str::uuid() . '.' . $ext;
+                $storedPath = $file->storeAs('bukti-bayar', $filename, 'local');
+
+                if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+                    Storage::disk('local')->delete($oldPath);
+                }
+            } elseif ($validated['metode'] === 'lokasi') {
+                $storedPath = null;
+                if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+                    Storage::disk('local')->delete($oldPath);
+                }
+            }
+
+            Pembayaran::updateOrCreate(
+                ['id_pemesanan' => $pemesanan->id_pemesanan],
+                [
+                    'metode' => $validated['metode'],
+                    'jumlah_bayar' => (float) $pemesanan->total_biaya,
+                    'waktu_bayar' => now(),
+                    'bukti_bayar' => $storedPath,
+                    'status' => 'menunggu',
+                ]
+            );
+
+            return $pemesanan->kode_booking;
+        });
+
+        $verified = (array) $request->session()->get('verified_bookings', []);
+        if (!in_array($kodeResmi, $verified, true)) {
+            $verified[] = $kodeResmi;
+            $request->session()->put('verified_bookings', $verified);
+        }
+
+        return $kodeResmi;
+    }
+}
