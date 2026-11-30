@@ -65,8 +65,8 @@
     --nav-h: 66px;
 }
 
-/* Tepi halaman sempit: frame 390 px FigCraft memakai tepi 22 px. */
-@media (max-width: 639px) {
+/* Tepi halaman sempit & tablet (<1024px): memakai tepi 22 px (--gutter-sm). */
+@media (max-width: 1023px) {
     :root {
         --gutter: var(--gutter-sm);
     }
@@ -135,9 +135,9 @@ body {
 }
 
 /* Judul bagian tidak tertutup bar navigasi yang sticky saat tautan jangkar ditekan.
-   Nilai = tinggi .nav__inner (64px) + border bawah. */
+   Nilai = --nav-h (66px: tinggi .nav__inner 65px + border bawah 1px). */
 html {
-    scroll-padding-top: 65px;
+    scroll-padding-top: var(--nav-h);
 }
 
 body {
@@ -369,7 +369,7 @@ button {
 }
 
 .ui-section__inner {
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
 }
 
@@ -434,10 +434,10 @@ button {
     display: flex;
     align-items: center;
     gap: 1rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
     padding: 0.5rem 1.25rem;
-    min-height: 64px;
+    min-height: calc(var(--nav-h) - var(--border-width));
 }
 
 /* Merek = logo + nama, satu tautan beranda (menuju #main). Tidak ada item
@@ -1251,7 +1251,7 @@ button {
     display: grid;
     justify-items: center;
     gap: 1.5rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
     width: 100%;
 }
@@ -1344,7 +1344,7 @@ button {
 .alr__head-inner {
     display: grid;
     gap: 0.5rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
 }
 
@@ -1368,7 +1368,7 @@ button {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
     width: 100%;
 }
@@ -1504,7 +1504,7 @@ button {
     display: grid;
     gap: 1rem;
     justify-items: start;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
 }
 
@@ -1581,7 +1581,7 @@ button {
 }
 
 .gal__head-wrap {
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
     padding: 0 1.25rem;
 }
@@ -1769,8 +1769,9 @@ button {
 }
 
 /* Bento grid 4x2 (gap: 0, 1px solid var(--border) tajam, 0px radius, 0 shadow).
-   Di desktop >= 900px, posisi awal bertumpuk miring di tengah lalu melebar rata
-   menjadi grid multi-kolom saat :hover, :focus-within, atau .grp__board--open. */
+   Di desktop >= 900px, posisi awal bertumpuk miring organik di tengah (ke-6 foto
+   terlihat menyebar tipis) lalu melebar staggered ke grid multi-kolom saat :hover,
+   :focus-within, atau .grp__board--open. */
 .grp__board {
     position: relative;
     display: grid;
@@ -1786,6 +1787,7 @@ button {
     list-style: none;
     border-top: var(--border-width) solid var(--border);
     border-left: var(--border-width) solid var(--border);
+    transition: border-color 360ms ease;
     cursor: pointer;
 }
 
@@ -1797,7 +1799,9 @@ button {
     border-bottom: var(--border-width) solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
-    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+        transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 360ms ease;
 }
 
 .grp__ph:nth-child(1) {
@@ -1835,6 +1839,7 @@ button {
     object-fit: cover;
     border: 0;
     border-radius: var(--radius);
+    transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (min-width: 768px) {
@@ -1856,40 +1861,58 @@ button {
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) {
         border-color: transparent;
+        transition-delay: 0ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph {
         border: var(--border-width) solid var(--border);
     }
 
+    .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__img {
+        transform: scale(1.06);
+    }
+
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(1) {
-        transform: translate(115%, 4%) rotate(-8deg) scale(0.76);
-        z-index: 4;
+        transform: translate(86%, -2%) rotate(-10deg) scale(0.74);
+        z-index: 2;
+        transition-delay: 0ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(2) {
-        transform: translate(38%, 42%) rotate(7deg) scale(0.84);
+        transform: translate(22%, 28%) rotate(6deg) scale(0.82);
         z-index: 6;
+        transition-delay: 60ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(3) {
-        transform: translate(-38%, 44%) rotate(-5deg) scale(0.84);
+        transform: translate(-22%, 34%) rotate(-5deg) scale(0.82);
         z-index: 5;
+        transition-delay: 40ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(4) {
-        transform: translate(-115%, -4%) rotate(9deg) scale(0.76);
-        z-index: 3;
+        transform: translate(-86%, 3%) rotate(9deg) scale(0.74);
+        z-index: 1;
+        transition-delay: 0ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(5) {
-        transform: translate(42%, -42%) rotate(-6deg) scale(0.82);
-        z-index: 2;
+        transform: translate(40%, -32%) rotate(-7deg) scale(0.8);
+        z-index: 4;
+        transition-delay: 25ms;
     }
 
     .grp__board:not(:hover):not(:focus-within):not(.grp__board--open) .grp__ph:nth-child(6) {
-        transform: translate(-42%, -44%) rotate(5deg) scale(0.82);
-        z-index: 1;
+        transform: translate(-40%, -28%) rotate(4deg) scale(0.8);
+        z-index: 3;
+        transition-delay: 45ms;
+    }
+
+    .grp__board:hover,
+    .grp__board:focus-within,
+    .grp__board.grp__board--open {
+        border-color: var(--border);
+        transition-delay: 180ms;
     }
 
     .grp__board:hover .grp__ph,
@@ -1897,10 +1920,45 @@ button {
     .grp__board.grp__board--open .grp__ph {
         transform: translate(0, 0) rotate(0deg) scale(1);
     }
+
+    .grp__board:hover .grp__img,
+    .grp__board:focus-within .grp__img,
+    .grp__board.grp__board--open .grp__img {
+        transform: scale(1);
+    }
+
+    .grp__board:hover .grp__ph:nth-child(2),
+    .grp__board:focus-within .grp__ph:nth-child(2),
+    .grp__board.grp__board--open .grp__ph:nth-child(2),
+    .grp__board:hover .grp__ph:nth-child(3),
+    .grp__board:focus-within .grp__ph:nth-child(3),
+    .grp__board.grp__board--open .grp__ph:nth-child(3) {
+        transition-delay: 0ms;
+    }
+
+    .grp__board:hover .grp__ph:nth-child(5),
+    .grp__board:focus-within .grp__ph:nth-child(5),
+    .grp__board.grp__board--open .grp__ph:nth-child(5),
+    .grp__board:hover .grp__ph:nth-child(6),
+    .grp__board:focus-within .grp__ph:nth-child(6),
+    .grp__board.grp__board--open .grp__ph:nth-child(6) {
+        transition-delay: 55ms;
+    }
+
+    .grp__board:hover .grp__ph:nth-child(1),
+    .grp__board:focus-within .grp__ph:nth-child(1),
+    .grp__board.grp__board--open .grp__ph:nth-child(1),
+    .grp__board:hover .grp__ph:nth-child(4),
+    .grp__board:focus-within .grp__ph:nth-child(4),
+    .grp__board.grp__board--open .grp__ph:nth-child(4) {
+        transition-delay: 105ms;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .grp__ph {
+    .grp__board,
+    .grp__ph,
+    .grp__img {
         transition: none;
     }
 }
@@ -2759,7 +2817,7 @@ button {
     display: grid;
     grid-template-columns: 3fr 2fr 1.5fr 2.5fr;
     gap: 0;
-    max-width: 1120px;
+    max-width: var(--container);
     height: clamp(64px, 10vw, 132px);
     margin: 0 auto 2.5rem;
     border-top: var(--border-width) solid var(--border);
@@ -2794,7 +2852,7 @@ button {
 .ft__inner {
     display: grid;
     gap: 2.5rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 0 auto;
 }
 
@@ -2880,7 +2938,7 @@ button {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    max-width: 1120px;
+    max-width: var(--container);
     margin: 2.5rem auto 0;
     padding-top: 1rem;
     border-top: var(--border-width) solid var(--border);

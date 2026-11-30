@@ -42,9 +42,9 @@ Audit awal: `design-new\ui-ref\desain\AUDIT_TOKEN.md` (2026-11-22), diselaraskan
   - **Primary CTA:** fill `var(--primary)`, hover fill `var(--primary-dark)` (aturan lama hover underline **dicabut**), teks `#FDFDFB` (light) / `#08140D` (dark), tanpa shadow & tanpa bounce.
   - **Secondary CTA:** `background: transparent`, `border: 1px solid var(--text)`, hover **crisp fill-swap (150–200ms)** tanpa shadow/bounce.
   - **Sudut & bayangan:** sudut WAJIB `0px` (sharp) di SEMUA elemen (nol `border-radius > 0` / `rounded-*`, termasuk badge, button, card, input, bar, image, dan motif footer); nol `box-shadow` dan nol `drop-shadow` (termasuk `:hover` & `:focus`); semua ikon garis wajib `stroke-width: 2px`.
-- **Kerangka halaman (`T5` audit):** `--container 1280px`, `--gutter 80px` (desktop), `--gutter-sm 22px` (di bawah 640 px), `--nav-h 66px`. Selektor rusak `.adm__item--on:hover` tetap dihapus (`T6` audit).
+- **Kerangka halaman (`T5` audit & `T25` penyelarasan):** `--container 1280px`, `--gutter 80px` (desktop `>=1024px`), `--gutter-sm 22px` (`<=1023px`), `--nav-h 66px`. Selektor rusak `.adm__item--on:hover` tetap dihapus (`T6` audit).
 
-Selisih yang **sengaja** dibiarkan sementara hingga fase implementasi revisi & Kesesuaian desain: `.nav` lama `min-height:64px` + `scroll-padding-top:65px` vs `--nav-h 66px`; `.nav__inner` & isi lama `max-width:1120px` vs `--container 1280px`; lebar 640–1023 px masih memakai `--gutter 80px`; serta penghapusan `--border-strong: 2px`, `--script-text`, `--secondary-text`, dan update hover Primary/Secondary CTA pada `resources/css/app.css` akan diselaraskan pada fase kode berikutnya.
+Selisih kerangka di atas (`.nav` `min-height: 65px` + `1px` border = `66px`, `scroll-padding-top: var(--nav-h)`, `.nav__inner` & seluruh kontainer landing `max-width: var(--container)` `1280px`, serta `--gutter: var(--gutter-sm)` pada `<=1023px`) telah diselaraskan pada **T25 (`ui/t25-kesesuaian-desain`)** bersamaan dengan penghapusan `--border-strong: 2px`, `--script-text`, `--secondary-text`, dan penyelarasan CTA.
 
 ## Struktur branch
 
@@ -106,9 +106,10 @@ tanpa ubah remote, tanpa rebase/reset. `main` hanya lewat PR pemilik.
 | T21 | `ui/t21-animasi-hero` | Hero Sticky Overlap (`position: sticky; top: 0`) + section intro gelap menimpa tepi atas lurus tajam `0px` (`border-top: 1px solid var(--border)`, tanpa kubah) + Script Slide-In intro | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T22 | `ui/t22-animasi-alur-reservasi` | Alur Reservasi: Pinned Horizontal Timeline Track 5 panel full-width (`pin: true`, `scrub: 1`, `gap: 0`, `xPercent: -100 * (n - 1)`, copy kiri bawah, foto portrait `3/4` kanan, 9 warna inti AA, penutup `--font-script` panel 5) | [x] Fase 3 selesai (2026-11-29, menunggu cek browser) |
 | T23 | `ui/t23-verifikasi-akhir` | verifikasi akhir + CREDITS | [x] main (PR #26, 2026-11-29) |
-| T24 | `ui/t24-foto-asli` | pasang 25 foto landing page + penyelarasan layout & interaksi foto editorial | [x] branch `ui/t24-foto-asli` selesai (2026-11-29, menunggu push/merge) |
+| T24 | `ui/t24-foto-asli` | pasang 25 foto landing page + penyelarasan layout & interaksi foto editorial | [x] main (PR #28, 2026-11-30) |
+| T25 | `ui/t25-kesesuaian-desain` | penyelarasan akhir container `1280px`, `--nav-h 66px`, gutter tablet `<=1023px`, & slit-reveal `#jadwal` | [x] branch `ui/t25-kesesuaian-desain` selesai (2026-11-30, menunggu push/merge) |
 
-Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T24` & `H01`–`H15`) selesai 100%. Siap masuk Tahap 3 (Backend/Integrasi) setelah merge PR `ui/t24-foto-asli`.
+Task berikutnya: seluruh Tahap 2 UI/UX (`T0`–`T25` & `H01`–`H15`) selesai 100%. Siap masuk Tahap 3 (Backend/Integrasi) setelah merge PR `ui/t25-kesesuaian-desain`.
 
 ## Pemetaan bagian template → fitur (sinkron 10 animasi 1:1)
 
@@ -1347,6 +1348,19 @@ Branch `ui/t24-foto-asli`. Memasang seluruh 25 foto landing page di `public/imag
 - `resources/css/app.css` (penyelarasan CSS section landing `.hero*`, `.alr*`, `.gal*`, `.grp*`, `.cek*`, `.uls*`, `.jdw*`, `.paket*`, nol pelanggaran token).
 - `PROGRESS.md` (tandai `T24` selesai di branch `ui/t24-foto-asli`).
 - `.git/info/exclude` (lokal, tidak di-commit): mengecualikan folder sementara `t24-assets-kit/`.
+
+## T25 — penyelarasan akhir Kesesuaian desain (2026-11-30)
+
+Branch `ui/t25-kesesuaian-desain` (dari `main` @ `c569150`). Menutup selisih kerangka dari catatan audit & verifikasi browser nyata:
+
+**Berkas yang diubah:**
+- `resources/css/app.css`:
+  - Selaraskan `.nav__inner`, `.ui-section__inner`, `.hero__night-inner`, `.alr__head-inner`, `.alr__panel-inner`, `.alr__foot`, `.gal__head-wrap`, `.ft__motif`, `.ft__inner`, dan `.ft__base` dari `1120px` menjadi `max-width: var(--container)` (`1280px`).
+  - Selaraskan `.nav__inner` `min-height: calc(var(--nav-h) - var(--border-width))` (`65px` + `1px` border = tepat `66px`) dan `html { scroll-padding-top: var(--nav-h); }` (`66px`).
+  - Perluas breakpoint `@media (max-width: 1023px)` untuk `--gutter: var(--gutter-sm)` (`22px`) agar rentang tablet `640–1023px` tidak memakai gutter desktop `80px`.
+- `resources/js/hooks/useJadwalScene.js`: ubah `end: 'center 52%'` menjadi `end: 'top 35%'` agar foto kanan `#jadwal` terbuka penuh edge-to-edge begitu section masuk ke area atas viewport saat scroll maupun anchor jump.
+- `resources/css/app.css` & `resources/js/hooks/useKunjunganGrupScene.js`: perbaiki komposisi & timing kolase `#grup` (sebaran 6 foto agar semua tampak rapi di tumpukan awal, stagger bertahap `0ms`/`55ms`/`105ms` dengan kurva `cubic-bezier(0.16, 1, 0.3, 1)` 640ms/760ms, transisi `border-color` tersinkron tanpa flash, serta scroll entry lift pada `.ev__board`).
+- `PROGRESS.md`: tandai `T24` `main (PR #28)` dan catat `T25` selesai di `ui/t25-kesesuaian-desain`.
 
 ## HANDOFF (maks 10 baris; verifikasi dari `git log`)
 - Integrasi di `main` lewat PR pemilik. `main` lokal = `origin/main` = `b75a257`. `tahap-2-ui` diarsipkan — jangan dipakai/di-push.
