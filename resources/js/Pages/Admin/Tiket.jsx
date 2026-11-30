@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
@@ -8,10 +9,10 @@ import JADWAL from '../../mock/jadwal';
 import PAKET from '../../mock/paket';
 
 /*
- * H07 Kelola Tiket (prototipe). Data statis dari mock/tiket.js, mock/pemesanan.js,
- * mock/jadwal.js, dan mock/paket.js — tanpa jaringan dan tanpa penyimpanan sisi klien.
- * Mendukung filter status (semua, aktif, digunakan, batal), pencarian lokal,
- * pemilihan baris untuk pratinjau e-tiket, dan tombol aksi disabled (mode prototipe).
+ * H07 + B05 — Kelola Tiket.
+ * Saat menerima props tiketList dari Laravel/Inertia, mendukung cek-in
+ * (tandai digunakan) dan pembatalan tiket secara aman.
+ * Tanpa props server (uji SSR), fallback ke mock/tiket.js & mock terkait.
  */
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -60,6 +61,20 @@ export function formatJam(jam) {
 
 export function detailTiket(tiket) {
     if (!tiket) return null;
+    if (tiket.kode !== undefined && tiket.pemesan !== undefined) {
+        return {
+            kode: tiket.kode,
+            pemesan: tiket.pemesan || '[ISI]',
+            email: tiket.email || '[ISI]',
+            jumlah: tiket.jumlah ?? null,
+            paket: tiket.paket || '[ISI]',
+            tanggal: tiket.tanggal ? tanggalPendek(tiket.tanggal) : '[ISI]',
+            jam: tiket.jam_mulai && tiket.jam_selesai
+                ? `${formatJam(tiket.jam_mulai)}–${formatJam(tiket.jam_selesai)}`
+                : '[ISI]',
+        };
+    }
+
     const pemesanan = PEMESANAN.find((p) => p.id_pemesanan === tiket.id_pemesanan) || null;
     const pengunjung = pemesanan
         ? PENGUNJUNG.find((u) => u.id_pengunjung === pemesanan.id_pengunjung) || null
@@ -103,28 +118,55 @@ export function saringTiket(daftar, status = 'semua', kueri = '') {
     });
 }
 
-export default function Tiket() {
+function formatTotalBiaya(nilai) {
+    const angka = Number(nilai);
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
+    const bulat = Math.round(angka);
+    const ribuan = String(bulat).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `Rp ${ribuan}`;
+}
+
+export default function Tiket({ tiketList }) {
+    const page = usePage();
+    const errors = page?.props?.errors || {};
+    const flashSuccess = page?.props?.flash?.success;
+    const isLive = Array.isArray(tiketList);
+    const sumber = isLive ? tiketList : TIKET;
+
     const [status, setStatus] = useState('semua');
     const [kueri, setKueri] = useState('');
-    const [terpilihId, setTerpilihId] = useState(() => (TIKET.length ? TIKET[0].id_tiket : null));
+    const [terpilihId, setTerpilihId] = useState(() => (sumber.length ? sumber[0].id_tiket : null));
+    const [memproses, setMemproses] = useState(false);
 
-    const hitungan = hitungStatus(TIKET);
-    const daftar = saringTiket(TIKET, status, kueri);
+    const hitungan = hitungStatus(sumber);
+    const daftar = saringTiket(sumber, status, kueri);
     const tabAktif = FILTER_STATUS.find((f) => f.key === status) ?? FILTER_STATUS[0];
     const terpilih = daftar.find((t) => t.id_tiket === terpilihId) ?? daftar[0] ?? null;
     const infoTerpilih = detailTiket(terpilih);
 
     function pilihStatus(key) {
         setStatus(key);
-        const baru = saringTiket(TIKET, key, kueri);
+        const baru = saringTiket(sumber, key, kueri);
         setTerpilihId(baru.length ? baru[0].id_tiket : null);
     }
 
     function ubahKueri(e) {
         const nilai = e.target.value;
         setKueri(nilai);
-        const baru = saringTiket(TIKET, status, nilai);
+        const baru = saringTiket(sumber, status, nilai);
         setTerpilihId(baru.length ? baru[0].id_tiket : null);
+    }
+
+    function ubahStatusTiket(targetStatus) {
+        if (!isLive || !terpilih || memproses) return;
+
+        router.visit(`/admin/tiket/${terpilih.id_tiket}/status`, {
+            method: 'patch',
+            data: { status: targetStatus },
+            preserveScroll: true,
+            onStart: () => setMemproses(true),
+            onFinish: () => setMemproses(false),
+        });
     }
 
     return (
@@ -135,10 +177,18 @@ export default function Tiket() {
                     {hitungan.semua} e-tiket tercatat · {hitungan.aktif} aktif, {hitungan.digunakan} digunakan,{' '}
                     {hitungan.batal} batal
                 </p>
-                <p className="tkta__note">
-                    [CONTOH] Daftar tiket dan kode QR di bawah membaca data dummy di resources/js/mock/tiket.js — belum
-                    terhubung ke basis data.
-                </p>
+                {!isLive ? (
+                    <p className="tkta__note">
+                        [CONTOH] Daftar tiket dan kode QR di bawah membaca data dummy di resources/js/mock/tiket.js — belum
+                        terhubung ke basis data.
+                    </p>
+                ) : flashSuccess ? (
+                    <p className="tkta__note" role="status">{flashSuccess}</p>
+                ) : null}
+
+                {isLive && errors.status ? (
+                    <p className="ui-field__error" role="alert">{errors.status}</p>
+                ) : null}
 
                 <div className="tkta__bar">
                     <div className="tkta__tabs" role="tablist" aria-label="Saring status tiket">
@@ -176,13 +226,15 @@ export default function Tiket() {
                 </div>
 
                 <p className="tkta__count" aria-live="polite">
-                    Menampilkan {daftar.length} dari {TIKET.length} tiket [CONTOH]
+                    Menampilkan {daftar.length} dari {sumber.length} tiket{isLive ? '' : ' [CONTOH]'}
                 </p>
 
                 <div className="tkta__grid">
                     <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
                         <table className="tkta__table">
-                            <caption className="sr-only">Daftar e-tiket kunjungan [CONTOH]</caption>
+                            <caption className="sr-only">
+                                {isLive ? 'Daftar e-tiket kunjungan' : 'Daftar e-tiket kunjungan [CONTOH]'}
+                            </caption>
                             <colgroup>
                                 <col />
                                 <col />
@@ -264,13 +316,13 @@ export default function Tiket() {
                                 <div
                                     className="tkta__qr"
                                     role="img"
-                                    aria-label={`Placeholder kode QR untuk tiket ${terpilih.nomor_tiket}`}
+                                    aria-label={`Kode QR untuk tiket ${terpilih.nomor_tiket}`}
                                 >
                                     <span className="tkta__qr-teks" aria-hidden="true">
                                         QR
                                     </span>
                                     <span className="tkta__qr-tag" aria-hidden="true">
-                                        [QR SEGERA]
+                                        {isLive ? 'TOKEN QR' : '[QR SEGERA]'}
                                     </span>
                                     <span className="tkta__qr-kode" aria-hidden="true">
                                         {terpilih.kode_qr}
@@ -300,30 +352,51 @@ export default function Tiket() {
                                     </div>
                                     <div className="tkta__dl-row">
                                         <dt>Total biaya</dt>
-                                        <dd>Harga menyusul</dd>
+                                        <dd>{isLive ? formatTotalBiaya(terpilih.total_biaya) : 'Harga menyusul'}</dd>
                                     </div>
                                 </dl>
 
                                 <div className="tkta__aksi">
-                                    <Button
-                                        variant="primary"
-                                        disabled
-                                        aria-disabled="true"
-                                        aria-describedby="tkta-aksi-hint"
-                                    >
-                                        Tandai digunakan — Segera hadir
-                                    </Button>
-                                    <Button
-                                        variant="secondary"
-                                        disabled
-                                        aria-disabled="true"
-                                        aria-describedby="tkta-aksi-hint"
-                                    >
-                                        Batalkan tiket — Segera hadir
-                                    </Button>
-                                    <span id="tkta-aksi-hint" className="sr-only">
-                                        Mode prototipe — perubahan status tiket belum terhubung ke server.
-                                    </span>
+                                    {isLive ? (
+                                        <>
+                                            <Button
+                                                variant="primary"
+                                                disabled={terpilih.status !== 'aktif' || memproses}
+                                                onClick={() => ubahStatusTiket('digunakan')}
+                                            >
+                                                Tandai digunakan
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
+                                                disabled={terpilih.status !== 'aktif' || memproses}
+                                                onClick={() => ubahStatusTiket('batal')}
+                                            >
+                                                Batalkan tiket
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button
+                                                variant="primary"
+                                                disabled
+                                                aria-disabled="true"
+                                                aria-describedby="tkta-aksi-hint"
+                                            >
+                                                Tandai digunakan — Segera hadir
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
+                                                disabled
+                                                aria-disabled="true"
+                                                aria-describedby="tkta-aksi-hint"
+                                            >
+                                                Batalkan tiket — Segera hadir
+                                            </Button>
+                                            <span id="tkta-aksi-hint" className="sr-only">
+                                                Mode prototipe — perubahan status tiket belum terhubung ke server.
+                                            </span>
+                                        </>
+                                    )}
                                 </div>
                             </>
                         ) : (
@@ -334,7 +407,7 @@ export default function Tiket() {
 
                 <footer className="tkta__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>Data diperbarui [CONTOH] 12.40 WITA</span>
+                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
                 </footer>
             </div>
         </AdminLayout>

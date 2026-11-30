@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\Admin\AdminPembayaranController;
+use App\Http\Controllers\Admin\AdminTiketController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -72,13 +74,19 @@ Route::get('/admin/jadwal', function () {
     return Inertia::render('Admin/Jadwal');
 })->middleware('auth:admin')->name('admin.jadwal');
 
-Route::get('/admin/tiket', function () {
-    return Inertia::render('Admin/Tiket');
-})->middleware('auth:admin')->name('admin.tiket');
+Route::get('/admin/tiket', [AdminTiketController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.tiket');
+Route::patch('/admin/tiket/{tiket}/status', [AdminTiketController::class, 'updateStatus'])
+    ->middleware('auth:admin')->name('admin.tiket.status');
 
-Route::get('/admin/pembayaran', function () {
-    return Inertia::render('Admin/Pembayaran');
-})->middleware('auth:admin')->name('admin.pembayaran');
+Route::get('/admin/pembayaran', [AdminPembayaranController::class, 'index'])
+    ->middleware('auth:admin')->name('admin.pembayaran');
+Route::get('/admin/pembayaran/{pembayaran}/bukti', [AdminPembayaranController::class, 'bukti'])
+    ->middleware('auth:admin')->name('admin.pembayaran.bukti');
+Route::post('/admin/pembayaran/{pembayaran}/verify', [AdminPembayaranController::class, 'verify'])
+    ->middleware('auth:admin')->name('admin.pembayaran.verify');
+Route::post('/admin/pembayaran/{pembayaran}/reject', [AdminPembayaranController::class, 'reject'])
+    ->middleware('auth:admin')->name('admin.pembayaran.reject');
 
 Route::get('/admin/laporan', function () {
     return Inertia::render('Admin/Laporan');
