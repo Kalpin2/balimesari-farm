@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -29,9 +30,10 @@ Route::get('/tiket/{kode}', function (string $kode) {
     ]);
 })->name('tiket.show');
 
-Route::get('/ulasan', function () {
-    return Inertia::render('Ulasan/Create');
-})->name('ulasan.create');
+Route::get('/ulasan', [UlasanController::class, 'create'])->name('ulasan.create');
+Route::post('/ulasan', [UlasanController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('ulasan.store');
 
 Route::get('/pembayaran', function () {
     return Inertia::render('Reservasi/Pembayaran', [

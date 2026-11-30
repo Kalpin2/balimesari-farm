@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
@@ -8,11 +8,10 @@ import Icon from '../../Components/Icon';
 import TIKET from '../../mock/tiket';
 
 /*
- * H13 — Halaman publik Form Ulasan (/ulasan).
- * Tanpa acuan frame mandiri di dokumen B; mengikuti pola layar publik H10–H12.
- * Form ulasan (rating bintang 1–5 & komentar) HANYA muncul untuk tiket berstatus
- * "digunakan". Tidak ada testimoni palsu, tidak ada pengiriman jaringan, dan tidak
- * ada penyimpanan sisi klien. Submit hanya menampilkan keadaan sukses prototipe.
+ * H13 + B08 — Halaman publik Form Ulasan (/ulasan).
+ * Saat dijalankan lewat Laravel/Inertia (isLive), mewajibkan pencocokan nomor tiket /
+ * kode booking + email serta status tiket "digunakan" sebelum mengirim ulasan.
+ * Tanpa props server (uji SSR), fallback aman ke data dummy prototipe.
  */
 export const CONTOH_TIKET_ULASAN = [
     {
@@ -92,31 +91,61 @@ export function labelStatusTiket(status) {
     return '[ISI]';
 }
 
-export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
-    const [inputNomor, setInputNomor] = useState(nomorAwal);
-    const [tiketAktif, setTiketAktif] = useState(() => cariTiketUlasan(nomorAwal));
+export default function Create({
+    nomorAwal = 'TKT-CONTOH-002',
+    isLive = false,
+    initialKode = '',
+    initialEmail = '',
+    tiketVerif = null,
+    sudahDiulas = false,
+    lookupError = null,
+}) {
+    const page = usePage();
+    const serverErrors = page?.props?.errors || {};
+    const flashSuccess = page?.props?.flash?.success;
+
+    const [inputNomor, setInputNomor] = useState(isLive ? initialKode : nomorAwal);
+    const [inputEmail, setInputEmail] = useState(isLive ? initialEmail : '');
+    const [tiketAktifLokal, setTiketAktifLokal] = useState(() => (isLive ? null : cariTiketUlasan(nomorAwal)));
     const [galatCari, setGalatCari] = useState(null);
 
     const [rating, setRating] = useState(0);
     const [komentar, setKomentar] = useState('');
     const [galatForm, setGalatForm] = useState({});
-    const [terkirim, setTerkirim] = useState(null);
+    const [terkirimLokal, setTerkirimLokal] = useState(null);
+    const [mengirim, setMengirim] = useState(false);
+
+    const tiketAktif = isLive ? tiketVerif : tiketAktifLokal;
+    const terkirim = isLive ? null : terkirimLokal;
 
     function pilihSimulasi(nomor) {
+        if (isLive) return;
         setInputNomor(nomor);
-        setTiketAktif(cariTiketUlasan(nomor));
+        setTiketAktifLokal(cariTiketUlasan(nomor));
         setGalatCari(null);
         setRating(0);
         setKomentar('');
         setGalatForm({});
-        setTerkirim(null);
+        setTerkirimLokal(null);
     }
 
     function cekNomor(e) {
         e.preventDefault();
+        if (isLive) {
+            if (!inputNomor.trim() || !inputEmail.trim()) {
+                setGalatCari('Masukkan nomor tiket/kode booking dan email pemesan.');
+                return;
+            }
+            setGalatCari(null);
+            router.visit(
+                `/ulasan?kode=${encodeURIComponent(inputNomor.trim())}&email=${encodeURIComponent(inputEmail.trim())}`
+            );
+            return;
+        }
+
         const ketemu = cariTiketUlasan(inputNomor);
-        setTiketAktif(ketemu);
-        setTerkirim(null);
+        setTiketAktifLokal(ketemu);
+        setTerkirimLokal(null);
         setGalatForm({});
         setGalatCari(
             ketemu
@@ -132,15 +161,36 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
             setGalatForm(cek.galat);
             return;
         }
+
+        if (!isLive) {
+            setGalatForm({});
+            setTerkirimLokal({
+                nomor_tiket: tiketAktif.nomor_tiket,
+                rating,
+                komentar: komentar.trim(),
+            });
+            return;
+        }
+
+        if (mengirim) return;
         setGalatForm({});
-        setTerkirim({
-            nomor_tiket: tiketAktif.nomor_tiket,
-            rating,
-            komentar: komentar.trim(),
+
+        router.visit('/ulasan', {
+            method: 'post',
+            data: {
+                kode: tiketAktif.nomor_tiket || inputNomor,
+                email: inputEmail,
+                rating,
+                komentar: komentar.trim(),
+            },
+            preserveScroll: true,
+            onStart: () => setMengirim(true),
+            onFinish: () => setMengirim(false),
         });
     }
 
-    const bisaUlas = bolehBeriUlasan(tiketAktif);
+    const bisaUlas = bolehBeriUlasan(tiketAktif) && !(isLive && sudahDiulas);
+    const errorPencarian = galatCari || lookupError || serverErrors.kode;
 
     return (
         <>
@@ -162,15 +212,19 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                             Ulasan hanya dapat ditulis setelah kunjungan selesai dan e-tiket berstatus{' '}
                             <strong>digunakan</strong>.
                         </p>
-                        <p className="ulsn__note">
-                            [CONTOH] Halaman ini mode prototipe memakai data tiket dummy — ulasan yang dikirim tidak
-                            disimpan ke basis data.
-                        </p>
+                        {!isLive ? (
+                            <p className="ulsn__note">
+                                [CONTOH] Halaman ini mode prototipe memakai data tiket dummy — ulasan yang dikirim tidak
+                                disimpan ke basis data.
+                            </p>
+                        ) : flashSuccess ? (
+                            <p className="ulsn__note" role="status">{flashSuccess}</p>
+                        ) : null}
                     </header>
 
                     <section className="ulsn__cek" aria-labelledby="ulsn-cek-judul">
                         <h2 id="ulsn-cek-judul" className="ulsn__label">
-                            Verifikasi nomor e-tiket [CONTOH]
+                            {isLive ? 'Verifikasi nomor e-tiket & email' : 'Verifikasi nomor e-tiket [CONTOH]'}
                         </h2>
 
                         <form className="ulsn__cek-form" onSubmit={cekNomor} noValidate>
@@ -180,11 +234,28 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                                 label="Nomor tiket atau kode booking"
                                 value={inputNomor}
                                 onChange={(e) => setInputNomor(e.target.value)}
-                                placeholder="TKT-CONTOH-002"
-                                hint="Contoh: TKT-CONTOH-002 (digunakan), TKT-CONTOH-003 (aktif), TKT-CONTOH-004 (batal)."
-                                error={galatCari}
+                                placeholder={isLive ? 'TKT-0001 atau BMF-001' : 'TKT-CONTOH-002'}
+                                hint={
+                                    isLive
+                                        ? 'Masukkan nomor tiket atau kode booking kunjungan Anda.'
+                                        : 'Contoh: TKT-CONTOH-002 (digunakan), TKT-CONTOH-003 (aktif), TKT-CONTOH-004 (batal).'
+                                }
+                                error={errorPencarian}
                                 autoComplete="off"
                             />
+                            {isLive ? (
+                                <FormField
+                                    id="ulsn-email"
+                                    name="email"
+                                    type="email"
+                                    label="Email pemesan"
+                                    value={inputEmail}
+                                    onChange={(e) => setInputEmail(e.target.value)}
+                                    placeholder="nama@email.com"
+                                    error={serverErrors.email}
+                                    autoComplete="email"
+                                />
+                            ) : null}
                             <div className="ulsn__cek-aksi">
                                 <Button type="submit" variant="secondary">
                                     Periksa tiket
@@ -192,23 +263,25 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                             </div>
                         </form>
 
-                        <div className="ulsn__simulasi" role="group" aria-label="Pilih tiket contoh berdasarkan status">
-                            <span className="ulsn__sim-label">Coba status contoh:</span>
-                            {CONTOH_TIKET_ULASAN.map((item) => {
-                                const aktif = tiketAktif?.nomor_tiket === item.nomor_tiket;
-                                return (
-                                    <button
-                                        key={item.nomor_tiket}
-                                        type="button"
-                                        className={`ulsn__chip${aktif ? ' ulsn__chip--on' : ''}`}
-                                        aria-pressed={aktif}
-                                        onClick={() => pilihSimulasi(item.nomor_tiket)}
-                                    >
-                                        {`${item.nomor_tiket} (${item.status})`}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {!isLive ? (
+                            <div className="ulsn__simulasi" role="group" aria-label="Pilih tiket contoh berdasarkan status">
+                                <span className="ulsn__sim-label">Coba status contoh:</span>
+                                {CONTOH_TIKET_ULASAN.map((item) => {
+                                    const aktif = tiketAktif?.nomor_tiket === item.nomor_tiket;
+                                    return (
+                                        <button
+                                            key={item.nomor_tiket}
+                                            type="button"
+                                            className={`ulsn__chip${aktif ? ' ulsn__chip--on' : ''}`}
+                                            aria-pressed={aktif}
+                                            onClick={() => pilihSimulasi(item.nomor_tiket)}
+                                        >
+                                            {`${item.nomor_tiket} (${item.status})`}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : null}
                     </section>
 
                     {tiketAktif ? (
@@ -263,7 +336,7 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                                                 variant="secondary"
                                                 type="button"
                                                 onClick={() => {
-                                                    setTerkirim(null);
+                                                    setTerkirimLokal(null);
                                                     setRating(0);
                                                     setKomentar('');
                                                 }}
@@ -314,10 +387,10 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                                                     ? `Pilihan saat ini: ${LABEL_RATING[rating - 1]}`
                                                     : 'Pilih 1 sampai 5 bintang.'}
                                             </p>
-                                            {galatForm.rating ? (
+                                            {galatForm.rating || serverErrors.rating ? (
                                                 <p className="ui-field__error" role="alert">
                                                     <Icon name="alert" size={16} />
-                                                    {galatForm.rating}
+                                                    {galatForm.rating || serverErrors.rating}
                                                 </p>
                                             ) : null}
                                         </fieldset>
@@ -331,14 +404,16 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                                             onChange={(e) => setKomentar(e.target.value)}
                                             placeholder="Ceritakan pengalaman Anda di Bali Mesari Farm…"
                                             hint="Minimal 10 karakter."
-                                            error={galatForm.komentar}
+                                            error={galatForm.komentar || serverErrors.komentar}
                                             required
                                             rows={4}
                                         />
 
                                         <div className="ulsn__aksi">
-                                            <Button type="submit" variant="primary">
-                                                Kirim ulasan (prototipe)
+                                            <Button type="submit" variant="primary" disabled={mengirim}>
+                                                {isLive
+                                                    ? (mengirim ? 'Mengirim...' : 'Kirim ulasan')
+                                                    : 'Kirim ulasan (prototipe)'}
                                             </Button>
                                             <Button variant="secondary" href="/cek">
                                                 Cek status reservasi
@@ -349,21 +424,27 @@ export default function Create({ nomorAwal = 'TKT-CONTOH-002' }) {
                             ) : (
                                 <div className="ulsn__terkunci" role="status">
                                     <h2 id="ulsn-panel-judul" className="ulsn__terkunci-judul">
-                                        Form ulasan belum tersedia untuk tiket ini
+                                        {isLive && sudahDiulas
+                                            ? 'Ulasan untuk tiket ini sudah pernah dikirim'
+                                            : 'Form ulasan belum tersedia untuk tiket ini'}
                                     </h2>
                                     <p className="ulsn__terkunci-teks">
-                                        {tiketAktif.status === 'aktif'
-                                            ? 'E-tiket ini masih berstatus aktif (belum digunakan). Form ulasan akan terbuka setelah kunjungan selesai dan tiket diverifikasi petugas di pintu masuk.'
-                                            : 'E-tiket berstatus batal tidak dapat diberi ulasan.'}
+                                        {isLive && sudahDiulas
+                                            ? 'Terima kasih, setiap tiket kunjungan hanya dapat mengirim satu ulasan.'
+                                            : tiketAktif.status === 'aktif'
+                                                ? 'E-tiket ini masih berstatus aktif (belum digunakan). Form ulasan akan terbuka setelah kunjungan selesai dan tiket diverifikasi petugas di pintu masuk.'
+                                                : 'E-tiket berstatus batal tidak dapat diberi ulasan.'}
                                     </p>
                                     <div className="ulsn__aksi">
-                                        <Button
-                                            variant="secondary"
-                                            type="button"
-                                            onClick={() => pilihSimulasi('TKT-CONTOH-002')}
-                                        >
-                                            Lihat contoh tiket digunakan (TKT-CONTOH-002)
-                                        </Button>
+                                        {!isLive ? (
+                                            <Button
+                                                variant="secondary"
+                                                type="button"
+                                                onClick={() => pilihSimulasi('TKT-CONTOH-002')}
+                                            >
+                                                Lihat contoh tiket digunakan (TKT-CONTOH-002)
+                                            </Button>
+                                        ) : null}
                                         <Button variant="secondary" href="/cek">
                                             Cek status reservasi
                                         </Button>

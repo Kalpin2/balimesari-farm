@@ -8,7 +8,9 @@ import Button from './Button';
  *   dan 58% kanan kartu kutipan ulasan bergaya editorial dengan garis pembatas 1px.
  * - Tanpa avatar/foto profil kecil dan tetap tanpa testimoni palsu (keadaan kosong jujur).
  */
-export default function Ulasan() {
+export default function Ulasan({ ulasanList }) {
+    const adaUlasan = Array.isArray(ulasanList) && ulasanList.length > 0;
+
     return (
         <Section
             id="ulasan"
@@ -35,21 +37,37 @@ export default function Ulasan() {
                 </figure>
 
                 <article className="ui-card uls__empty nt__letter">
-                    <p className="uls__eyebrow">Catatan pengunjung · Keadaan kosong</p>
-                    <h3 className="uls__title">Belum ada ulasan pengunjung yang diterbitkan</h3>
-                    <blockquote className="uls__quote">
-                        “Sampai saat ini belum ada ulasan yang masuk. Bagian ini dibiarkan kosong dengan sengaja — tidak
-                        diisi testimoni contoh atau nama pengulas karangan.”
-                    </blockquote>
-                    <p className="uls__text">
-                        Setelah sistem reservasi aktif dan kunjungan selesai dilakukan, setiap ulasan terverifikasi akan
-                        ditampilkan di kartu kutipan ini bersama rincian berikut:
-                    </p>
-                    <ul className="uls__what">
-                        <li>Nama paket wisata yang dikunjungi</li>
-                        <li>Tanggal dan sesi kunjungan</li>
-                        <li>Nilai bintang dan catatan pengalaman pengunjung</li>
-                    </ul>
+                    {adaUlasan ? (
+                        <>
+                            <p className="uls__eyebrow">Ulasan terverifikasi · Pengunjung Bali Mesari Farm</p>
+                            <h3 className="uls__title">Cerita dari pengunjung kebun</h3>
+                            <ul className="uls__what">
+                                {ulasanList.map((item) => (
+                                    <li key={item.id}>
+                                        <strong>{item.nama}</strong> ({item.paket} · {item.rating}/5★ · {item.tanggal}): &ldquo;{item.komentar}&rdquo;
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                        <>
+                            <p className="uls__eyebrow">Catatan pengunjung · Keadaan kosong</p>
+                            <h3 className="uls__title">Belum ada ulasan pengunjung yang diterbitkan</h3>
+                            <blockquote className="uls__quote">
+                                “Sampai saat ini belum ada ulasan yang masuk. Bagian ini dibiarkan kosong dengan sengaja — tidak
+                                diisi testimoni contoh atau nama pengulas karangan.”
+                            </blockquote>
+                            <p className="uls__text">
+                                Setelah sistem reservasi aktif dan kunjungan selesai dilakukan, setiap ulasan terverifikasi akan
+                                ditampilkan di kartu kutipan ini bersama rincian berikut:
+                            </p>
+                            <ul className="uls__what">
+                                <li>Nama paket wisata yang dikunjungi</li>
+                                <li>Tanggal dan sesi kunjungan</li>
+                                <li>Nilai bintang dan catatan pengalaman pengunjung</li>
+                            </ul>
+                        </>
+                    )}
                     <div className="uls__actions">
                         <Button variant="secondary" href="#paket">
                             Lihat paket wisata

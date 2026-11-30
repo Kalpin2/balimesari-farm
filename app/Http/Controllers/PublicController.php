@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Jadwal;
+use App\Models\LogNotifikasi;
 use App\Models\PaketWisata;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -56,9 +57,33 @@ class PublicController extends Controller
             })
             ->values();
 
+        $ulasanList = LogNotifikasi::query()
+            ->where('jenis', 'ulasan_pengunjung')
+            ->orderByDesc('waktu_kirim')
+            ->limit(6)
+            ->get()
+            ->map(function (LogNotifikasi $log): ?array {
+                $decoded = json_decode((string) $log->isi_pesan, true);
+                if (!is_array($decoded) || empty($decoded['komentar'])) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $log->id_log,
+                    'nama' => (string) ($decoded['nama'] ?? 'Pengunjung'),
+                    'paket' => (string) ($decoded['paket'] ?? 'Bali Mesari Farm'),
+                    'rating' => (int) ($decoded['rating'] ?? 5),
+                    'komentar' => (string) $decoded['komentar'],
+                    'tanggal' => $log->waktu_kirim?->format('d M Y') ?? '',
+                ];
+            })
+            ->filter()
+            ->values();
+
         return Inertia::render('Home', [
             'paketList' => $paketList,
             'jadwalList' => $jadwalList,
+            'ulasanList' => $ulasanList,
         ]);
     }
 
