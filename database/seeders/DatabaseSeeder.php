@@ -31,15 +31,44 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        foreach (['Wisata Anggur', 'Wisata Sayur', 'Wisata Lele', 'Wisata Kambing'] as $namaPaket) {
+        $paketSeed = [
+            [
+                'nama_paket' => 'Wisata Anggur',
+                'deskripsi' => 'Menyusuri kebun anggur ±30 varietas yang tumbuh di para-para, melihat perawatan buah, dan memetik sesuai musim.',
+                'harga' => 35000,
+                'status_aktif' => true,
+            ],
+            [
+                'nama_paket' => 'Wisata Sayur',
+                'deskripsi' => 'Berjalan di bedeng kebun sayur, mengenal tanaman yang sedang ditanam, dan ikut memanen sayur bersama pemandu.',
+                'harga' => 25000,
+                'status_aktif' => true,
+            ],
+            [
+                'nama_paket' => 'Wisata Lele',
+                'deskripsi' => 'Melihat kolam budi daya lele, cara pemberian pakan, dan bagaimana air kolam dijaga.',
+                'harga' => 25000,
+                'status_aktif' => true,
+            ],
+            [
+                'nama_paket' => 'Wisata Kambing',
+                'deskripsi' => 'Berkunjung ke peternakan kambing, melihat kandang, dan ikut memberi pakan dengan pendampingan petugas.',
+                'harga' => 30000,
+                'status_aktif' => true,
+            ],
+        ];
+
+        foreach ($paketSeed as $paket) {
             PaketWisata::updateOrCreate(
-                ['nama_paket' => $namaPaket],
+                ['nama_paket' => $paket['nama_paket']],
                 [
-                    'deskripsi' => null,
-                    'harga' => 0,
-                    'status_aktif' => true,
+                    'deskripsi' => $paket['deskripsi'],
+                    'harga' => $paket['harga'],
+                    'status_aktif' => $paket['status_aktif'],
                 ]
             );
         }
+
+        $this->call(JadwalSeeder::class);
     }
 }

@@ -1,17 +1,11 @@
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Home', [
-        'app' => [
-            'laravel' => app()->version(),
-            'php' => PHP_VERSION,
-        ],
-    ]);
-})->name('home');
+Route::get('/', [PublicController::class, 'home'])->name('home');
 
 Route::get('/cek', function () {
     return Inertia::render('Cek');
@@ -21,11 +15,7 @@ Route::get('/reservasi', function () {
     return Inertia::render('Reservasi');
 })->name('reservasi');
 
-Route::get('/paket/{slug}', function (string $slug) {
-    return Inertia::render('PaketDetail', [
-        'slug' => $slug,
-    ]);
-})->name('paket.detail');
+Route::get('/paket/{slug}', [PublicController::class, 'showPaket'])->name('paket.detail');
 
 Route::get('/tiket', function () {
     return Inertia::render('Tiket/Show', [
