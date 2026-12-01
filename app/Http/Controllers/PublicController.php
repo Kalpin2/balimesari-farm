@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Jadwal;
 use App\Models\LogNotifikasi;
 use App\Models\PaketWisata;
+use App\Services\SeoService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicController extends Controller
 {
-    public function home(): Response
+    public function __construct(private readonly SeoService $seo) {}
+
+    public function home(Request $request): Response
     {
         $paketList = PaketWisata::aktif()
             ->orderBy('id_paket')
@@ -84,10 +88,11 @@ class PublicController extends Controller
             'paketList' => $paketList,
             'jadwalList' => $jadwalList,
             'ulasanList' => $ulasanList,
+            'seo' => $this->seo->forHome($request, $paketList),
         ]);
     }
 
-    public function showPaket(string $slug): Response
+    public function showPaket(Request $request, string $slug): Response
     {
         $paket = PaketWisata::findActiveBySlug($slug);
         if (! $paket) {
@@ -138,16 +143,21 @@ class PublicController extends Controller
                 'alt' => $meta['alt'],
             ],
             'jadwalList' => $jadwalList,
+            'seo' => $this->seo->forPaket($request, $paket, $meta),
         ]);
     }
 
-    public function privasi(): Response
+    public function privasi(Request $request): Response
     {
-        return Inertia::render('Legal/KebijakanPrivasi');
+        return Inertia::render('Legal/KebijakanPrivasi', [
+            'seo' => $this->seo->forLegal($request, 'privasi'),
+        ]);
     }
 
-    public function syarat(): Response
+    public function syarat(Request $request): Response
     {
-        return Inertia::render('Legal/SyaratKetentuan');
+        return Inertia::render('Legal/SyaratKetentuan', [
+            'seo' => $this->seo->forLegal($request, 'syarat'),
+        ]);
     }
 }

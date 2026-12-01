@@ -89,7 +89,8 @@ export default function Galeri() {
                                 src={src}
                                 label={label}
                                 alt={alt}
-                                loading="eager"
+                                loading="lazy"
+                                decoding="async"
                                 className="work__ph"
                             />
                             <figcaption className="gal__cap">

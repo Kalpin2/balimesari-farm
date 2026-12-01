@@ -127,8 +127,8 @@ export default function Jadwal({ jadwalList, paketList }) {
                         src="/images/jadwal/kelas-edukasi.jpg"
                         label="Foto: Kelas Edukasi Anak"
                         alt="Sesi kelas edukasi dan tur terpandu di area kebun hijau Bali Mesari Farm"
-                        loading="eager"
-                        decoding="sync"
+                        loading="lazy"
+                        decoding="async"
                         className="jdw__ph sc__ph"
                     />
                 </figure>

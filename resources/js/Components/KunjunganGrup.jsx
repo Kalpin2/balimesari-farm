@@ -173,7 +173,8 @@ export default function KunjunganGrup() {
                                 src={item.src}
                                 label={item.label}
                                 alt={item.alt}
-                                loading="eager"
+                                loading="lazy"
+                                decoding="async"
                                 className="grp__img"
                             />
                         </li>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
@@ -424,7 +425,7 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
 
     return (
         <>
-            <Head title="Status & e-tiket" />
+            <SeoHead title="Cek Status Reservasi & E-Tiket — Bali Mesari Farm" />
             <Navigation />
             <main id="main" className="cek2">
                 <div className="cek2__inner">

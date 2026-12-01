@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import usePaketScene from '../hooks/usePaketScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -30,16 +30,6 @@ export default function Paket({ paketList }) {
 
     usePaketScene(sectionRef, activeIdx, setActiveIdx);
 
-    useEffect(() => {
-        if (typeof window === 'undefined' || typeof window.Image !== 'function') return;
-        aktif.forEach((p) => {
-            if (p.gambar) {
-                const img = new window.Image();
-                img.src = p.gambar;
-            }
-        });
-    }, [aktif]);
-
     return (
         <section
             ref={sectionRef}
@@ -66,8 +56,8 @@ export default function Paket({ paketList }) {
                                     src={p.gambar}
                                     label={p.foto || `Foto: ${p.nama_paket}`}
                                     alt={p.alt || `${p.nama_paket} di Bali Mesari Farm`}
-                                    loading="eager"
-                                    decoding="sync"
+                                    loading="lazy"
+                                    decoding="async"
                                     className="paket__ph"
                                 />
                             </figure>

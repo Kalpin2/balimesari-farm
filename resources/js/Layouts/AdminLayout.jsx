@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import SeoHead from '../Components/SeoHead';
 import Icon from '../Components/Icon';
 import Logo from '../Components/Logo';
 import ThemeToggle from '../Components/ThemeToggle';
@@ -84,7 +85,7 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
 
     return (
         <>
-            <Head title={`${judul} — Admin`} />
+            <SeoHead title={`${judul} — Admin`} preferPropTitle />
 
             <div className="adm" data-8b-section="admin">
                 <aside className="adm__side">

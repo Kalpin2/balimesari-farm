@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
@@ -395,7 +396,7 @@ export default function Reservasi({
 
     return (
         <>
-            <Head title="Reservasi kunjungan" />
+            <SeoHead title="Reservasi Kunjungan — Bali Mesari Farm" />
             <Navigation />
             <main id="main" className="rsv">
                 <div className="rsv__inner">

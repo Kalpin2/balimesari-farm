@@ -31,7 +31,8 @@ export default function Ulasan({ ulasanList }) {
                         src="/images/ulasan/suasana-kebun.jpg"
                         label="Foto: Suasana Kebun untuk Ulasan"
                         alt="Suasana daun hijau segar dan hasil kebun pagi di Bali Mesari Farm"
-                        loading="eager"
+                        loading="lazy"
+                        decoding="async"
                         className="uls__ph"
                     />
                 </figure>

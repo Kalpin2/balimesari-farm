@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\PaketWisata;
 use App\Models\Pemesanan;
 use App\Models\Pengunjung;
+use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class ReservasiController extends Controller
 {
+    public function __construct(private readonly SeoService $seo) {}
+
     public function create(Request $request): Response
     {
         $paketList = PaketWisata::aktif()
@@ -87,6 +90,7 @@ class ReservasiController extends Controller
                 'jumlah' => $jumlah,
             ],
             'submissionToken' => (string) Str::uuid(),
+            'seo' => $this->seo->forReservasi($request),
         ]);
     }
 

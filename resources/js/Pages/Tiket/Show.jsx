@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
@@ -135,7 +136,7 @@ export default function Show({
 
     return (
         <>
-            <Head title={data ? `E-Tiket ${data.tiket.nomor_tiket}` : 'E-Tiket'} />
+            <SeoHead title={data ? `E-Tiket ${data.tiket.nomor_tiket} — Bali Mesari Farm` : 'E-Tiket — Bali Mesari Farm'} preferPropTitle />
             <Navigation />
 
             <main id="main" className="tkt">

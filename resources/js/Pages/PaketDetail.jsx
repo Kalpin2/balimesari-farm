@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import Button from '../Components/Button';
@@ -116,7 +116,7 @@ export default function PaketDetail({
 
     return (
         <>
-            <Head title={`${paket.nama_paket} — Bali Mesari Farm`} />
+            <SeoHead title={`${paket.nama_paket} — Paket Wisata Bali Mesari Farm`} />
             <Navigation />
             <main id="main" className="pdt">
                 <div className="pdt__inner">
@@ -140,6 +140,8 @@ export default function PaketDetail({
                                         label={paket.foto || paket.nama_paket}
                                         alt={paket.alt || `${paket.nama_paket} di Bali Mesari Farm`}
                                         loading="eager"
+                                        decoding="async"
+                                        fetchPriority="high"
                                         className="pdt__media-img"
                                     />
                                 ) : (
