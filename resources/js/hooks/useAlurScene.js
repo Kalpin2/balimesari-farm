@@ -1,24 +1,24 @@
 import { useEffect } from 'react';
-import { MQ_DESKTOP_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeMobileReveal, observeScrollProgress, watchMedia } from './motion';
 
 /*
  * T22 — Alur Reservasi: Pinned Horizontal Timeline Track (5 Panel Full-Width):
- * - Hanya aktif di desktop >= 1024px dengan prefers-reduced-motion: no-preference.
- * - Menggunakan native CSS `position: sticky` pada .dusk__stage + tinggi runway pada .dusk__run,
+ * - Desktop >= 1024px: native CSS `position: sticky` pada .dusk__stage + tinggi runway pada .dusk__run,
  *   lalu menggeser .dusk__track horizontal via GPU translate3d sesuai progres scroll.
- * - Di <= 1023px dan prefers-reduced-motion: reduce, atribut data-alur-pin tidak dipasang
- *   sehingga 5 panel tampil vertikal bertumpuk rapi tanpa horizontal overflow.
+ * - Mobile <= 1023px: 5 panel tampil vertikal bertumpuk rapi tanpa horizontal overflow, dengan
+ *   reveal masuk compositor-only ringan pada .alr__panel-inner saat masuk viewport.
  */
 export default function useAlurScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        return watchMedia(MQ_DESKTOP_MOTION, () => {
+        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
             const run = section.querySelector('.dusk__run');
             const stage = section.querySelector('.dusk__stage');
             const track = section.querySelector('.dusk__track');
             const panels = [...section.querySelectorAll('.dusk__panel')];
+            const ribbon = section.querySelector('.alr__script[data-8b-motion="ribbon"]');
             if (!run || !stage || !track || panels.length < 2) return undefined;
 
             section.setAttribute('data-alur-pin', 'true');
@@ -36,6 +36,7 @@ export default function useAlurScene(sectionRef) {
                 resizeObserver.observe(stage);
             }
 
+            let ribbonShown = false;
             const maxTranslatePercent = (panels.length - 1) * 100;
             const stopObserver = observeScrollProgress(
                 run,
@@ -46,6 +47,12 @@ export default function useAlurScene(sectionRef) {
                 (progress) => {
                     const xPercent = -maxTranslatePercent * progress;
                     track.style.transform = `translate3d(${xPercent.toFixed(3)}%, 0, 0)`;
+
+                    if (ribbon && !ribbonShown && progress >= 0.82) {
+                        ribbonShown = true;
+                        ribbon.style.opacity = '1';
+                        ribbon.style.transform = 'translate3d(0, 0, 0)';
+                    }
                 },
                 '240px 0px'
             );
@@ -58,5 +65,22 @@ export default function useAlurScene(sectionRef) {
                 section.removeAttribute('data-alur-pin');
             };
         });
+
+        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
+            const inners = [...section.querySelectorAll('.alr__panel-inner')];
+            if (!inners.length) return undefined;
+
+            return observeMobileReveal(inners, {
+                y: 18,
+                opacity: 0.88,
+                staggerMs: 45,
+                durationMs: 520,
+            });
+        });
+
+        return () => {
+            stopDesktop();
+            stopMobile();
+        };
     }, [sectionRef]);
 }

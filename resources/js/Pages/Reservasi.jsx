@@ -459,7 +459,7 @@ export default function Reservasi({
                     <div className="rsv__grid">
                         <section className="rsv__form" aria-labelledby="rsv-form-judul">
                             {langkah === 1 ? (
-                                <div className="rsv__card">
+                                <div className="rsv__card" key="step-1">
                                     <h2 id="rsv-form-judul" className="rsv__label">Pilih paket</h2>
                                     <fieldset className="rsv__pilih">
                                         <legend className="sr-only">Pilih paket wisata</legend>
@@ -506,7 +506,7 @@ export default function Reservasi({
                             ) : null}
 
                             {langkah === 2 ? (
-                                <div className="rsv__card">
+                                <div className="rsv__card" key="step-2">
                                     <h2 id="rsv-form-judul" className="rsv__label">Pilih jadwal</h2>
 
                                     <FormField
@@ -599,7 +599,7 @@ export default function Reservasi({
                             ) : null}
 
                             {langkah === 3 ? (
-                                <div className="rsv__card">
+                                <div className="rsv__card" key="step-3">
                                     <h2 id="rsv-form-judul" className="rsv__label">Data pengunjung</h2>
 
                                     {pesanServerKuota ? (

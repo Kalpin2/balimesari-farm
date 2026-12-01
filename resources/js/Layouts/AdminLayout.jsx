@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import Icon from '../Components/Icon';
 import Logo from '../Components/Logo';
@@ -64,7 +65,22 @@ function MenuAdmin({ ariaLabel, onKlik }) {
 
 export default function AdminLayout({ judul = 'Admin', isPrototype, children }) {
     const page = usePage();
+    const menuRef = useRef(null);
     const showProto = isPrototype ?? (page?.props?.bmf === undefined && !page?.props?.auth?.admin);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return undefined;
+
+        const onOutsideClick = (event) => {
+            const details = menuRef.current;
+            if (details?.hasAttribute('open') && !details.contains(event.target)) {
+                details.removeAttribute('open');
+            }
+        };
+
+        document.addEventListener('click', onOutsideClick);
+        return () => document.removeEventListener('click', onOutsideClick);
+    }, []);
 
     return (
         <>
@@ -90,6 +106,7 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
                             <ThemeToggle />
 
                             <details
+                                ref={menuRef}
                                 className="adm__menu"
                                 onKeyDown={(e) => {
                                     if (e.key === 'Escape') tutupMenu(e);
