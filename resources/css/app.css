@@ -4970,3 +4970,374 @@ td.num {
         animation-duration: 0.01ms !important;
     }
 }
+
+/* ==========================================================================
+   Data-Driven Heatmap Layout Optimization (DeepGaze III Before -> After)
+   Memperbaiki kontras chip aktif, jalur pandang Hero (Title -> Desc -> CTA),
+   Layer-Cake Paket, above-the-fold booking PaketDetail, dan thumb-zone Mobile.
+   ========================================================================== */
+
+/* 1. Perbaikan kontras chip aktif (/paket/{slug} & /ulasan) */
+.pdt__chip.pdt__chip--aktif,
+.ulsn__chip.ulsn__chip--on,
+.ulsn__star.ulsn__star--on {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    box-shadow: var(--shadow-xs);
+}
+
+.pdt__chip.pdt__chip--aktif .pdt__chip-jam,
+.pdt__chip.pdt__chip--aktif .pdt__chip-sisa {
+    color: var(--on-primary);
+}
+
+.pdt__chip.pdt__chip--aktif .pdt__chip-sisa {
+    opacity: 0.9;
+}
+
+.pdt__chip.pdt__chip--penuh {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn);
+}
+
+.pdt__chip.pdt__chip--penuh .pdt__chip-sisa {
+    color: var(--warn);
+    opacity: 0.88;
+}
+
+/* 2. Hero: jalur baca F-pattern (Title -> Description -> Dominant Primary CTA -> Photo) */
+.hero__top {
+    gap: 0.85rem;
+    padding: clamp(1rem, 2vh, 1.5rem) 1.25rem clamp(1rem, 2vh, 1.35rem);
+}
+
+.hero__lead {
+    display: grid;
+    gap: 0.55rem;
+    max-width: 62ch;
+}
+
+.hero__tag {
+    font-size: clamp(15px, 1.3vw, 17px);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.hero__actions {
+    margin-top: 0.35rem;
+    gap: 0.75rem;
+}
+
+.hero__cta-primary {
+    min-height: 46px;
+    padding: 0.75rem 1.6rem;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+}
+
+.hero__meta-note {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+}
+
+.hero__media {
+    position: relative;
+}
+
+.hero__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        oklch(16% 0.02 150 / 0.14) 0%,
+        transparent 18%,
+        transparent 76%,
+        oklch(16% 0.02 150 / 0.24) 100%
+    );
+}
+
+.hero__ph {
+    object-position: center 42%;
+}
+
+@media (max-width: 767px) {
+    .hero__actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .hero__cta-primary,
+    .hero__cta-secondary {
+        width: 100%;
+    }
+
+    .hero__cta-secondary {
+        min-height: 42px;
+        background: transparent;
+        border-color: var(--border-strong);
+        box-shadow: none;
+    }
+
+    .hero__right {
+        display: none;
+    }
+}
+
+/* 3. Paket: Layer-Cake card hierarchy & prominent CTA proximity */
+.paket__row {
+    padding: 1.5rem 1.25rem;
+    margin-inline: 0;
+    border: var(--border-width) solid transparent;
+    border-bottom-color: var(--border-subtle);
+}
+
+.paket__row--active {
+    background: var(--surface-elevated);
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.paket__meta {
+    gap: 0.5rem 1.25rem;
+}
+
+.paket__meta div {
+    align-items: baseline;
+    gap: 0.4rem;
+}
+
+.paket__meta dt {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.paket__meta dd {
+    font-weight: 600;
+}
+
+.paket__row-foot {
+    justify-content: flex-start;
+    gap: 0.85rem 1.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: var(--border-width) solid var(--border-subtle);
+}
+
+.paket__price {
+    font-size: 20px;
+}
+
+.paket__row--active .paket__cta {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    box-shadow: var(--shadow-xs);
+}
+
+.paket__row--active .paket__cta:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: var(--on-primary);
+}
+
+/* 4. Paket Detail (/paket/{slug}): foto dalam kolom kiri -> panel booking + CTA 100% above the fold */
+.pdt {
+    padding: 1.75rem 0 5.5rem;
+}
+
+.pdt__head {
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+}
+
+.pdt__media {
+    margin: 0;
+    height: 220px;
+}
+
+.pdt__media-img {
+    object-position: center 45%;
+}
+
+/* Editorial non-clickable caption (bukan pill putih mirip tombol) */
+.pdt__media-cap {
+    left: 0.85rem;
+    bottom: 0.85rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: oklch(96% 0.005 120);
+    background: oklch(16% 0.02 150 / 0.74);
+    border: 1px solid oklch(96% 0.005 120 / 0.18);
+    border-radius: 6px;
+    pointer-events: none;
+}
+
+.pdt__pesan {
+    gap: 1rem;
+    padding: 1.35rem;
+}
+
+.pdt__mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in oklch, var(--surface-elevated) 96%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: var(--border-width) solid var(--border);
+    box-shadow: 0 -4px 16px oklch(20% 0.02 148 / 0.08);
+}
+
+.pdt__mobile-bar-info {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.pdt__mobile-bar-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.pdt__mobile-bar-val {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.pdt__mobile-bar-cta {
+    flex: none;
+    min-height: 44px;
+    padding: 0.65rem 1.15rem;
+}
+
+@media (min-width: 768px) {
+    .pdt__judul {
+        font-size: clamp(32px, 3.8vw, 44px);
+    }
+
+    .pdt__media {
+        height: 290px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .pdt {
+        padding: 1.75rem 0 4rem;
+    }
+
+    .pdt__grid {
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 2rem;
+    }
+
+    .pdt__pesan {
+        top: calc(var(--nav-h) + 1rem);
+    }
+
+    .pdt__mobile-bar {
+        display: none;
+    }
+}
+
+/* 5. Reservasi (/reservasi): step indicator non-competing + kartu rata + thumb-zone mobile CTA */
+.rsv {
+    padding: 1.75rem 0 4.5rem;
+}
+
+.rsv__head {
+    margin-bottom: 1.25rem;
+}
+
+.rsv__steps-wrap {
+    margin-bottom: 1.25rem;
+}
+
+.rsv__step-box {
+    min-height: 44px;
+    padding: 0 0.85rem;
+    font-size: 13px;
+}
+
+.rsv__step-box--aktif {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    border: 1.5px solid var(--primary);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .rsv__step-box--aktif {
+        color: var(--text);
+    }
+}
+
+:root[data-theme="dark"] .rsv__step-box--aktif {
+    color: var(--text);
+}
+
+.rsv__paket-kartu {
+    height: 100%;
+}
+
+.rsv__paket-badge {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: 1px solid var(--ok-border);
+    pointer-events: none;
+}
+
+@media (max-width: 767px) {
+    .rsv__aksi {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        margin: 0.25rem -1.5rem -1.5rem;
+        padding: 0.85rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+        background: color-mix(in oklch, var(--surface-elevated) 96%, transparent);
+        backdrop-filter: blur(8px);
+        border-top: var(--border-width) solid var(--border);
+        border-radius: 0 0 var(--radius-card) var(--radius-card);
+    }
+}
+
+/* 6. Cek Status (/cek): lebar terfokus agar CTA Cek status masuk bidang pandang utama */
+.cek2 {
+    padding: 2.25rem 0 4rem;
+}
+
+.cek2__inner {
+    max-width: 920px;
+}
+
+.cek2__form {
+    padding: 1.75rem;
+}
+
+@media (min-width: 768px) {
+    .cek2__form {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 170px;
+        gap: 1.25rem;
+    }
+}
