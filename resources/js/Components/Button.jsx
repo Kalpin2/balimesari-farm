@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
 
 /*
- * Tombol seragam (sinkron RULES.md zero-tolerance). Varian:
- * - primary  : fill --primary, teks --background (terang / gelap),
- *              hover fill --primary-dark tanpa underline, tanpa shadow/bounce.
- * - secondary: transparan, border 1px solid var(--text), teks --text,
- *              hover crisp fill-swap (180ms) tanpa shadow/bounce.
+ * Tombol terstandar (Fitts's Law & hierarki visual). Varian:
+ * - primary  : CTA utama, fill --primary, teks kontras tinggi.
+ * - secondary: permukaan elevasi + border halus, aksi pendukung.
+ * - ghost    : transparan dengan hover tonal halus untuk batal/navigasi ringan.
+ * - danger   : penanda visual tegas untuk aksi destruktif (Hapus, Tolak, Batalkan).
  */
 /*
  * href: "#..." (anchor), URL berskema (http:, https:, mailto:, tel:, //host) dan
@@ -17,6 +17,7 @@ const isInternal = (href) => INTERNAL.test(href);
 
 export default function Button({
     variant = 'primary',
+    size = 'default',
     href,
     type = 'button',
     disabled = false,
@@ -25,7 +26,8 @@ export default function Button({
     className = '',
     ...rest
 }) {
-    const cls = `ui-btn ui-btn--${variant} ${className}`.trim();
+    const sizeCls = size === 'sm' ? ' ui-btn--sm' : '';
+    const cls = `ui-btn ui-btn--${variant}${sizeCls} ${className}`.trim();
 
     if (href && !disabled) {
         // "/..." (path internal) → Link Inertia; "#..." & URL eksternal → <a>.

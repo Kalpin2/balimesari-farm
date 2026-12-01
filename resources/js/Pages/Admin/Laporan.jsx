@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
+import Icon from '../../Components/Icon';
 import PEMESANAN from '../../mock/pemesanan';
 import PAKET from '../../mock/paket';
 import JADWAL from '../../mock/jadwal';
@@ -268,22 +269,29 @@ export default function Laporan({ laporan }) {
                             <thead>
                                 <tr>
                                     <th scope="col">PAKET</th>
-                                    <th scope="col">RESERVASI</th>
-                                    <th scope="col">PENGUNJUNG</th>
-                                    <th scope="col">PENDAPATAN</th>
+                                    <th scope="col" className="num">RESERVASI</th>
+                                    <th scope="col" className="num">PENGUNJUNG</th>
+                                    <th scope="col" className="num">PENDAPATAN</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {rekap.length ? rekap.map((r) => (
                                     <tr key={r.id_paket ?? r.nama_paket}>
                                         <td className="lpr__paket">{r.nama_paket}</td>
-                                        <td>{r.reservasi}</td>
-                                        <td>{r.pengunjung}</td>
-                                        <td>{isLive ? formatPendapatan(r.pendapatan) : rupiah(0)}</td>
+                                        <td className="num">{r.reservasi}</td>
+                                        <td className="num">{r.pengunjung}</td>
+                                        <td className="num">{isLive ? formatPendapatan(r.pendapatan) : rupiah(0)}</td>
                                     </tr>
                                 )) : (
                                     <tr>
-                                        <td colSpan="4">Tidak ada pemesanan pada periode ini.</td>
+                                        <td colSpan="4" className="td-empty">
+                                            <div className="ui-empty">
+                                                <span className="ui-empty__icon" aria-hidden="true">
+                                                    <Icon name="info" size={18} />
+                                                </span>
+                                                <p className="ui-empty__text">Tidak ada pemesanan pada periode ini.</p>
+                                            </div>
+                                        </td>
                                     </tr>
                                 )}
                             </tbody>

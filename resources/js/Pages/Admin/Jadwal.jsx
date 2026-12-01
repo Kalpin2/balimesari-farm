@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
+import Icon from '../../Components/Icon';
 import JADWAL from '../../mock/jadwal';
 import PAKET from '../../mock/paket';
 
@@ -184,11 +185,17 @@ export default function Jadwal({ paketList, jadwalList }) {
         {!isLive ? (
             <p className="jdwa__note">[CONTOH] Sesi dan kuota di bawah data dummy — belum terhubung ke basis data.</p>
         ) : flashSuccess ? (
-            <p className="jdwa__note" role="status">{flashSuccess}</p>
+            <p className="ui-flash" role="status">
+                <Icon name="check" size={16} />
+                {flashSuccess}
+            </p>
         ) : null}
 
         {isLive && errors.jadwal ? (
-            <p className="ui-field__error" role="alert">{errors.jadwal}</p>
+            <p className="ui-flash ui-flash--error" role="alert">
+                <Icon name="alert" size={16} />
+                {errors.jadwal}
+            </p>
         ) : null}
 
         <div className="jdwa__bar">
@@ -280,7 +287,7 @@ export default function Jadwal({ paketList, jadwalList }) {
                         {saving ? 'Menyimpan...' : (editId ? 'Simpan perubahan' : 'Simpan sesi')}
                     </Button>
                     {editId ? (
-                        <Button variant="secondary" type="button" onClick={() => { setBuka(false); setEditId(null); }}>
+                        <Button variant="ghost" type="button" onClick={() => { setBuka(false); setEditId(null); }}>
                             Batal
                         </Button>
                     ) : null}
@@ -305,7 +312,7 @@ export default function Jadwal({ paketList, jadwalList }) {
                     <col /><col /><col /><col /><col />{isLive ? <col /> : null}
                 </colgroup>
                 <thead><tr>
-                    <th scope="col">TANGGAL</th><th scope="col">SESI</th><th scope="col">PAKET</th><th scope="col">TERISI / KUOTA</th><th scope="col">STATUS</th>
+                    <th scope="col">TANGGAL</th><th scope="col">SESI</th><th scope="col">PAKET</th><th scope="col" className="num">TERISI / KUOTA</th><th scope="col">STATUS</th>
                     {isLive ? <th scope="col">AKSI</th> : null}
                 </tr></thead>
                 <tbody>
@@ -313,21 +320,32 @@ export default function Jadwal({ paketList, jadwalList }) {
                         <td><time dateTime={s.tanggal}>{s.tanggal.slice(8, 10)} {BULAN_PENDEK[Number(s.tanggal.slice(5, 7)) - 1]}</time></td>
                         <td>{s.sesi} ({String(s.jam_mulai).slice(0, 5)})</td>
                         <td>{s.paket}</td>
-                        <td>{s.terisi}/{s.kuota}</td>
+                        <td className="num">{s.terisi}/{s.kuota}</td>
                         <td><span className={`jdwa__badge jdwa__badge--${s.sisa_kuota === 0 ? 'penuh' : 'tersedia'}`}>{statusSesi(s.sisa_kuota)}</span></td>
                         {isLive ? (
                             <td>
                                 <div className="jdwa__row-aksi">
-                                    <Button variant="secondary" type="button" onClick={() => bukaEdit(s)}>
+                                    <Button variant="secondary" size="sm" type="button" onClick={() => bukaEdit(s)}>
                                         Ubah
                                     </Button>
-                                    <Button variant="secondary" type="button" disabled={saving} onClick={() => hapusSesi(s)}>
+                                    <Button variant="danger" size="sm" type="button" disabled={saving} onClick={() => hapusSesi(s)}>
                                         Hapus
                                     </Button>
                                 </div>
                             </td>
                         ) : null}
-                    </tr>) : <tr><td colSpan={isLive ? 6 : 5}>Tidak ada sesi untuk filter ini. Pilih bulan atau paket lain.</td></tr>}
+                    </tr>) : (
+                        <tr>
+                            <td colSpan={isLive ? 6 : 5} className="td-empty">
+                                <div className="ui-empty">
+                                    <span className="ui-empty__icon" aria-hidden="true">
+                                        <Icon name="calendar" size={18} />
+                                    </span>
+                                    <p className="ui-empty__text">Tidak ada sesi untuk filter ini. Pilih bulan atau paket lain.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    )}
                 </tbody>
             </table>
         </div>

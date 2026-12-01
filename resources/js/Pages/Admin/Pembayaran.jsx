@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
+import Icon from '../../Components/Icon';
 import PEMBAYARAN from '../../mock/pembayaran';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
@@ -144,11 +145,17 @@ export default function Pembayaran({ pembayaranList }) {
                         [CONTOH] Bukti bayar dan status di bawah data dummy — belum terhubung ke basis data.
                     </p>
                 ) : flashSuccess ? (
-                    <p className="pby__note" role="status">{flashSuccess}</p>
+                    <p className="ui-flash" role="status">
+                        <Icon name="check" size={16} />
+                        {flashSuccess}
+                    </p>
                 ) : null}
 
                 {isLive && errors.pembayaran ? (
-                    <p className="ui-field__error" role="alert">{errors.pembayaran}</p>
+                    <p className="ui-flash ui-flash--error" role="alert">
+                        <Icon name="alert" size={16} />
+                        {errors.pembayaran}
+                    </p>
                 ) : null}
 
                 <div className="pby__bar">
@@ -206,7 +213,7 @@ export default function Pembayaran({ pembayaranList }) {
                                 <tr>
                                     <th scope="col">KODE</th>
                                     <th scope="col">PEMESAN</th>
-                                    <th scope="col">JUMLAH</th>
+                                    <th scope="col" className="num">JUMLAH</th>
                                     <th scope="col">METODE</th>
                                     <th scope="col">WAKTU</th>
                                     <th scope="col">STATUS</th>
@@ -233,7 +240,7 @@ export default function Pembayaran({ pembayaranList }) {
                                                 </button>
                                             </td>
                                             <td>{nama}</td>
-                                            <td>{rupiah(b.jumlah_bayar)}</td>
+                                            <td className="num">{rupiah(b.jumlah_bayar)}</td>
                                             <td>{b.metode}</td>
                                             <td>{waktuID(b.waktu_bayar)}</td>
                                             <td>
@@ -245,7 +252,14 @@ export default function Pembayaran({ pembayaranList }) {
                                     );
                                 }) : (
                                     <tr>
-                                        <td colSpan="6">Tidak ada bukti bayar berstatus ini.</td>
+                                        <td colSpan="6" className="td-empty">
+                                            <div className="ui-empty">
+                                                <span className="ui-empty__icon" aria-hidden="true">
+                                                    <Icon name="info" size={18} />
+                                                </span>
+                                                <p className="ui-empty__text">Tidak ada bukti bayar berstatus ini.</p>
+                                            </div>
+                                        </td>
                                     </tr>
                                 )}
                             </tbody>
@@ -349,7 +363,7 @@ export default function Pembayaran({ pembayaranList }) {
                                                 Verifikasi
                                             </Button>
                                             <Button
-                                                variant="secondary"
+                                                variant="danger"
                                                 disabled={terpilih.status !== 'menunggu' || memproses}
                                                 onClick={() => jalankanAksi('reject')}
                                             >
@@ -361,7 +375,7 @@ export default function Pembayaran({ pembayaranList }) {
                                             <Button variant="primary" disabled aria-disabled="true">
                                                 Verifikasi
                                             </Button>
-                                            <Button variant="secondary" disabled aria-disabled="true">
+                                            <Button variant="danger" disabled aria-disabled="true">
                                                 Tolak
                                             </Button>
                                         </>
@@ -373,7 +387,12 @@ export default function Pembayaran({ pembayaranList }) {
                                 </p>
                             </>
                         ) : (
-                            <p className="pby__kosong">Tidak ada bukti bayar berstatus ini.</p>
+                            <div className="ui-empty">
+                                <span className="ui-empty__icon" aria-hidden="true">
+                                    <Icon name="info" size={18} />
+                                </span>
+                                <p className="ui-empty__text">Tidak ada bukti bayar berstatus ini.</p>
+                            </div>
                         )}
                     </section>
                 </div>

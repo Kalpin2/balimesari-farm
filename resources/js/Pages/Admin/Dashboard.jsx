@@ -52,8 +52,9 @@ const STATUS = {
 
 function BadgeStatus({ status }) {
     const s = STATUS[status] ?? { label: '[ISI]', icon: 'info' };
+    const mod = status && STATUS[status] ? ` dsh__badge--${status}` : '';
     return (
-        <span className="dsh__badge">
+        <span className={`dsh__badge${mod}`}>
             <Icon name={s.icon} size={14} />
             {s.label}
         </span>
@@ -108,9 +109,14 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                     </div>
 
                     {daftarPemesanan.length === 0 ? (
-                        <p className="dsh__kosong">
-                            {isLive ? 'Belum ada pemesanan tercatat.' : 'Belum ada pemesanan pada contoh ini.'}
-                        </p>
+                        <div className="ui-empty">
+                            <span className="ui-empty__icon" aria-hidden="true">
+                                <Icon name="calendar" size={18} />
+                            </span>
+                            <p className="ui-empty__text">
+                                {isLive ? 'Belum ada pemesanan tercatat.' : 'Belum ada pemesanan pada contoh ini.'}
+                            </p>
+                        </div>
                     ) : (
                         <div className="dsh__scroll">
                             <table className="dsh__table">
@@ -124,8 +130,8 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                                         <th scope="col">ID</th>
                                         <th scope="col">Pengunjung</th>
                                         <th scope="col">Jadwal</th>
-                                        <th scope="col">Jumlah</th>
-                                        <th scope="col">Total</th>
+                                        <th scope="col" className="num">Jumlah</th>
+                                        <th scope="col" className="num">Total</th>
                                         <th scope="col">Status</th>
                                     </tr>
                                 </thead>
@@ -145,8 +151,8 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                                                             <span className="dsh__catatan">Catatan: {p.catatan}</span>
                                                         ) : null}
                                                     </td>
-                                                    <td>{p.jumlah_pengunjung} orang</td>
-                                                    <td>{formatTotalRp(p.total_biaya)}</td>
+                                                    <td className="num">{p.jumlah_pengunjung} orang</td>
+                                                    <td className="num">{formatTotalRp(p.total_biaya)}</td>
                                                     <td><BadgeStatus status={p.status} /></td>
                                                 </tr>
                                             );
@@ -158,8 +164,8 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                                                 <td>{idTampil(p.id_pemesanan)}</td>
                                                 <td>{u ? u.nama : '[ISI]'}</td>
                                                 <td>{labelJadwalMock(p.id_jadwal)}</td>
-                                                <td>{p.jumlah_pengunjung} orang</td>
-                                                <td>Harga menyusul</td>
+                                                <td className="num">{p.jumlah_pengunjung} orang</td>
+                                                <td className="num">Harga menyusul</td>
                                                 <td><BadgeStatus status={p.status} /></td>
                                             </tr>
                                         );

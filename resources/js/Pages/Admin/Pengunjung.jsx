@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import FormField from '../../Components/FormField';
+import Icon from '../../Components/Icon';
 import pengunjung from '../../mock/pengunjung';
 
 export function saringPengunjung(daftar, kueri, filter) {
@@ -37,8 +38,19 @@ export default function Pengunjung({ pengunjungList }) {
       <p className="pgn__count" aria-live="polite">Menampilkan {hasil.length} dari {sumber.length} pengunjung.</p>
     </div>
     <div className="pgn__scroll" tabIndex={0} role="region" aria-label="Tabel daftar pengunjung"><table className="pgn__table">
-      <caption className="alr__sr">{isLive ? 'Daftar pengunjung' : 'Daftar pengunjung [CONTOH]'}</caption><thead><tr><th scope="col">Nama</th><th scope="col">No. HP</th><th scope="col">Email</th><th scope="col">Instansi</th>{isLive ? <th scope="col">Reservasi</th> : null}</tr></thead><tbody>
-      {hasil.length ? hasil.map((item) => <tr key={item.id_pengunjung}><td>{item.nama}</td><td>{item.no_hp}</td><td>{item.email}</td><td>{item.instansi || (isLive ? '—' : '[ISI]')}</td>{isLive ? <td>{item.pemesanan_count ?? 0}x</td> : null}</tr>) : <tr><td colSpan={isLive ? 5 : 4}>Tidak ada pengunjung yang cocok. Hapus kata pencarian atau pilih Semua.</td></tr>}
+      <caption className="alr__sr">{isLive ? 'Daftar pengunjung' : 'Daftar pengunjung [CONTOH]'}</caption><thead><tr><th scope="col">Nama</th><th scope="col">No. HP</th><th scope="col">Email</th><th scope="col">Instansi</th>{isLive ? <th scope="col" className="num">Reservasi</th> : null}</tr></thead><tbody>
+      {hasil.length ? hasil.map((item) => <tr key={item.id_pengunjung}><td><strong>{item.nama}</strong></td><td>{item.no_hp}</td><td>{item.email}</td><td>{item.instansi || (isLive ? '—' : '[ISI]')}</td>{isLive ? <td className="num">{item.pemesanan_count ?? 0}x</td> : null}</tr>) : (
+        <tr>
+          <td colSpan={isLive ? 5 : 4} className="td-empty">
+            <div className="ui-empty">
+              <span className="ui-empty__icon" aria-hidden="true">
+                <Icon name="user" size={18} />
+              </span>
+              <p className="ui-empty__text">Tidak ada pengunjung yang cocok. Hapus kata pencarian atau pilih Semua.</p>
+            </div>
+          </td>
+        </tr>
+      )}
     </tbody></table></div>
   </AdminLayout>;
 }

@@ -34,6 +34,7 @@ const MENU = [
 
 function MenuAdmin({ ariaLabel, onKlik }) {
     const { url } = usePage();
+    const currentPath = String(url || '').split('?')[0];
 
     return (
         <nav className="adm__nav" aria-label={ariaLabel}>
@@ -42,8 +43,8 @@ function MenuAdmin({ ariaLabel, onKlik }) {
                     <Link
                         key={label}
                         href={href}
-                        className={`adm__item${url === href ? ' adm__item--on' : ''}`}
-                        aria-current={url === href ? 'page' : undefined}
+                        className={`adm__item${currentPath === href ? ' adm__item--on' : ''}`}
+                        aria-current={currentPath === href ? 'page' : undefined}
                         onClick={onKlik}
                     >
                         <Icon name={icon} size={18} />

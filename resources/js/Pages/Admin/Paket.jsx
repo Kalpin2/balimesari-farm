@@ -87,10 +87,16 @@ export default function Paket({ paketList }) {
             </div>
 
             {isLive && flashSuccess ? (
-                <p className="adm__note" role="status">{flashSuccess}</p>
+                <p className="ui-flash" role="status">
+                    <Icon name="check" size={16} />
+                    {flashSuccess}
+                </p>
             ) : null}
             {isLive && errors.paket ? (
-                <p className="ui-field__error" role="alert">{errors.paket}</p>
+                <p className="ui-flash ui-flash--error" role="alert">
+                    <Icon name="alert" size={16} />
+                    {errors.paket}
+                </p>
             ) : null}
 
             <div className="pkt__scroll" role="region" aria-label="Daftar paket wisata" tabIndex={0}>
@@ -100,31 +106,40 @@ export default function Paket({ paketList }) {
                     </caption>
                     <thead>
                         <tr>
-                            {['Nama paket', 'Deskripsi', 'Harga', 'Status', 'Aksi'].map((kolom) => (
-                                <th key={kolom} scope="col">{kolom}</th>
-                            ))}
+                            <th scope="col">Nama paket</th>
+                            <th scope="col">Deskripsi</th>
+                            <th scope="col" className="num">Harga</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         {items.length === 0 ? (
                             <tr>
-                                <td colSpan={5}>
-                                    {isLive ? 'Belum ada paket wisata tersimpan.' : 'Belum ada paket pada contoh ini.'}
+                                <td colSpan={5} className="td-empty">
+                                    <div className="ui-empty">
+                                        <span className="ui-empty__icon" aria-hidden="true">
+                                            <Icon name="ticket" size={18} />
+                                        </span>
+                                        <p className="ui-empty__text">
+                                            {isLive ? 'Belum ada paket wisata tersimpan.' : 'Belum ada paket pada contoh ini.'}
+                                        </p>
+                                    </div>
                                 </td>
                             </tr>
                         ) : (
                             items.map((paket) => (
                                 <tr key={paket.id_paket}>
-                                    <td>{paket.nama_paket}</td>
+                                    <td><strong>{paket.nama_paket}</strong></td>
                                     <td>{paket.deskripsi}</td>
-                                    <td>
+                                    <td className="num">
                                         {Number(paket.harga) > 0
                                             ? `Rp ${Number(paket.harga).toLocaleString('id-ID')}`
                                             : 'Harga menyusul'}
                                     </td>
                                     <td>
-                                        <span className={`adm__badge pkt__status${paket.status_aktif ? '' : ' pkt__status--off'}`}>
-                                            <Icon name={paket.status_aktif ? 'check' : 'close'} size={16} />
+                                        <span className={`pkt__status${paket.status_aktif ? ' pkt__status--aktif' : ' pkt__status--off'}`}>
+                                            <Icon name={paket.status_aktif ? 'check' : 'close'} size={14} />
                                             {paket.status_aktif ? 'Aktif' : 'Nonaktif'}
                                         </span>
                                     </td>
@@ -132,6 +147,7 @@ export default function Paket({ paketList }) {
                                         <div className="pkt__row-aksi">
                                             <Button
                                                 variant="secondary"
+                                                size="sm"
                                                 aria-label={`Ubah paket ${paket.nama_paket}`}
                                                 onClick={() => buka(paket)}
                                             >
@@ -139,7 +155,8 @@ export default function Paket({ paketList }) {
                                             </Button>
                                             {isLive ? (
                                                 <Button
-                                                    variant="secondary"
+                                                    variant="danger"
+                                                    size="sm"
                                                     disabled={saving}
                                                     aria-label={`Hapus paket ${paket.nama_paket}`}
                                                     onClick={() => hapus(paket)}
@@ -204,7 +221,7 @@ export default function Paket({ paketList }) {
                         <option value="false">Nonaktif</option>
                     </FormField>
                     <div className="pkt__actions">
-                        <Button variant="secondary" onClick={() => dialog.current?.close()}>Batal</Button>
+                        <Button variant="ghost" onClick={() => dialog.current?.close()}>Batal</Button>
                         {isLive ? (
                             <Button type="submit" disabled={saving}>
                                 {saving ? 'Menyimpan...' : 'Simpan'}
