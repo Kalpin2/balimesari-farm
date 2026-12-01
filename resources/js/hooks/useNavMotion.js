@@ -1,83 +1,87 @@
 import { useEffect } from 'react';
-import { getMotionGlobals, MQ_MOTION } from './motion';
+import { MQ_MOTION, prefersReducedMotion, watchMedia } from './motion';
 
 /*
- * T14 — Smart Auto-Hide Navbar + smooth anchor scroll:
- * - Scroll down (>80px) -> hide translateY(-100%) (0.25s power2.out).
- * - Scroll up (atau <=80px) -> show translateY(0).
- * - Klik anchor link (#id) -> smooth scroll via Lenis dengan offset navbar.
- * - Tidak menyembunyikan navbar saat menu mobile (<details class="nav__menu">) terbuka.
+ * Gerak navigasi publik:
+ * - Scroll ke bawah > 80px -> sembunyi halus di atas (-100% via CSS compositor transition);
+ *   scroll ke atas -> tampil lagi.
+ * - Klik tautan jangkar (#id) -> smooth scroll native (auto bila prefers-reduced-motion).
+ * - Aman di React StrictMode & Inertia navigation.
  */
 export default function useNavMotion(navRef) {
     useEffect(() => {
         const nav = navRef?.current;
-        const { gsap } = getMotionGlobals();
-        if (!nav || !gsap) return undefined;
+        if (!nav || typeof window === 'undefined') return undefined;
 
-        const ctx = gsap.context(() => {
-            const mm = gsap.matchMedia();
+        const onAnchorClick = (event) => {
+            const link = event.target?.closest?.('a[href^="#"]');
+            if (!link) return;
+            const hash = link.getAttribute('href');
+            if (!hash || hash === '#') return;
+            const target = document.getElementById(hash.slice(1));
+            if (!target) return;
 
-            mm.add(MQ_MOTION, () => {
-                let lastY = window.scrollY;
-                let hidden = false;
-
-                const onScroll = () => {
-                    const y = window.scrollY;
-                    const dy = y - lastY;
-                    if (Math.abs(dy) < 3) return;
-
-                    const menuOpen = Boolean(nav.querySelector('.nav__menu[open]'));
-                    const shouldHide = dy > 0 && y > 80 && !menuOpen;
-
-                    if (shouldHide !== hidden) {
-                        hidden = shouldHide;
-                        gsap.to(nav, {
-                            yPercent: hidden ? -100 : 0,
-                            duration: 0.25,
-                            ease: 'power2.out',
-                            overwrite: 'auto',
-                        });
-                    }
-
-                    lastY = y;
-                };
-
-                const onAnchorClick = (event) => {
-                    const link = event.target.closest('a[href^="#"]');
-                    if (!link) return;
-
-                    const href = link.getAttribute('href');
-                    if (!href || href === '#') return;
-
-                    const target = document.querySelector(href);
-                    if (!target) return;
-
-                    event.preventDefault();
-
-                    const details = nav.querySelector('.nav__menu[open]');
-                    if (details) {
-                        details.removeAttribute('open');
-                    }
-
-                    const offset = -(nav.offsetHeight || 66);
-                    if (window.__bmfLenis && typeof window.__bmfLenis.scrollTo === 'function') {
-                        window.__bmfLenis.scrollTo(target, { offset });
-                    } else {
-                        target.scrollIntoView({ behavior: 'smooth' });
-                    }
-                };
-
-                window.addEventListener('scroll', onScroll, { passive: true });
-                nav.addEventListener('click', onAnchorClick);
-
-                return () => {
-                    window.removeEventListener('scroll', onScroll);
-                    nav.removeEventListener('click', onAnchorClick);
-                    gsap.set(nav, { clearProps: 'transform' });
-                };
+            event.preventDefault();
+            target.scrollIntoView({
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                block: 'start',
             });
-        }, nav);
+            if (window.history?.replaceState) {
+                window.history.replaceState(null, '', hash);
+            }
+            const openMenu = nav.querySelector('details.nav__menu[open]');
+            if (openMenu) openMenu.removeAttribute('open');
+        };
 
-        return () => ctx.revert();
+        nav.addEventListener('click', onAnchorClick);
+
+        const stopMotion = watchMedia(MQ_MOTION, () => {
+            let lastY = window.scrollY || 0;
+            let hidden = false;
+            let rafId = 0;
+
+            const update = () => {
+                rafId = 0;
+                const y = window.scrollY || 0;
+                const openMenu = nav.querySelector('details.nav__menu[open]');
+
+                if (y <= 80 || openMenu) {
+                    if (hidden) {
+                        hidden = false;
+                        nav.style.transform = '';
+                    }
+                    lastY = y;
+                    return;
+                }
+
+                if (y > lastY + 8 && !hidden) {
+                    hidden = true;
+                    nav.style.transform = 'translate3d(0, -100%, 0)';
+                } else if (y < lastY - 8 && hidden) {
+                    hidden = false;
+                    nav.style.transform = 'translate3d(0, 0, 0)';
+                }
+
+                lastY = y;
+            };
+
+            const onScroll = () => {
+                if (rafId) return;
+                rafId = window.requestAnimationFrame(update);
+            };
+
+            window.addEventListener('scroll', onScroll, { passive: true });
+
+            return () => {
+                if (rafId) window.cancelAnimationFrame(rafId);
+                window.removeEventListener('scroll', onScroll);
+                nav.style.transform = '';
+            };
+        });
+
+        return () => {
+            nav.removeEventListener('click', onAnchorClick);
+            stopMotion();
+        };
     }, [navRef]);
 }

@@ -10,6 +10,22 @@ export default defineConfig({
         }),
         react(),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (!id.includes('node_modules')) return undefined;
+                    if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+                        return 'vendor-react';
+                    }
+                    if (/[\\/]node_modules[\\/]@inertiajs[\\/]/.test(id)) {
+                        return 'vendor-inertia';
+                    }
+                    return undefined;
+                },
+            },
+        },
+    },
     server: {
         host: '127.0.0.1',
         hmr: { host: '127.0.0.1' },
