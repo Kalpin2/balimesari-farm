@@ -1,0 +1,134 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: bmf-app
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
+    working_dir: /var/www/html
+    ports:
+      - "8000:8000"
+    environment:
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-bali_mesari}
+      DB_USERNAME: ${DB_USERNAME:-mesari}
+      DB_PASSWORD: ${DB_PASSWORD:-balimesari123}
+      PHP_CLI_SERVER_WORKERS: 2
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  vite:
+    image: node:22-alpine
+    container_name: bmf-vite
+    restart: unless-stopped
+    init: true
+    mem_limit: 768m
+    logging: *default-logging
+    working_dir: /var/www/html
+    ports:
+      - "5173:5173"
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=512"
+      VITE_HOST: 0.0.0.0
+      VITE_PORT: 5173
+      VITE_HMR_HOST: localhost
+      VITE_HMR_PORT: 5173
+      CHOKIDAR_USEPOLLING: "true"
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    volumes:
+      - .:/var/www/html
+      - bmf_node_modules:/var/www/html/node_modules
+    command:
+      - sh
+      - -c
+      - |
+        LOCK_HASH=$$(sha256sum package-lock.json | cut -d" " -f1)
+        if [ ! -f node_modules/.bmf-lock.sha256 ] || [ "$$(cat node_modules/.bmf-lock.sha256)" != "$$LOCK_HASH" ]; then
+          echo "[vite] Menginstal dependensi npm ke volume Docker..."
+          npm ci --no-audit --no-fund
+          printf "%s" "$$LOCK_HASH" > node_modules/.bmf-lock.sha256
+        fi
+        exec npx vite --host 0.0.0.0 --port 5173
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/@vite/client >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  db:
+    image: mysql:8.4
+    container_name: bmf-db
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
+    ports:
+      - "3307:3306"
+    command:
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=64M
+      - --max-connections=30
+      - --skip-log-bin
+      - --table-open-cache=200
+      - --tmp-table-size=16M
+      - --max-heap-table-size=16M
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-bali_mesari}
+      MYSQL_USER: ${DB_USERNAME:-mesari}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-balimesari123}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    volumes:
+      - bmf_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: bmf-phpmyadmin
+    profiles:
+      - db-ui
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *default-logging
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: ${DB_USERNAME:-mesari}
+      PMA_PASSWORD: ${DB_PASSWORD:-balimesari123}
+      UPLOAD_LIMIT: 64M
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  bmf_mysql_data:
+  bmf_node_modules:

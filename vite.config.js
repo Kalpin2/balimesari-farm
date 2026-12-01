@@ -27,10 +27,28 @@ export default defineConfig({
         },
     },
     server: {
-        host: '127.0.0.1',
-        hmr: { host: '127.0.0.1' },
+        host: process.env.VITE_HOST || '127.0.0.1',
+        port: Number(process.env.VITE_PORT) || 5173,
+        strictPort: true,
+        cors: true,
+        hmr: {
+            host: process.env.VITE_HMR_HOST || '127.0.0.1',
+            clientPort: Number(process.env.VITE_HMR_PORT || process.env.VITE_PORT) || 5173,
+        },
         watch: {
-            ignored: ['**/storage/framework/views/**'],
+            usePolling: process.env.CHOKIDAR_USEPOLLING === 'true',
+            interval: process.env.CHOKIDAR_USEPOLLING === 'true' ? 500 : undefined,
+            ignored: [
+                '**/vendor/**',
+                '**/storage/**',
+                '**/.git/**',
+                '**/public/build/**',
+                '**/node_modules/**',
+                '**/design-new/**',
+                '**/t24-assets-kit/**',
+                '**/docs/**',
+                '**/tests/**',
+            ],
         },
     },
 });

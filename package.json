@@ -3,6 +3,13 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "start": "docker compose up -d",
+        "stop": "docker compose --profile db-ui down",
+        "db": "docker compose --profile db-ui up -d phpmyadmin",
+        "db:stop": "docker compose --profile db-ui stop phpmyadmin",
+        "status": "docker compose ps",
+        "logs": "docker compose logs -f",
+        "test": "docker compose exec app php artisan test",
         "build": "vite build",
         "dev": "vite"
     },
