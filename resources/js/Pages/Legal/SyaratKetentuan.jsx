@@ -1,4 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
@@ -9,7 +10,7 @@ export default function SyaratKetentuan() {
 
     return (
         <>
-            <Head title="Syarat & Ketentuan — Bali Mesari Farm" />
+            <SeoHead title="Syarat & Ketentuan — Bali Mesari Farm" />
             <Navigation />
 
             <main id="main" className="tkt">

@@ -12,8 +12,13 @@ use App\Http\Controllers\CekTiketController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReservasiController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/kebijakan-privasi', [PublicController::class, 'privasi'])->name('legal.privasi');

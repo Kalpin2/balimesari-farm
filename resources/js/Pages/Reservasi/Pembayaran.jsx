@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
@@ -266,7 +267,7 @@ export default function Pembayaran({
 
     return (
         <>
-            <Head title={data ? `Pembayaran ${data.kode}` : 'Pembayaran'} />
+            <SeoHead title={data ? `Pembayaran ${data.kode} — Bali Mesari Farm` : 'Pembayaran — Bali Mesari Farm'} preferPropTitle />
             <Navigation />
 
             <main id="main" className="pby2">

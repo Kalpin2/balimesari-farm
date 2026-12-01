@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Services\SeoService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,5 +24,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($response->getStatusCode() === 404 && ! $request->expectsJson()) {
+                $seo = app(SeoService::class)->forNoIndex(
+                    $request,
+                    'Halaman Tidak Ditemukan (404) — Bali Mesari Farm',
+                    'Halaman yang Anda cari tidak tersedia atau telah dipindahkan di Bali Mesari Farm.'
+                );
+
+                return Inertia::render('Errors/NotFound', [
+                    'status' => 404,
+                    'seo' => $seo,
+                ])
+                    ->toResponse($request)
+                    ->setStatusCode(404);
+            }
+
+            return $response;
+        });
     })->create();

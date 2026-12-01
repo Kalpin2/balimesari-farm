@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
@@ -196,7 +197,7 @@ export default function Create({
 
     return (
         <>
-            <Head title="Beri ulasan" />
+            <SeoHead title="Beri Ulasan Kunjungan — Bali Mesari Farm" preferPropTitle />
             <Navigation />
 
             <main id="main" className="ulsn">

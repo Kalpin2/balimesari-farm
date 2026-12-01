@@ -59,7 +59,8 @@ export default function CekStatus() {
                     src="/images/cek/latar-kebun.jpg"
                     label="Foto: Suasana Kebun"
                     alt="Panorama suasana hijau kebun Bali Mesari Farm bernuansa tenang sebagai latar belakang form cek status"
-                    loading="eager"
+                    loading="lazy"
+                    decoding="async"
                     className="cek__bg-ph"
                 />
             </figure>

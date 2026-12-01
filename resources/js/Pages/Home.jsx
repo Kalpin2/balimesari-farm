@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Head } from '@inertiajs/react';
+import SeoHead from '../Components/SeoHead';
 import useLandingMotion from '../hooks/useLandingMotion';
 import Navigation from '../Components/Navigation';
 import Hero from '../Components/Hero';
@@ -20,7 +20,7 @@ export default function Home({ paketList, jadwalList, ulasanList }) {
 
     return (
         <div ref={rootRef} className="landing-root">
-            <Head title="Beranda" />
+            <SeoHead title="Bali Mesari Farm — Agrowisata & Reservasi Kunjungan Denpasar Timur" />
 
             <Navigation />
 

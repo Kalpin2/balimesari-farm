@@ -2,12 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
+
+    public function __construct(private readonly SeoService $seo) {}
 
     public function version(Request $request): ?string
     {
@@ -25,6 +28,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
             ],
             'bmf' => fn () => config('bmf'),
+            'seo' => fn () => $this->seo->forDefault($request),
         ];
     }
 }

@@ -1,4 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import SeoHead from '../../Components/SeoHead';
 import Card from '../../Components/Card';
 import FormField from '../../Components/FormField';
 import Button from '../../Components/Button';
@@ -23,7 +24,7 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Masuk Admin" />
+            <SeoHead title="Masuk Admin — Bali Mesari Farm" preferPropTitle />
 
             <main className="login">
                 <div className="login__box">

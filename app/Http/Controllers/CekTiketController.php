@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -12,12 +13,15 @@ use Inertia\Response;
 
 class CekTiketController extends Controller
 {
+    public function __construct(private readonly SeoService $seo) {}
+
     public function cekIndex(Request $request): Response
     {
         return Inertia::render('Cek', [
             'isLive' => true,
             'initialKode' => strtoupper(trim((string) $request->query('kode', ''))),
             'hasil' => null,
+            'seo' => $this->seo->forCek($request),
         ]);
     }
 
@@ -49,6 +53,7 @@ class CekTiketController extends Controller
                     'tidakCocok' => true,
                     'pesan' => 'Kode booking atau email tidak ditemukan. Periksa kembali keduanya.',
                 ],
+                'seo' => $this->seo->forCek($request),
             ]);
         }
 
@@ -119,6 +124,7 @@ class CekTiketController extends Controller
                 ] : null,
                 'riwayat' => $riwayat,
             ],
+            'seo' => $this->seo->forCek($request),
         ]);
     }
 
