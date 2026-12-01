@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
+import QrCode from '../../Components/QrCode';
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
@@ -102,6 +103,8 @@ export default function Show({
     belumLunas = false,
     dataTiket = null,
 }) {
+    const page = usePage();
+    const serverErrors = page?.props?.errors || {};
     const [emailVerif, setEmailVerif] = useState('');
 
     const data = isLive
@@ -123,7 +126,11 @@ export default function Show({
     function verifikasiAkses(e) {
         e.preventDefault();
         if (!kode || !emailVerif.trim()) return;
-        router.visit(`/tiket/${encodeURIComponent(kode)}?email=${encodeURIComponent(emailVerif.trim())}`);
+        router.post(
+            `/tiket/${encodeURIComponent(kode)}/verifikasi`,
+            { email: emailVerif.trim() },
+            { preserveScroll: true }
+        );
     }
 
     return (
@@ -170,7 +177,10 @@ export default function Show({
                                         required
                                         value={emailVerif}
                                         onChange={(e) => setEmailVerif(e.target.value)}
-                                        error={verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined}
+                                        error={
+                                            serverErrors.email
+                                            || (verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined)
+                                        }
                                     />
                                     <div className="tkt__aksi">
                                         <Button variant="primary" type="submit">
@@ -241,21 +251,34 @@ export default function Show({
                                 </dl>
 
                                 <aside className="tkt__qr-wrap" aria-label="Kode QR e-tiket">
-                                    <div
-                                        className="tkt__qr"
-                                        role="img"
-                                        aria-label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
-                                    >
-                                        <span className="tkt__qr-teks" aria-hidden="true">
-                                            QR
-                                        </span>
-                                        <span className="tkt__qr-tag" aria-hidden="true">
-                                            {isLive ? 'TERVERIFIKASI' : '[QR SEGERA]'}
-                                        </span>
-                                        <span className="tkt__qr-kode" aria-hidden="true">
-                                            {data.tiket.kode_qr}
-                                        </span>
-                                    </div>
+                                    {isLive && data.tiket.kode_qr ? (
+                                        <div className="tkt__qr">
+                                            <QrCode
+                                                value={data.tiket.kode_qr}
+                                                size={180}
+                                                label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className="tkt__qr"
+                                            role="img"
+                                            aria-label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
+                                        >
+                                            <span className="tkt__qr-teks" aria-hidden="true">
+                                                QR
+                                            </span>
+                                            <span className="tkt__qr-tag" aria-hidden="true">
+                                                {isLive ? 'TERVERIFIKASI' : '[QR SEGERA]'}
+                                            </span>
+                                            <span className="tkt__qr-kode" aria-hidden="true">
+                                                {data.tiket.kode_qr}
+                                            </span>
+                                        </div>
+                                    )}
+                                    {isLive && data.tiket.kode_qr ? (
+                                        <p className="tkt__qr-kode">{data.tiket.kode_qr}</p>
+                                    ) : null}
                                     <p className="tkt__qr-ket">
                                         Tunjukkan kotak QR dan nomor tiket ini kepada petugas di pintu masuk.
                                     </p>

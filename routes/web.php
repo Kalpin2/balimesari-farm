@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminJadwalController;
 use App\Http\Controllers\Admin\AdminLaporanController;
@@ -8,46 +7,63 @@ use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\Admin\AdminPembayaranController;
 use App\Http\Controllers\Admin\AdminPengunjungController;
 use App\Http\Controllers\Admin\AdminTiketController;
+use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\CekTiketController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReservasiController;
 use App\Http\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/kebijakan-privasi', [PublicController::class, 'privasi'])->name('legal.privasi');
+Route::get('/syarat-ketentuan', [PublicController::class, 'syarat'])->name('legal.syarat');
 
 Route::get('/cek', [CekTiketController::class, 'cekIndex'])->name('cek');
 Route::post('/cek', [CekTiketController::class, 'cekLookup'])
-    ->middleware('throttle:15,1')
+    ->middleware('throttle:15,1,cek-lookup')
     ->name('cek.lookup');
 
 Route::get('/reservasi', [ReservasiController::class, 'create'])->name('reservasi');
 Route::post('/reservasi', [ReservasiController::class, 'store'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,reservasi-store')
     ->name('reservasi.store');
 
 Route::get('/paket/{slug}', [PublicController::class, 'showPaket'])->name('paket.detail');
 
 Route::get('/tiket', [CekTiketController::class, 'showTiket'])->name('tiket.index');
-Route::get('/tiket/{kode}', [CekTiketController::class, 'showTiket'])->name('tiket.show');
+Route::get('/tiket/{kode}', [CekTiketController::class, 'showTiket'])
+    ->middleware('throttle:15,1,tiket-show')
+    ->name('tiket.show');
+Route::post('/tiket/{kode}/verifikasi', [CekTiketController::class, 'verifyTiketAccess'])
+    ->middleware('throttle:15,1,tiket-show')
+    ->name('tiket.verify');
 
-Route::get('/ulasan', [UlasanController::class, 'create'])->name('ulasan.create');
+Route::get('/ulasan', [UlasanController::class, 'create'])
+    ->middleware('throttle:ulasan-lookup')
+    ->name('ulasan.create');
+Route::post('/ulasan/verifikasi', [UlasanController::class, 'verifyLookup'])
+    ->middleware('throttle:15,1,ulasan-lookup')
+    ->name('ulasan.verify');
 Route::post('/ulasan', [UlasanController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,ulasan-store')
     ->name('ulasan.store');
 
 Route::get('/pembayaran', [PembayaranController::class, 'show'])->name('pembayaran.show');
-Route::get('/pembayaran/{kode}', [PembayaranController::class, 'show'])->name('pembayaran.kode');
+Route::get('/pembayaran/{kode}', [PembayaranController::class, 'show'])
+    ->middleware('throttle:15,1,pembayaran-show')
+    ->name('pembayaran.kode');
+Route::post('/pembayaran/{kode}/verifikasi', [PembayaranController::class, 'verifyAccess'])
+    ->middleware('throttle:15,1,pembayaran-show')
+    ->name('pembayaran.verify');
 Route::post('/pembayaran/{kode}', [PembayaranController::class, 'store'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,pembayaran-store')
     ->name('pembayaran.store');
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,admin-login')
         ->name('login.store');
 });
 

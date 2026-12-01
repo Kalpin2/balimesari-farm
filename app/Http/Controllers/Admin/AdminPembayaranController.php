@@ -36,6 +36,7 @@ class AdminPembayaranController extends Controller
                     'kode' => $pemesanan ? $pemesanan->kode_booking : '',
                     'pemesan' => $pengunjung?->nama ?? '',
                     'jumlah_pengunjung' => (int) ($pemesanan?->jumlah_pengunjung ?? 0),
+                    'catatan' => $pemesanan?->catatan,
                     'metode' => $bayar->metode,
                     'jumlah_bayar' => (float) $bayar->jumlah_bayar,
                     'waktu_bayar' => $bayar->waktu_bayar?->toIso8601String(),
@@ -56,15 +57,18 @@ class AdminPembayaranController extends Controller
     public function bukti(Pembayaran $pembayaran): StreamedResponse
     {
         $path = (string) ($pembayaran->bukti_bayar ?? '');
-        if ($path === '' || str_contains($path, '..') || !str_starts_with($path, 'bukti-bayar/')) {
+        if ($path === '' || str_contains($path, '..') || ! str_starts_with($path, 'bukti-bayar/')) {
             abort(404);
         }
 
-        if (!Storage::disk('local')->exists($path)) {
+        if (! Storage::disk('local')->exists($path)) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($path);
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 
     public function verify(Request $request, Pembayaran $pembayaran): RedirectResponse
@@ -100,7 +104,7 @@ class AdminPembayaranController extends Controller
                 ['id_pemesanan' => $pemesanan->id_pemesanan],
                 [
                     'nomor_tiket' => $nomorTiket,
-                    'kode_qr' => hash('sha256', $nomorTiket . '|' . $pemesanan->kode_booking . '|' . Str::uuid()),
+                    'kode_qr' => hash('sha256', $nomorTiket.'|'.$pemesanan->kode_booking.'|'.Str::uuid()),
                     'status' => 'aktif',
                 ]
             );

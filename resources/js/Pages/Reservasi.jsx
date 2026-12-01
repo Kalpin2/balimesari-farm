@@ -181,8 +181,13 @@ export function ringkasPesanan({ paket, jadwal, jumlah }) {
     };
 }
 
-export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false }) {
+export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false, bmf = null }) {
     const ringkas = ringkasPesanan({ paket, jadwal, jumlah });
+    const kebijakanTeks = bmf?.kebijakan_batal
+        || (isLive
+            ? 'Kebijakan pembatalan dan penjadwalan ulang mengikuti ketentuan pengelola.'
+            : '[ISI] Kebijakan pembatalan dan penjadwalan ulang belum ditetapkan pengelola.');
+    const waTeks = bmf?.whatsapp ? ` Hubungi pengelola lewat WhatsApp ${bmf.whatsapp}.` : (isLive ? '' : ' Hubungi pengelola lewat WhatsApp [ISI nomor].');
 
     return (
         <aside className="rsv__ringkas" aria-labelledby="rsv-ringkas-judul">
@@ -219,7 +224,7 @@ export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false }) {
             <div className="rsv__kebijakan">
                 <h3 className="rsv__kotak-judul">Kebijakan singkat</h3>
                 <p className="rsv__kotak-teks">
-                    [ISI] Kebijakan pembatalan dan penjadwalan ulang belum ditetapkan pengelola. Hubungi pengelola lewat WhatsApp [ISI nomor].
+                    {kebijakanTeks}{waTeks}
                 </p>
             </div>
 
@@ -296,6 +301,7 @@ export default function Reservasi({
 }) {
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
+    const bmf = page?.props?.bmf || null;
     const isLive = Array.isArray(paketList) && Array.isArray(jadwalList);
     const sumberPaket = isLive ? paketList : PAKET;
     const sumberJadwal = isLive ? jadwalList : JADWAL;
@@ -363,6 +369,7 @@ export default function Reservasi({
                 no_hp: hp,
                 email,
                 instansi,
+                catatan,
                 setuju,
                 idempotency_key: submissionToken,
             },
@@ -710,14 +717,16 @@ export default function Reservasi({
                                             readOnly
                                         />
 
-                                        <FormField
-                                            id="rsv-ro-promo"
-                                            label="Kode promo (opsional)"
-                                            disabled
-                                            value="—"
-                                            hint="Kode promo belum tersedia di prototipe."
-                                            readOnly
-                                        />
+                                        {!isLive ? (
+                                            <FormField
+                                                id="rsv-ro-promo"
+                                                label="Kode promo (opsional)"
+                                                disabled
+                                                value="—"
+                                                hint="Kode promo belum tersedia di prototipe."
+                                                readOnly
+                                            />
+                                        ) : null}
                                     </div>
 
                                     <div className="rsv__catatan-field">
@@ -725,10 +734,11 @@ export default function Reservasi({
                                             as="textarea"
                                             id="rsv-catatan"
                                             name="catatan"
-                                            label="Catatan untuk pemandu"
+                                            label="Catatan untuk pemandu (opsional)"
                                             placeholder="Contoh: dua anak usia 6 dan 9 tahun, butuh kursi roda untuk nenek."
                                             value={catatan}
                                             onChange={(e) => setCatatan(e.target.value)}
+                                            error={serverErrors.catatan}
                                         />
                                     </div>
 
@@ -744,7 +754,23 @@ export default function Reservasi({
                                                     tandaiSentuh('setuju');
                                                 }}
                                             />
-                                            <span>Saya setuju dengan syarat kunjungan &amp; kebijakan pembatalan.</span>
+                                            <span>
+                                                Saya setuju dengan{' '}
+                                                {isLive ? (
+                                                    <>
+                                                        <a href="/syarat-ketentuan" target="_blank" rel="noreferrer" className="rsv__legal-link">
+                                                            syarat kunjungan &amp; pembatalan
+                                                        </a>{' '}
+                                                        serta{' '}
+                                                        <a href="/kebijakan-privasi" target="_blank" rel="noreferrer" className="rsv__legal-link">
+                                                            kebijakan privasi
+                                                        </a>
+                                                    </>
+                                                ) : (
+                                                    'syarat kunjungan & kebijakan pembatalan'
+                                                )}
+                                                , termasuk penggunaan email/WhatsApp untuk status reservasi dan e-tiket.
+                                            </span>
                                         </label>
                                         {(sentuh.setuju && hasilData.galat.setuju) || serverErrors.setuju ? (
                                             <p className="ui-field__error" role="alert">
@@ -790,6 +816,7 @@ export default function Reservasi({
                             jumlah={jumlah}
                             dataSiap={langkah >= 3 && hasilData.ok}
                             isLive={isLive}
+                            bmf={bmf}
                         />
                     </div>
 

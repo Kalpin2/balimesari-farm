@@ -18,8 +18,8 @@ class AdminLaporanController extends Controller
             return '';
         }
 
-        if (in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $str;
+        if (preg_match('/^[\s\x00-\x1F]*[=+\-@]|^[\t\r\n]/', $str) === 1) {
+            return "'".$str;
         }
 
         return $str;
@@ -85,7 +85,7 @@ class AdminLaporanController extends Controller
             $idPaket = $paket ? (int) $paket->id_paket : 0;
             $namaPaket = $paket?->nama_paket ?? '[ISI]';
 
-            if (!isset($rekapMap[$idPaket])) {
+            if (! isset($rekapMap[$idPaket])) {
                 $rekapMap[$idPaket] = [
                     'id_paket' => $idPaket ?: null,
                     'nama_paket' => $namaPaket,

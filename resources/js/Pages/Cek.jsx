@@ -4,6 +4,7 @@ import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
 import Button from '../Components/Button';
+import QrCode from '../Components/QrCode';
 import { PEMESANAN, PENGUNJUNG } from '../mock/pemesanan';
 import PAKET from '../mock/paket';
 import JADWAL from '../mock/jadwal';
@@ -150,7 +151,7 @@ function formatTotalRp(nilai) {
     return `Rp${angka.toLocaleString('id-ID')}`;
 }
 
-export function Hasil({ hasil, isLive = false }) {
+export function Hasil({ hasil, isLive = false, bmf = null }) {
     if (!hasil) return null;
 
     if (!hasil.ok) {
@@ -250,7 +251,11 @@ export function Hasil({ hasil, isLive = false }) {
                     </div>
 
                     <p className="cek2__bantuan">
-                        Butuh bantuan? WhatsApp pengelola [ISI nomor].
+                        {isLive
+                            ? (bmf?.whatsapp
+                                ? `Butuh bantuan? WhatsApp pengelola ${bmf.whatsapp}.`
+                                : 'Simpan kode booking dan e-tiket ini untuk ditunjukkan kepada petugas saat kedatangan.')
+                            : 'Butuh bantuan? WhatsApp pengelola [ISI nomor].'}
                     </p>
                 </section>
 
@@ -261,16 +266,26 @@ export function Hasil({ hasil, isLive = false }) {
                         <p className="cek2__tiket-tagline">sampai jumpa di kebun</p>
 
                         <div className="cek2__tiket-isi">
-                            <div
-                                className="cek2__qr"
-                                role="img"
-                                aria-label={isLive ? `Token QR ${tiket?.nomor_tiket || kode}` : 'Gambar QR tiket [CONTOH]'}
-                            >
-                                <span className="cek2__qr-teks" aria-hidden="true">QR</span>
-                                <span className="cek2__qr-contoh" aria-hidden="true">
-                                    {isLive ? (tiket?.nomor_tiket || kode) : '[CONTOH]'}
-                                </span>
-                            </div>
+                            {isLive && tiket?.kode_qr ? (
+                                <div className="cek2__qr">
+                                    <QrCode
+                                        value={tiket.kode_qr}
+                                        size={124}
+                                        label={`Kode QR e-tiket ${tiket?.nomor_tiket || kode}`}
+                                    />
+                                </div>
+                            ) : (
+                                <div
+                                    className="cek2__qr"
+                                    role="img"
+                                    aria-label={isLive ? `Token QR ${tiket?.nomor_tiket || kode}` : 'Gambar QR tiket [CONTOH]'}
+                                >
+                                    <span className="cek2__qr-teks" aria-hidden="true">QR</span>
+                                    <span className="cek2__qr-contoh" aria-hidden="true">
+                                        {isLive ? (tiket?.nomor_tiket || kode) : '[CONTOH]'}
+                                    </span>
+                                </div>
+                            )}
 
                             <dl className="cek2__tiket-dl">
                                 <div>
@@ -377,6 +392,7 @@ export function Hasil({ hasil, isLive = false }) {
 export default function Cek({ isLive = false, initialKode = '', hasil: hasilServer = null }) {
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
+    const bmf = page?.props?.bmf || null;
 
     const [kode, setKode] = useState(initialKode);
     const [email, setEmail] = useState('');
@@ -463,7 +479,7 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                         ) : null}
                     </form>
 
-                    <Hasil hasil={hasilAktif} isLive={isLive} />
+                    <Hasil hasil={hasilAktif} isLive={isLive} bmf={bmf} />
                 </div>
             </main>
             <Footer />

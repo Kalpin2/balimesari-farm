@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import Icon from './Icon';
 import Button from './Button';
 import Photo from './Photo';
@@ -31,7 +32,7 @@ export function periksaKode(nilai) {
     return {
         ok: true,
         kode,
-        pesan: `Kode ${kode} formatnya benar, tetapi pencarian ke server belum ada di tahap ini. Data reservasi baru tersimpan setelah backend dibuat, jadi status kode ini belum bisa ditampilkan.`,
+        pesan: `Mengarahkan ke halaman pemeriksaan status untuk kode ${kode}...`,
     };
 }
 
@@ -41,7 +42,11 @@ export default function CekStatus() {
 
     function kirim(e) {
         e.preventDefault();
-        setHasil(periksaKode(kode));
+        const cek = periksaKode(kode);
+        setHasil(cek);
+        if (cek.ok) {
+            router.visit(`/cek?kode=${encodeURIComponent(cek.kode)}`);
+        }
     }
 
     const salah = hasil && !hasil.ok;
@@ -134,7 +139,7 @@ export default function CekStatus() {
                             <code>lunas</code>, <code>batal</code>).
                         </p>
                         <p className="cek__note">
-                            Ingin mengecek dengan kode &amp; email contoh? Buka halaman status lengkap di bawah ini.
+                            Verifikasi status pembayaran dan e-tiket lengkap memakai kode booking dan email pemesan di halaman cek status.
                         </p>
                         <div className="cek__info-act">
                             <Button variant="secondary" href="/cek">

@@ -78,7 +78,9 @@ export default function Jadwal({ jadwalList, paketList }) {
                                 const paket = cariNamaPaket(j, paketList);
                                 const hrefPilih = penuh
                                     ? undefined
-                                    : (isLive && j.paket_slug ? `/paket/${j.paket_slug}` : '#alur');
+                                    : (isLive && j.paket_slug
+                                        ? `/reservasi?paket=${encodeURIComponent(j.paket_slug)}&jadwal=${j.id_jadwal}`
+                                        : '#alur');
 
                                 return (
                                     <li className={penuh ? 'jdw__row jdw__row--penuh' : 'jdw__row'} key={j.id_jadwal}>

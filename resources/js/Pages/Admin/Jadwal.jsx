@@ -57,6 +57,7 @@ export default function Jadwal({ paketList, jadwalList }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const bmf = page?.props?.bmf;
     const isLive = Array.isArray(paketList) && Array.isArray(jadwalList);
 
     const sumberPaket = isLive ? paketList : PAKET;
@@ -82,6 +83,7 @@ export default function Jadwal({ paketList, jadwalList }) {
     const [bulan, setBulan] = useState(() => hitungBulanAwal(sesiList));
     const [paket, setPaket] = useState('semua');
     const [buka, setBuka] = useState(false);
+    const [editId, setEditId] = useState(null);
 
     const [formTanggal, setFormTanggal] = useState('');
     const [formSesi, setFormSesi] = useState('Pagi');
@@ -107,12 +109,41 @@ export default function Jadwal({ paketList, jadwalList }) {
         }
     }
 
+    function bukaTambah() {
+        if (buka && editId === null) {
+            setBuka(false);
+            return;
+        }
+        setEditId(null);
+        setFormTanggal('');
+        setFormSesi('Pagi');
+        setFormJamMulai('08:00');
+        setFormJamSelesai('10:00');
+        setFormPaket(String(sumberPaket[0]?.id_paket || ''));
+        setFormKuota('15');
+        setBuka(true);
+    }
+
+    function bukaEdit(row) {
+        setEditId(row.id_jadwal);
+        setFormTanggal(String(row.tanggal).slice(0, 10));
+        setFormSesi(labelSesi(row.jam_mulai));
+        setFormJamMulai(String(row.jam_mulai).slice(0, 5));
+        setFormJamSelesai(String(row.jam_selesai).slice(0, 5));
+        setFormPaket(String(row.id_paket));
+        setFormKuota(String(row.kuota));
+        setBuka(true);
+    }
+
     function simpanSesi(e) {
         e.preventDefault();
         if (!isLive || saving) return;
 
-        router.visit('/admin/jadwal', {
-            method: 'post',
+        const url = editId ? `/admin/jadwal/${editId}` : '/admin/jadwal';
+        const method = editId ? 'put' : 'post';
+
+        router.visit(url, {
+            method,
             data: {
                 id_paket: Number(formPaket),
                 tanggal: formTanggal,
@@ -124,10 +155,25 @@ export default function Jadwal({ paketList, jadwalList }) {
             onStart: () => setSaving(true),
             onSuccess: () => {
                 setBuka(false);
+                setEditId(null);
                 if (formTanggal) {
                     setBulan(formTanggal.slice(0, 7));
                 }
             },
+            onFinish: () => setSaving(false),
+        });
+    }
+
+    function hapusSesi(row) {
+        if (!isLive || saving) return;
+        if (typeof window !== 'undefined' && !window.confirm(`Hapus sesi ${row.paket} pada ${row.tanggal} (${row.jam_mulai})?`)) {
+            return;
+        }
+
+        router.visit(`/admin/jadwal/${row.id_jadwal}`, {
+            method: 'delete',
+            preserveScroll: true,
+            onStart: () => setSaving(true),
             onFinish: () => setSaving(false),
         });
     }
@@ -139,6 +185,10 @@ export default function Jadwal({ paketList, jadwalList }) {
             <p className="jdwa__note">[CONTOH] Sesi dan kuota di bawah data dummy — belum terhubung ke basis data.</p>
         ) : flashSuccess ? (
             <p className="jdwa__note" role="status">{flashSuccess}</p>
+        ) : null}
+
+        {isLive && errors.jadwal ? (
+            <p className="ui-field__error" role="alert">{errors.jadwal}</p>
         ) : null}
 
         <div className="jdwa__bar">
@@ -153,7 +203,7 @@ export default function Jadwal({ paketList, jadwalList }) {
             </select>
             <Button
                 className="jdwa__btn"
-                onClick={() => setBuka(!buka)}
+                onClick={bukaTambah}
                 aria-expanded={buka}
                 aria-controls="jdwa-form"
             >+ Tambah sesi</Button>
@@ -225,9 +275,16 @@ export default function Jadwal({ paketList, jadwalList }) {
                 ) : null}
             </div>
             {isLive ? (
-                <Button type="submit" disabled={saving}>
-                    {saving ? 'Menyimpan...' : 'Simpan sesi'}
-                </Button>
+                <div className="jdwa__form-aksi">
+                    <Button type="submit" disabled={saving}>
+                        {saving ? 'Menyimpan...' : (editId ? 'Simpan perubahan' : 'Simpan sesi')}
+                    </Button>
+                    {editId ? (
+                        <Button variant="secondary" type="button" onClick={() => { setBuka(false); setEditId(null); }}>
+                            Batal
+                        </Button>
+                    ) : null}
+                </div>
             ) : (
                 <>
                     <Button disabled aria-disabled="true">Simpan sesi</Button>
@@ -240,22 +297,37 @@ export default function Jadwal({ paketList, jadwalList }) {
         <p className="jdwa__count" aria-live="polite">Menampilkan {hasil.length} dari {sesiList.length} sesi.</p>
 
         <div className="jdwa__scroll" tabIndex={0} role="region" aria-label="Tabel jadwal">
-            <table className="jdwa__table">
+            <table className={isLive ? 'jdwa__table jdwa__table--live' : 'jdwa__table'}>
                 <caption className="alr__sr">
                     {isLive ? 'Sesi jadwal kunjungan' : 'Sesi jadwal kunjungan [CONTOH]'}
                 </caption>
-                <colgroup><col /><col /><col /><col /><col /></colgroup>
+                <colgroup>
+                    <col /><col /><col /><col /><col />{isLive ? <col /> : null}
+                </colgroup>
                 <thead><tr>
                     <th scope="col">TANGGAL</th><th scope="col">SESI</th><th scope="col">PAKET</th><th scope="col">TERISI / KUOTA</th><th scope="col">STATUS</th>
+                    {isLive ? <th scope="col">AKSI</th> : null}
                 </tr></thead>
                 <tbody>
                     {hasil.length ? hasil.map((s) => <tr key={s.id_jadwal}>
                         <td><time dateTime={s.tanggal}>{s.tanggal.slice(8, 10)} {BULAN_PENDEK[Number(s.tanggal.slice(5, 7)) - 1]}</time></td>
-                        <td>{s.sesi}</td>
+                        <td>{s.sesi} ({String(s.jam_mulai).slice(0, 5)})</td>
                         <td>{s.paket}</td>
                         <td>{s.terisi}/{s.kuota}</td>
                         <td><span className={`jdwa__badge jdwa__badge--${s.sisa_kuota === 0 ? 'penuh' : 'tersedia'}`}>{statusSesi(s.sisa_kuota)}</span></td>
-                    </tr>) : <tr><td colSpan="5">Tidak ada sesi untuk filter ini. Pilih bulan atau paket lain.</td></tr>}
+                        {isLive ? (
+                            <td>
+                                <div className="jdwa__row-aksi">
+                                    <Button variant="secondary" type="button" onClick={() => bukaEdit(s)}>
+                                        Ubah
+                                    </Button>
+                                    <Button variant="secondary" type="button" disabled={saving} onClick={() => hapusSesi(s)}>
+                                        Hapus
+                                    </Button>
+                                </div>
+                            </td>
+                        ) : null}
+                    </tr>) : <tr><td colSpan={isLive ? 6 : 5}>Tidak ada sesi untuk filter ini. Pilih bulan atau paket lain.</td></tr>}
                 </tbody>
             </table>
         </div>
@@ -273,10 +345,20 @@ export default function Jadwal({ paketList, jadwalList }) {
             <section className="jdwa__card" aria-labelledby="jdwa-aturan">
                 <h3 className="jdwa__card-title" id="jdwa-aturan">Aturan kuota</h3>
                 <dl className="jdwa__rule">
-                    <div className="jdwa__rule-row"><dt>Kuota per sesi</dt><dd>[ISI]</dd></div>
-                    <div className="jdwa__rule-row"><dt>Hari tutup</dt><dd>[ISI]</dd></div>
+                    <div className="jdwa__rule-row">
+                        <dt>Kuota per sesi</dt>
+                        <dd>{bmf?.batas_kuota || (isLive ? '1–500 orang (sesuai sesi)' : '[ISI]')}</dd>
+                    </div>
+                    <div className="jdwa__rule-row">
+                        <dt>Hari operasional</dt>
+                        <dd>{bmf?.jam_buka || (isLive ? 'Sesuai jadwal aktif' : '[ISI]')}</dd>
+                    </div>
                 </dl>
-                <p className="jdwa__rule-note">Aturan penutupan sesi otomatis dan batas penambahan kuota manual belum ditetapkan proposal [ISI].</p>
+                <p className="jdwa__rule-note">
+                    {isLive
+                        ? 'Kuota tidak dapat diturunkan di bawah jumlah peserta terdaftar, dan jadwal dengan pemesanan tidak dapat dihapus.'
+                        : 'Aturan penutupan sesi otomatis dan batas penambahan kuota manual belum ditetapkan proposal [ISI].'}
+                </p>
             </section>
         </div>
 

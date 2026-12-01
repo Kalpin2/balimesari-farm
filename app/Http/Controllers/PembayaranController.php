@@ -33,7 +33,7 @@ class PembayaranController extends Controller
             ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])->find($id)
             : null;
 
-        if (!$pemesanan) {
+        if (! $pemesanan) {
             abort(404);
         }
 
@@ -42,7 +42,7 @@ class PembayaranController extends Controller
         $verifiedList = (array) $request->session()->get('verified_bookings', []);
         $emailCocok = $emailQuery !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery;
 
-        if ($emailCocok && !in_array($kodeResmi, $verifiedList, true)) {
+        if ($emailCocok && ! in_array($kodeResmi, $verifiedList, true)) {
             $verifiedList[] = $kodeResmi;
             $request->session()->put('verified_bookings', $verifiedList);
         }
@@ -50,7 +50,7 @@ class PembayaranController extends Controller
         $authorized = $request->user('admin') !== null
             || in_array($kodeResmi, $verifiedList, true);
 
-        if (!$authorized) {
+        if (! $authorized) {
             return Inertia::render('Reservasi/Pembayaran', [
                 'kode' => $kodeResmi,
                 'pesanan' => null,
@@ -90,43 +90,71 @@ class PembayaranController extends Controller
         ]);
     }
 
+    public function verifyAccess(Request $request, string $kode): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:150'],
+        ], [
+            'email.required' => 'Email pemesan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $id = Pemesanan::parseKodeBooking($kode);
+        $pemesanan = $id ? Pemesanan::with('pengunjung')->find($id) : null;
+        if (! $pemesanan) {
+            abort(404);
+        }
+
+        $emailInput = strtolower(trim($validated['email']));
+        if (strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+            throw ValidationException::withMessages([
+                'email' => 'Email tidak cocok dengan data pemesanan ini.',
+            ]);
+        }
+
+        $kodeResmi = $pemesanan->kode_booking;
+        $verified = (array) $request->session()->get('verified_bookings', []);
+        if (! in_array($kodeResmi, $verified, true)) {
+            $verified[] = $kodeResmi;
+            $request->session()->put('verified_bookings', $verified);
+        }
+
+        return redirect()->route('pembayaran.kode', ['kode' => $kodeResmi]);
+    }
+
     public function store(StorePembayaranRequest $request, string $kode): RedirectResponse
     {
         $id = Pemesanan::parseKodeBooking($kode);
-        if (!$id) {
+        if (! $id) {
             abort(404);
         }
 
         $validated = $request->validated();
         $idemKey = trim((string) ($validated['idempotency_key'] ?? ''));
+        $effectiveKey = $idemKey !== ''
+            ? "key:{$kode}|{$idemKey}"
+            : sprintf('auto:%d|%s|%s|%s', $id, $validated['email'], $validated['metode'], (string) $request->ip());
+        $ttl = $idemKey !== '' ? now()->addMinutes(15) : now()->addSeconds(15);
 
-        if ($idemKey !== '') {
-            $hash = hash('sha256', $kode . '|' . $idemKey);
-            $cacheKey = "pembayaran:idem:{$hash}";
+        $hash = hash('sha256', $effectiveKey);
+        $cacheKey = "pembayaran:idem:{$hash}";
 
-            if (Cache::get($cacheKey) === true) {
-                return redirect()
-                    ->route('pembayaran.kode', ['kode' => Pemesanan::formatKodeBooking($id)])
-                    ->with('success', 'Konfirmasi pembayaran sudah tercatat.');
-            }
-
-            $kodeResmi = Cache::lock("pembayaran:lock:{$hash}", 10)->block(5, function () use ($cacheKey, $id, $validated, $request): string {
-                if (Cache::get($cacheKey) === true) {
-                    return Pemesanan::formatKodeBooking($id);
-                }
-
-                $kodeSaved = $this->processPaymentUpload($id, $validated, $request);
-                Cache::put($cacheKey, true, now()->addMinutes(15));
-
-                return $kodeSaved;
-            });
-
+        if (Cache::get($cacheKey) === true) {
             return redirect()
-                ->route('pembayaran.kode', ['kode' => $kodeResmi])
-                ->with('success', 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.');
+                ->route('pembayaran.kode', ['kode' => Pemesanan::formatKodeBooking($id)])
+                ->with('success', 'Konfirmasi pembayaran sudah tercatat.');
         }
 
-        $kodeResmi = $this->processPaymentUpload($id, $validated, $request);
+        $kodeResmi = Cache::lock("pembayaran:lock:{$hash}", 10)->block(5, function () use ($cacheKey, $id, $validated, $request, $ttl): string {
+            if (Cache::get($cacheKey) === true) {
+                return Pemesanan::formatKodeBooking($id);
+            }
+
+            $kodeSaved = $this->processPaymentUpload($id, $validated, $request);
+            Cache::put($cacheKey, true, $ttl);
+
+            return $kodeSaved;
+        });
 
         return redirect()
             ->route('pembayaran.kode', ['kode' => $kodeResmi])
@@ -144,7 +172,7 @@ class PembayaranController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$pemesanan) {
+            if (! $pemesanan) {
                 abort(404);
             }
 
@@ -165,7 +193,7 @@ class PembayaranController extends Controller
 
             if ($file !== null) {
                 $ext = $file->extension() ?: 'bin';
-                $filename = (string) Str::uuid() . '.' . $ext;
+                $filename = (string) Str::uuid().'.'.$ext;
                 $storedPath = $file->storeAs('bukti-bayar', $filename, 'local');
 
                 if ($oldPath && Storage::disk('local')->exists($oldPath)) {
@@ -193,7 +221,7 @@ class PembayaranController extends Controller
         });
 
         $verified = (array) $request->session()->get('verified_bookings', []);
-        if (!in_array($kodeResmi, $verified, true)) {
+        if (! in_array($kodeResmi, $verified, true)) {
             $verified[] = $kodeResmi;
             $request->session()->put('verified_bookings', $verified);
         }

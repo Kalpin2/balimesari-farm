@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,7 +40,7 @@ class CekTiketController extends Controller
             ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran', 'tiket'])->find($idPemesanan)
             : null;
 
-        if (!$pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
             return Inertia::render('Cek', [
                 'isLive' => true,
                 'initialKode' => $kodeInput,
@@ -52,7 +54,7 @@ class CekTiketController extends Controller
 
         $kodeResmi = $pemesanan->kode_booking;
         $verified = (array) $request->session()->get('verified_bookings', []);
-        if (!in_array($kodeResmi, $verified, true)) {
+        if (! in_array($kodeResmi, $verified, true)) {
             $verified[] = $kodeResmi;
             $request->session()->put('verified_bookings', $verified);
         }
@@ -120,6 +122,48 @@ class CekTiketController extends Controller
         ]);
     }
 
+    public function verifyTiketAccess(Request $request, string $kode): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:150'],
+        ], [
+            'email.required' => 'Email pemesan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $trimmed = strtoupper(trim($kode));
+        $id = Pemesanan::parseKodeBooking($trimmed);
+        $pemesanan = $id ? Pemesanan::with('pengunjung')->find($id) : null;
+
+        if (! $pemesanan) {
+            $tiketByNomor = Tiket::query()
+                ->with('pemesanan.pengunjung')
+                ->where('nomor_tiket', $trimmed)
+                ->first();
+            $pemesanan = $tiketByNomor?->pemesanan;
+        }
+
+        if (! $pemesanan) {
+            abort(404);
+        }
+
+        $emailInput = strtolower(trim($validated['email']));
+        if (strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+            throw ValidationException::withMessages([
+                'email' => 'Email tidak cocok dengan data pemesanan ini.',
+            ]);
+        }
+
+        $kodeResmi = $pemesanan->kode_booking;
+        $verified = (array) $request->session()->get('verified_bookings', []);
+        if (! in_array($kodeResmi, $verified, true)) {
+            $verified[] = $kodeResmi;
+            $request->session()->put('verified_bookings', $verified);
+        }
+
+        return redirect()->route('tiket.show', ['kode' => $kodeResmi]);
+    }
+
     public function showTiket(Request $request, ?string $kode = null): Response
     {
         if ($kode === null || trim($kode) === '') {
@@ -138,7 +182,7 @@ class CekTiketController extends Controller
             ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'tiket'])->find($id)
             : null;
 
-        if (!$pemesanan) {
+        if (! $pemesanan) {
             $tiketByNomor = Tiket::query()
                 ->with(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata', 'pemesanan.tiket'])
                 ->where('nomor_tiket', $trimmed)
@@ -146,7 +190,7 @@ class CekTiketController extends Controller
             $pemesanan = $tiketByNomor?->pemesanan;
         }
 
-        if (!$pemesanan) {
+        if (! $pemesanan) {
             abort(404);
         }
 
@@ -155,13 +199,13 @@ class CekTiketController extends Controller
         $verified = (array) $request->session()->get('verified_bookings', []);
         $emailCocok = $emailQuery !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery;
 
-        if ($emailCocok && !in_array($kodeResmi, $verified, true)) {
+        if ($emailCocok && ! in_array($kodeResmi, $verified, true)) {
             $verified[] = $kodeResmi;
             $request->session()->put('verified_bookings', $verified);
         }
 
         $authorized = $request->user('admin') !== null || in_array($kodeResmi, $verified, true);
-        if (!$authorized) {
+        if (! $authorized) {
             return Inertia::render('Tiket/Show', [
                 'isLive' => true,
                 'kode' => $kodeResmi,
@@ -172,7 +216,7 @@ class CekTiketController extends Controller
         }
 
         $tiket = $pemesanan->tiket->first();
-        if ($pemesanan->status !== 'lunas' || !$tiket) {
+        if ($pemesanan->status !== 'lunas' || ! $tiket) {
             return Inertia::render('Tiket/Show', [
                 'isLive' => true,
                 'kode' => $kodeResmi,

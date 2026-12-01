@@ -71,8 +71,8 @@ class AdminJadwalController extends Controller
             Jadwal::create([
                 'id_paket' => (int) $validated['id_paket'],
                 'tanggal' => $validated['tanggal'],
-                'jam_mulai' => $validated['jam_mulai'] . ':00',
-                'jam_selesai' => $validated['jam_selesai'] . ':00',
+                'jam_mulai' => $validated['jam_mulai'].':00',
+                'jam_selesai' => $validated['jam_selesai'].':00',
                 'kuota' => (int) $validated['kuota'],
                 'sisa_kuota' => (int) $validated['kuota'],
             ]);
@@ -119,8 +119,8 @@ class AdminJadwalController extends Controller
             $locked->update([
                 'id_paket' => (int) $validated['id_paket'],
                 'tanggal' => $validated['tanggal'],
-                'jam_mulai' => $validated['jam_mulai'] . ':00',
-                'jam_selesai' => $validated['jam_selesai'] . ':00',
+                'jam_mulai' => $validated['jam_mulai'].':00',
+                'jam_selesai' => $validated['jam_selesai'].':00',
                 'kuota' => $kuotaBaru,
                 'sisa_kuota' => $kuotaBaru - $terpakai,
             ]);

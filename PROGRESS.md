@@ -1496,3 +1496,42 @@ Branch `be/b08-ulasan-notifikasi` (dari `main` @ `90551dc`):
   - `php artisan test`: **38 passed (551 assertions)** dalam 9.72s (seluruh 10 suite test B01–B08 hijau).
   - `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `91.88 kB`, JS `600.99 kB`).
   - Seluruh 14 suite SSR (`h03`–`h15` + `t24-ssr`) & `audit_t24` (26/26 gambar): **100% lolos (0 gagal)**.
+
+
+---
+
+# PROGRESS — Tahap 5: Uji Menyeluruh (Desktop, Mobile, Audit Tombol/Input, Keamanan, Performa) & Video Laporan QA (2026-11-30)
+
+Branch `test/e2e-security-video` (dari `main` @ `b0ec63e`).
+
+## Cakupan & Lingkungan Pengujian
+- **Alur yang diuji**: pembayaran manual + verifikasi admin (tanpa Midtrans) pada seluruh rute publik (`/`, `/paket/{slug}`, `/reservasi`, `/pembayaran/{kode}`, `/cek`, `/tiket/{kode}`, `/ulasan`) dan seluruh rute admin `auth:admin` (`/admin/login`, `/admin/dashboard`, `/admin/paket`, `/admin/jadwal`, `/admin/pembayaran`, `/admin/tiket`, `/admin/pengunjung`, `/admin/laporan` + Unduh CSV).
+- **Desktop (`1440×900`) & Mobile (`390×844` & `375×812`, Light & Dark Mode)**: `56/56` pemeriksaan viewport bebas horizontal overflow (`scrollWidth <= targetWidth && innerWidth <= targetWidth`), `0` console error, `0` uncaught page error, `26/26` foto landing page termuat utuh (`0` `border-radius > 0`, `0` `box-shadow`).
+- **`mobile-agent-testers` (`https://github.com/pierridotite/mobile-agent-testers`)**: di-clone di luar repo (`D:\3. ARLAN\2. CODING\PROJEKAN\bmf-qa-artifacts\mobile-agent-testers`). Runner otonom LLM (`scripts/web/run_agent.sh`) tidak dapat dijalankan karena CLI `claude` dan `ANTHROPIC_API_KEY`/`LLM_API_KEY` tidak tersedia lokal; sebagai pengganti penuh sekaligus pelengkap, dijalankan modul lokal `scripts/web/page_js.py` + `scripts/a11y.py` via Python Playwright (`24/24` scan a11y lulus setelah perbaikan `F-08`) bersama Playwright Mobile Emulation (`390×844` & `375×812`, Light & Dark Mode).
+- **Audit Tombol & Input**: `586` kontrol interaktif (`button`, `a`, `input`, `select`, `textarea`, `radio`, `checkbox`, `file`) diaudit di Desktop & Mobile — `0` tanpa accessible name, `0` terpotong layar.
+- **Uji Performa Dasar (lokal `127.0.0.1:8000`)**:
+  - `/` : TTFB `241 ms`, DCL `2482 ms`, Load `2674 ms`, FCP `2600 ms`, `32` request, `6349.0 KB`
+  - `/reservasi` : TTFB `266 ms`, DCL `303 ms`, Load `330 ms`, FCP `340 ms`, `7` request, `727.9 KB`
+  - `/admin/dashboard` : TTFB `258 ms`, DCL `289 ms`, Load `299 ms`, FCP `304 ms`, `6` request, `589.3 KB`
+
+## Daftar Temuan & Perbaikan (Urut Keparahan)
+
+| ID | Keparahan | Deskripsi | Langkah Reproduksi | Perbaikan | Status |
+|---|---|---|---|---|---|
+| F-03 | High | Double-request paralel `POST /reservasi` tanpa `idempotency_key` membuat 2 booking duplikat & kurangi kuota 2x | Kirim 2 `POST /reservasi` paralel tanpa field `idempotency_key` | Fingerprint `Cache::lock` + dedup TTL 15 detik otomatis di `ReservasiController::store` & `PembayaranController::store` | Fixed |
+| F-04 | Medium | `GET /pembayaran/{kode}` & `GET /tiket/{kode}` menerima `?email=` tanpa middleware `throttle` | Kirim 20 request `GET /pembayaran/{kode}?email=guess*` beruntun (semua HTTP 200) | Pasang `throttle:15,1,pembayaran-show` & `throttle:15,1,tiket-show` di `routes/web.php` | Fixed |
+| F-07 | Medium | Middleware `throttle:N,1` tanpa prefix berbagi 1 bucket per IP antara publik & `/admin/login` | Kirim 5+ POST publik lalu `POST /admin/login` memicu lockout HTTP `429` | Tambahkan prefix unik per route (`admin-login`, `reservasi-store`, `pembayaran-store`, `cek-lookup`, `ulasan-store`) | Fixed |
+| F-01 | Medium | Overflow horizontal mobile `/admin/dashboard` (`742px` vs target `375px`) | Buka `/admin/dashboard` di viewport mobile `375×812` / `390×844` | Tambah `grid-template-columns: minmax(0, 1fr)` pada `.dsh` dan `min-width: 0` pada `.dsh > *` di `resources/css/app.css` | Fixed |
+| F-02 | Medium | Overflow horizontal mobile `/tiket/{kode}` (`397px` vs target `375px`) akibat token QR SHA-256 64 karakter | Buka `/tiket/{kode}` berstatus `lunas` di viewport `375×812` | Tambah `max-width: 100%; overflow-wrap: anywhere; word-break: break-word` pada `.tkt__qr-kode` / `.tkta__qr-kode` & `minmax(0, 1fr)` di `.tkt__body` / `.tkt__qr-wrap` | Fixed |
+| F-05 | Low | Streaming bukti privat `/admin/pembayaran/{id}/bukti` tanpa header `X-Content-Type-Options: nosniff` | Cek header respons `GET /admin/pembayaran/1/bukti` | Sertakan `X-Content-Type-Options: nosniff` & `Content-Security-Policy: default-src 'none'; sandbox` di `AdminPembayaranController::bukti()` | Fixed |
+| F-06 | Low | `AdminLaporanController::sanitizeCsvCell()` hanya memeriksa `$str[0]`, payload dengan spasi/kontrol di awal lolos | Uji `sanitizeCsvCell(" =SUM(1+1)")` atau `"\n+1+1"` | Perketat dengan regex `/^[\s\x00-\x1F]*[=+\-@]\|^[\t\r\n]/` | Fixed |
+| F-08 | Minor | Target sentuh tautan mobile `< 24px` terdeteksi oleh `mobile-agent-testers` (`a11y.web`) | Scan `390×844` pada `/ulasan` (`"BERANDA"` `68×19px`) & `/admin/login` (`"Kembali ke beranda"` `116×15px`) | Set `display: inline-flex; align-items: center; min-height: 24px;` pada `.ulsn__crumb a` & `.login__back a` | Fixed |
+| F-09 | Info | Payload aset beranda `/` mencapai `6349.0 KB` (`32` request, FCP `2600 ms` lokal) | Ukur transfer jaringan `/` dengan 25 foto JPEG penuh | Rekomendasi: konversi ke WebP terkompresi + `srcset` responsif pada tahap optimasi aset | Open |
+
+## Verifikasi Akhir & Lokasi Artefak Lokal (Di Luar Git)
+- `php artisan test` (termasuk `tests/Feature/SecurityAuditTest.php`): **43 passed (604 assertions)**
+- `npm.cmd run build`: exit 0 (`Vite 7.3.7`, `831 modules`, CSS `92.21 kB`, JS `600.99 kB`)
+- Uji render SSR (`15/15` halaman Inertia): **15/15 PASS**
+- Bukti mentah BEFORE/AFTER & screenshot (di luar Git): `C:\Users\MSI\Videos\Bali Mesari Farm\raw\`
+- Video laporan MP4 tunggal final (`1920×1080`, `30fps`, `H.264`, `158s`): `C:\Users\MSI\Videos\Bali Mesari Farm\balimesari-e2e-security-audit.mp4`
+- Database lokal dikembalikan bersih melalui `php artisan migrate:fresh --seed`.

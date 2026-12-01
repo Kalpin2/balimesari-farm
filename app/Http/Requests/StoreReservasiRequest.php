@@ -18,6 +18,7 @@ class StoreReservasiRequest extends FormRequest
             'email' => strtolower(trim((string) $this->input('email', ''))),
             'no_hp' => preg_replace('/[\s-]+/', '', trim((string) $this->input('no_hp', ''))),
             'instansi' => trim((string) $this->input('instansi', '')),
+            'catatan' => trim(strip_tags((string) $this->input('catatan', ''))),
             'idempotency_key' => trim((string) $this->input('idempotency_key', '')),
         ]);
     }
@@ -31,6 +32,7 @@ class StoreReservasiRequest extends FormRequest
             'no_hp' => ['required', 'string', 'max:20', 'regex:/^\+?\d{10,15}$/'],
             'email' => ['required', 'email:rfc', 'max:150'],
             'instansi' => ['nullable', 'string', 'max:120'],
+            'catatan' => ['nullable', 'string', 'max:500'],
             'setuju' => ['accepted'],
             'idempotency_key' => ['nullable', 'string', 'max:64'],
         ];
@@ -54,6 +56,7 @@ class StoreReservasiRequest extends FormRequest
             'email.required' => 'Email wajib diisi untuk penerbitan e-tiket.',
             'email.email' => 'Format email belum benar.',
             'instansi.max' => 'Nama instansi maksimal 120 karakter.',
+            'catatan.max' => 'Catatan kunjungan maksimal 500 karakter.',
             'setuju.accepted' => 'Anda harus menyetujui syarat kunjungan dan kebijakan pembatalan.',
         ];
     }

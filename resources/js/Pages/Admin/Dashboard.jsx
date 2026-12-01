@@ -139,7 +139,12 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                                                 <tr key={p.id_pemesanan}>
                                                     <td>{p.kode}</td>
                                                     <td>{p.pengunjung}</td>
-                                                    <td>{jdw}</td>
+                                                    <td>
+                                                        {jdw}
+                                                        {p.catatan ? (
+                                                            <span className="dsh__catatan">Catatan: {p.catatan}</span>
+                                                        ) : null}
+                                                    </td>
                                                     <td>{p.jumlah_pengunjung} orang</td>
                                                     <td>{formatTotalRp(p.total_biaya)}</td>
                                                     <td><BadgeStatus status={p.status} /></td>

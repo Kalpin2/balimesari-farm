@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Jadwal;
+use App\Models\LogNotifikasi;
+use App\Models\Pemesanan;
 use App\Models\Tiket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,8 +61,9 @@ class AdminTiketController extends Controller
         ]);
 
         $targetStatus = $validated['status'];
+        $adminId = $request->user('admin')?->id_admin;
 
-        DB::transaction(function () use ($tiket, $targetStatus): void {
+        DB::transaction(function () use ($tiket, $targetStatus, $adminId): void {
             $locked = Tiket::query()
                 ->where('id_tiket', $tiket->id_tiket)
                 ->lockForUpdate()
@@ -82,6 +86,44 @@ class AdminTiketController extends Controller
             }
 
             $locked->update(['status' => $targetStatus]);
+
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $locked->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if ($targetStatus === 'batal' && $pemesanan && $pemesanan->status !== 'batal') {
+                $jadwal = Jadwal::query()
+                    ->where('id_jadwal', $pemesanan->id_jadwal)
+                    ->lockForUpdate()
+                    ->first();
+
+                $pemesanan->update(['status' => 'batal']);
+
+                if ($jadwal) {
+                    $restored = min(
+                        (int) $jadwal->kuota,
+                        (int) $jadwal->sisa_kuota + (int) $pemesanan->jumlah_pengunjung
+                    );
+                    $jadwal->update(['sisa_kuota' => $restored]);
+                }
+
+                LogNotifikasi::create([
+                    'id_pemesanan' => $pemesanan->id_pemesanan,
+                    'id_admin' => $adminId,
+                    'jenis' => 'pembatalan_tiket',
+                    'isi_pesan' => "Tiket {$locked->nomor_tiket} ({$pemesanan->kode_booking}) dibatalkan admin dan kuota sesi dikembalikan.",
+                    'waktu_kirim' => now(),
+                ]);
+            } elseif ($targetStatus === 'digunakan' && $pemesanan) {
+                LogNotifikasi::create([
+                    'id_pemesanan' => $pemesanan->id_pemesanan,
+                    'id_admin' => $adminId,
+                    'jenis' => 'checkin_tiket',
+                    'isi_pesan' => "Tiket {$locked->nomor_tiket} ({$pemesanan->kode_booking}) telah check-in di pintu masuk.",
+                    'waktu_kirim' => now(),
+                ]);
+            }
         });
 
         return redirect()

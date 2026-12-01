@@ -3,16 +3,16 @@ import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 
-const pages = import.meta.glob('./Pages/**/*.jsx', { eager: true });
+const pages = import.meta.glob('./Pages/**/*.jsx');
 
 function resolvePage(name) {
-    const page = pages[`./Pages/${name}.jsx`];
+    const loader = pages[`./Pages/${name}.jsx`];
 
-    if (!page) {
+    if (!loader) {
         throw new Error(`Page Inertia tidak ditemukan: ${name}`);
     }
 
-    return page;
+    return loader();
 }
 
 createInertiaApp({

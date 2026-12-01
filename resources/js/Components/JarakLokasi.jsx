@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { usePage } from '@inertiajs/react';
 import useJarakScene from '../hooks/useJarakScene';
 
 /*
@@ -50,7 +51,16 @@ const LOKASI = [
 
 export default function JarakLokasi() {
     const sectionRef = useRef(null);
+    const page = usePage();
+    const isLive = page?.props?.bmf !== undefined;
     useJarakScene(sectionRef);
+
+    const daftarLokasi = isLive
+        ? LOKASI.map((item) => ({
+            ...item,
+            ket: item.ket.replace(/\s*\[CONTOH\]/g, ''),
+        }))
+        : LOKASI;
 
     return (
         <section ref={sectionRef} id="jarak" data-8b-section="growers" className="ui-section jrk" aria-labelledby="jarak-title">
@@ -59,9 +69,15 @@ export default function JarakLokasi() {
                     <p className="ui-section__eyebrow">Akses &amp; jarak</p>
                     <h2 id="jarak-title">Jarak ke Bali Mesari Farm</h2>
                     <p className="ui-section__intro">
-                        Berlokasi di Kelurahan Kesiman, Kecamatan Denpasar Timur, Bali. Estimasi jarak di bawah{' '}
-                        <span className="jrk__tag">[CONTOH]</span> sebagai gambaran rute dari beberapa titik di Bali
-                        selatan dan tengah.
+                        {isLive ? (
+                            'Berlokasi di Kelurahan Kesiman, Kecamatan Denpasar Timur, Bali. Estimasi jarak di bawah sebagai gambaran rute dari beberapa titik di Bali selatan dan tengah.'
+                        ) : (
+                            <>
+                                Berlokasi di Kelurahan Kesiman, Kecamatan Denpasar Timur, Bali. Estimasi jarak di bawah{' '}
+                                <span className="jrk__tag">[CONTOH]</span> sebagai gambaran rute dari beberapa titik di Bali
+                                selatan dan tengah.
+                            </>
+                        )}
                     </p>
                 </header>
 
@@ -77,7 +93,7 @@ export default function JarakLokasi() {
                 </div>
 
                 <ol className="jrk__rows gr__rows">
-                    {LOKASI.map((item) => (
+                    {daftarLokasi.map((item) => (
                         <li
                             className="jrk__row gr__row"
                             key={item.nama}
@@ -99,8 +115,14 @@ export default function JarakLokasi() {
                 </ol>
 
                 <p className="jrk__note">
-                    Angka jarak dan waktu tempuh bersifat perkiraan <span className="jrk__tag">[CONTOH]</span>;
-                    koordinat titik patokan dan petunjuk parkir resmi menyusul <span className="jrk__tag">[ISI]</span>.
+                    {isLive ? (
+                        'Angka jarak dan waktu tempuh bersifat perkiraan tergantung kondisi lalu lintas.'
+                    ) : (
+                        <>
+                            Angka jarak dan waktu tempuh bersifat perkiraan <span className="jrk__tag">[CONTOH]</span>;
+                            koordinat titik patokan dan petunjuk parkir resmi menyusul <span className="jrk__tag">[ISI]</span>.
+                        </>
+                    )}
                 </p>
             </div>
         </section>

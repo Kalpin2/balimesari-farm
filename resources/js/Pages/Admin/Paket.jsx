@@ -58,6 +58,20 @@ export default function Paket({ paketList }) {
         });
     }
 
+    function hapus(paket) {
+        if (!isLive || saving) return;
+        if (typeof window !== 'undefined' && !window.confirm(`Hapus paket "${paket.nama_paket}"?`)) {
+            return;
+        }
+
+        router.visit(`/admin/paket/${paket.id_paket}`, {
+            method: 'delete',
+            preserveScroll: true,
+            onStart: () => setSaving(true),
+            onFinish: () => setSaving(false),
+        });
+    }
+
     return (
         <AdminLayout judul="Paket wisata">
             <div className="pkt__head">
@@ -115,13 +129,25 @@ export default function Paket({ paketList }) {
                                         </span>
                                     </td>
                                     <td>
-                                        <Button
-                                            variant="secondary"
-                                            aria-label={`Ubah paket ${paket.nama_paket}`}
-                                            onClick={() => buka(paket)}
-                                        >
-                                            Ubah
-                                        </Button>
+                                        <div className="pkt__row-aksi">
+                                            <Button
+                                                variant="secondary"
+                                                aria-label={`Ubah paket ${paket.nama_paket}`}
+                                                onClick={() => buka(paket)}
+                                            >
+                                                Ubah
+                                            </Button>
+                                            {isLive ? (
+                                                <Button
+                                                    variant="secondary"
+                                                    disabled={saving}
+                                                    aria-label={`Hapus paket ${paket.nama_paket}`}
+                                                    onClick={() => hapus(paket)}
+                                                >
+                                                    Hapus
+                                                </Button>
+                                            ) : null}
+                                        </div>
                                     </td>
                                 </tr>
                             ))

@@ -48,6 +48,7 @@ class AdminDashboardController extends Controller
                     'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
                     'jumlah_pengunjung' => (int) $row->jumlah_pengunjung,
                     'total_biaya' => (float) $row->total_biaya,
+                    'catatan' => $row->catatan,
                     'status' => $row->status,
                 ];
             })

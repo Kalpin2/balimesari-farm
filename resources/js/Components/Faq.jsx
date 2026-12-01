@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import Icon from './Icon';
 
 /*
@@ -37,6 +38,32 @@ const ITEMS = [
 
 export default function Faq() {
     const [openIndex, setOpenIndex] = useState(0);
+    const page = usePage();
+    const bmf = page?.props?.bmf;
+    const isLive = bmf !== undefined;
+
+    const items = isLive
+        ? [
+            ITEMS[0],
+            {
+                q: ITEMS[1].q,
+                a: 'Setelah data reservasi dikirim, pilih metode pembayaran (Transfer Bank, QRIS, atau Bayar di Lokasi) dan unggah bukti transaksi. Admin memeriksa lalu memverifikasi pembayaran Anda.',
+            },
+            ITEMS[2],
+            {
+                q: ITEMS[3].q,
+                a: `Setiap jadwal kunjungan memiliki kuota sesi. Sisa kuota berkurang otomatis sesuai jumlah pengunjung yang didaftarkan. ${bmf?.batas_kuota || 'Batas kuota per sesi tertera langsung pada daftar jadwal.'}`,
+            },
+            {
+                q: ITEMS[4].q,
+                a: `Status reservasi dapat dibatalkan oleh pengelola (kuota sesi otomatis dikembalikan). ${bmf?.kebijakan_batal || 'Untuk pengajuan pembatalan atau jadwal ulang, hubungi pengelola Bali Mesari Farm.'}`,
+            },
+            {
+                q: ITEMS[5].q,
+                a: bmf?.ketentuan_tanpa_reservasi || 'Disarankan melakukan reservasi terlebih dahulu melalui web agar ketersediaan kuota sesi terjamin.',
+            },
+        ]
+        : ITEMS;
 
     function toggle(index) {
         setOpenIndex((prev) => (prev === index ? null : index));
@@ -54,7 +81,7 @@ export default function Faq() {
                 </header>
 
                 <div className="faq__list fq__list">
-                    {ITEMS.map((item, i) => {
+                    {items.map((item, i) => {
                         const isOpen = openIndex === i;
                         const btnId = `faq-btn-${i}`;
                         const panelId = `faq-panel-${i}`;

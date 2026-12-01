@@ -61,7 +61,10 @@ function MenuAdmin({ ariaLabel, onKlik }) {
     );
 }
 
-export default function AdminLayout({ judul = 'Admin', children }) {
+export default function AdminLayout({ judul = 'Admin', isPrototype, children }) {
+    const page = usePage();
+    const showProto = isPrototype ?? (page?.props?.bmf === undefined && !page?.props?.auth?.admin);
+
     return (
         <>
             <Head title={`${judul} — Admin`} />
@@ -107,9 +110,11 @@ export default function AdminLayout({ judul = 'Admin', children }) {
                         </div>
                     </header>
 
-                    <p className="adm__proto" role="note">
-                        <strong>Mode prototipe</strong> — tampilan saja, belum ada data yang tersimpan.
-                    </p>
+                    {showProto ? (
+                        <p className="adm__proto" role="note">
+                            <strong>Mode prototipe</strong> — tampilan saja, belum ada data yang tersimpan.
+                        </p>
+                    ) : null}
 
                     <main className="adm__main" id="main">
                         {children}

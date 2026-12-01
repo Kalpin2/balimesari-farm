@@ -9,12 +9,14 @@ class Pemesanan extends Model
     public const KODE_PREFIX = 'BMF';
 
     protected $table = 'pemesanan';
+
     protected $primaryKey = 'id_pemesanan';
+
     public $timestamps = false;
 
     protected $fillable = [
         'id_pengunjung', 'id_jadwal', 'tanggal_pemesanan',
-        'jumlah_pengunjung', 'total_biaya', 'status',
+        'jumlah_pengunjung', 'total_biaya', 'catatan', 'status',
     ];
 
     protected function casts(): array
