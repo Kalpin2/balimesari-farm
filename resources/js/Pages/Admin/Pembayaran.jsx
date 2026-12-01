@@ -273,6 +273,10 @@ export default function Pembayaran({ pembayaranList }) {
                         aria-labelledby={tabAktif.id}
                     >
                         <h2 className="pby__label">Detail bukti bayar</h2>
+                        <div
+                            className="pby__detail-body"
+                            key={terpilih ? `${tab}-${terpilih.id_pembayaran}` : `empty-${tab}`}
+                        >
                         {terpilih ? (
                             <>
                                 <p className="pby__label">Kode</p>
@@ -394,6 +398,7 @@ export default function Pembayaran({ pembayaranList }) {
                                 <p className="ui-empty__text">Tidak ada bukti bayar berstatus ini.</p>
                             </div>
                         )}
+                        </div>
                     </section>
                 </div>
 

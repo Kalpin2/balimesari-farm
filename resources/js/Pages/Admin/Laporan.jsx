@@ -233,10 +233,10 @@ export default function Laporan({ laporan }) {
                                 <div className="lpr__bar" key={m.label}>
                                     <span className="lpr__bar-n">{m.n}</span>
                                     <span className="lpr__bar-wadah">
-                                        {/* Satu-satunya style= yang diizinkan (§3.6): tinggi batang berasal dari data dinamis. */}
+                                        {/* Satu-satunya style= yang diizinkan (§3.6): tinggi batang berasal dari data dinamis (compositor scaleY). */}
                                         <span
                                             className={`lpr__bar-isi${tertinggi ? ' lpr__bar-isi--maks' : ''}`}
-                                            style={{ height: `${persen[i]}%` }}
+                                            style={{ transform: `scaleY(${Math.max(0.015, (persen[i] || 0) / 100)})` }}
                                         />
                                     </span>
                                     <span className="lpr__bar-label">{m.label}</span>

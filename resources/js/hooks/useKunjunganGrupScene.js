@@ -1,19 +1,19 @@
 import { useEffect } from 'react';
-import { MQ_DESKTOP_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeMobileReveal, observeScrollProgress, watchMedia } from './motion';
 
 /*
  * T20 & T24 — Kunjungan Grup: Kolase Tumpuk Organik -> Grid Multi-Kolom:
- * - Interaksi utama kolase miring -> melebar staggered jadi grid 4 kolom x 2 baris
+ * - Interaksi kolase miring -> melebar staggered jadi grid 4 kolom x 2 baris (>= 900px)
  *   ditangani oleh hover/focus/click CSS + state di KunjunganGrup.jsx.
- * - Entry lift halus pada papan kolase (.ev__board) saat memasuki viewport tanpa
- *   menimpa transform tiap tile (.ev__ph), sehingga timing scroll & hover selaras.
+ * - Entry lift halus pada papan kolase (.ev__board) saat memasuki viewport pada desktop & mobile
+ *   tanpa menimpa transform tiap tile (.ev__ph).
  */
 export default function useKunjunganGrupScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        return watchMedia(MQ_DESKTOP_MOTION, () => {
+        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
             const board = section.querySelector('.ev__board');
             if (!board) return undefined;
 
@@ -37,5 +37,21 @@ export default function useKunjunganGrupScene(sectionRef) {
                 section.removeAttribute('data-grup-ready');
             };
         });
+
+        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
+            const board = section.querySelector('.ev__board');
+            if (!board) return undefined;
+
+            return observeMobileReveal([board], {
+                y: 18,
+                opacity: 0.86,
+                durationMs: 540,
+            });
+        });
+
+        return () => {
+            stopDesktop();
+            stopMobile();
+        };
     }, [sectionRef]);
 }

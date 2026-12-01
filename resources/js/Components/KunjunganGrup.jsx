@@ -87,7 +87,13 @@ export default function KunjunganGrup() {
 
     useKunjunganGrupScene(sectionRef);
 
+    const canExpandCollage = () =>
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches;
+
     function handleKeyDown(e) {
+        if (!canExpandCollage()) return;
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             setExpanded((prev) => !prev);
@@ -140,16 +146,24 @@ export default function KunjunganGrup() {
                     className={expanded ? 'grp__board ev__board grp__board--open' : 'grp__board ev__board'}
                     tabIndex={0}
                     role="region"
-                    aria-label="Kolase foto kunjungan grup, arahkan kursor atau fokus untuk melihat seluruh grid foto"
-                    onMouseEnter={() => setExpanded(true)}
-                    onMouseLeave={() => setExpanded(false)}
-                    onFocus={() => setExpanded(true)}
+                    aria-label="Kolase foto kunjungan grup"
+                    onMouseEnter={() => {
+                        if (canExpandCollage()) setExpanded(true);
+                    }}
+                    onMouseLeave={() => {
+                        if (canExpandCollage()) setExpanded(false);
+                    }}
+                    onFocus={() => {
+                        if (canExpandCollage()) setExpanded(true);
+                    }}
                     onBlur={(e) => {
                         if (!e.currentTarget.contains(e.relatedTarget)) {
                             setExpanded(false);
                         }
                     }}
-                    onClick={() => setExpanded((prev) => !prev)}
+                    onClick={() => {
+                        if (canExpandCollage()) setExpanded((prev) => !prev);
+                    }}
                     onKeyDown={handleKeyDown}
                 >
                     {FOTO.map((item) => (

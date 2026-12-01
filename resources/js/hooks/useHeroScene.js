@@ -1,19 +1,20 @@
 import { useEffect } from 'react';
-import { clamp01, MQ_DESKTOP_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { clamp01, MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
  * T21 & T24 — Hero Sticky Overlap + Rising Dark Arch Transition:
  * - Hero (.op__hold) tetap position: sticky; top: 0 di belakang.
- * - Section intro gelap (.op__night) naik menimpa foto full-bleed dengan lengkungan/arch
- *   gelap (via dynamic clip-path ellipse, 0px border-radius) yang melebar penuh saat
- *   memasuki blok pernyataan editorial gelap.
+ * - Desktop >=1024px: section intro gelap (.op__night) naik menimpa foto full-bleed dengan
+ *   dynamic clip-path ellipse + zoom/fade foto + lift statement.
+ * - Mobile <1024px: transisi ringan compositor-only pada foto (scale 1->1.05, opacity 1->0.65)
+ *   dan statement lift halus saat .hero__night naik menimpa .hero__hold.
  */
 export default function useHeroScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        return watchMedia(MQ_DESKTOP_MOTION, () => {
+        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
             const night = section.querySelector('.op__night');
             const photo = section.querySelector('.op__photo img') || section.querySelector('.op__photo');
             const statement = section.querySelector('.op__statement');
@@ -66,5 +67,48 @@ export default function useHeroScene(sectionRef) {
                 section.removeAttribute('data-dusk');
             };
         });
+
+        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
+            const night = section.querySelector('.op__night');
+            const photo = section.querySelector('.op__photo img') || section.querySelector('.op__photo');
+            const statement = section.querySelector('.op__statement');
+            if (!night) return undefined;
+
+            const stopObserver = observeScrollProgress(
+                night,
+                (rect, vh) => (vh - rect.top) / Math.max(1, vh),
+                (progress) => {
+                    if (photo) {
+                        const scale = 1 + 0.05 * progress;
+                        const opacity = 1 - 0.35 * progress;
+                        photo.style.transform = `scale(${scale.toFixed(4)})`;
+                        photo.style.opacity = opacity.toFixed(4);
+                    }
+
+                    if (statement) {
+                        const yProgress = clamp01((progress - 0.1) / 0.9);
+                        const y = (1 - yProgress) * 18;
+                        statement.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+                    }
+                },
+                '320px 0px'
+            );
+
+            return () => {
+                stopObserver();
+                if (photo) {
+                    photo.style.transform = '';
+                    photo.style.opacity = '';
+                }
+                if (statement) {
+                    statement.style.transform = '';
+                }
+            };
+        });
+
+        return () => {
+            stopDesktop();
+            stopMobile();
+        };
     }, [sectionRef]);
 }

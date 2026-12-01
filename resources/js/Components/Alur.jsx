@@ -106,7 +106,11 @@ export default function Alur() {
                                         </h3>
                                         <p className="alr__text">{l.isi}</p>
                                         {l.script ? (
-                                            <p className="alr__script dusk__night" aria-hidden="true">
+                                            <p
+                                                className="alr__script dusk__night"
+                                                data-8b-motion="ribbon"
+                                                aria-hidden="true"
+                                            >
                                                 {l.script}
                                             </p>
                                         ) : null}
