@@ -18,7 +18,10 @@ export default function Photo({
     const name = alt || label || 'Foto belum tersedia';
 
     if (src) {
-        return (
+        const webpSrc = src.startsWith('/images/') && src.endsWith('.jpg')
+            ? `${src.slice(0, -4)}.webp`
+            : null;
+        const imgEl = (
             <img
                 src={src}
                 alt={name}
@@ -29,6 +32,17 @@ export default function Photo({
                 style={{ ...style, ...(rest.style || {}) }}
             />
         );
+
+        if (webpSrc) {
+            return (
+                <picture className="ui-picture">
+                    <source srcSet={webpSrc} type="image/webp" />
+                    {imgEl}
+                </picture>
+            );
+        }
+
+        return imgEl;
     }
 
     return (

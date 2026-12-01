@@ -128,8 +128,49 @@ export default function Pembayaran({
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const bmf = page?.props?.bmf;
 
     const isLive = pesanan !== undefined || needsVerification !== undefined;
+    const metodeList = isLive
+        ? [
+            {
+                id: 'transfer',
+                nama: 'Transfer Bank',
+                ringkas: 'Transfer manual ke rekening resmi pengelola, lalu unggah bukti bayar.',
+                tujuan: bmf?.bank_info || 'Transfer ke rekening resmi Bali Mesari Farm (hubungi loket/pengelola bila belum tertera).',
+                butuhBukti: true,
+                langkah: [
+                    `Lakukan transfer sesuai total tagihan ke ${bmf?.bank_info || 'rekening resmi Bali Mesari Farm'}.`,
+                    'Cantumkan kode pemesanan pada berita transfer agar mudah diverifikasi admin.',
+                    'Simpan tangkapan layar atau foto struk, lalu unggah berkasnya di bagian di bawah ini.',
+                ],
+            },
+            {
+                id: 'qris',
+                nama: 'QRIS',
+                ringkas: 'Pindai QRIS resmi pengelola dan unggah bukti transaksi berhasil.',
+                tujuan: bmf?.qris_info || 'QRIS resmi Bali Mesari Farm (tersedia di loket / pengelola).',
+                butuhBukti: true,
+                langkah: [
+                    'Buka aplikasi perbankan atau dompet digital yang mendukung QRIS.',
+                    `Pindai ${bmf?.qris_info || 'kode QRIS resmi Bali Mesari Farm'} dan masukkan nominal sesuai tagihan.`,
+                    'Simpan bukti transaksi berhasil, lalu unggah berkasnya pada kontrol di bawah.',
+                ],
+            },
+            {
+                id: 'lokasi',
+                nama: 'Bayar di Lokasi',
+                ringkas: 'Konfirmasi rencana pembayaran langsung saat kedatangan.',
+                tujuan: bmf?.lokasi_info || 'Pembayaran langsung di loket pintu masuk Kelurahan Kesiman sebelum sesi dimulai.',
+                butuhBukti: false,
+                langkah: [
+                    'Tunjukkan kode pemesanan kepada petugas di loket pintu masuk Kelurahan Kesiman.',
+                    'Selesaikan pembayaran paling lambat 10 menit sebelum sesi kunjungan dimulai.',
+                    'Konfirmasi metode ini di bawah agar pesanan tercatat menunggu verifikasi pengelola.',
+                ],
+            },
+        ]
+        : METODE_BAYAR;
     const data = isLive
         ? (pesanan
             ? {
@@ -141,9 +182,9 @@ export default function Pembayaran({
         : cariPesananBayar(kode);
 
     const [metodeId, setMetodeId] = useState(
-        pesanan?.pembayaran?.metode && METODE_BAYAR.some((m) => m.id === pesanan.pembayaran.metode)
+        pesanan?.pembayaran?.metode && metodeList.some((m) => m.id === pesanan.pembayaran.metode)
             ? pesanan.pembayaran.metode
-            : METODE_BAYAR[0].id
+            : metodeList[0].id
     );
     const [berkas, setBerkas] = useState(null);
     const [namaBerkas, setNamaBerkas] = useState('');
@@ -152,7 +193,7 @@ export default function Pembayaran({
     const [menungguVerifikasi, setMenungguVerifikasi] = useState(false);
     const [mengirim, setMengirim] = useState(false);
 
-    const metodeAktif = METODE_BAYAR.find((m) => m.id === metodeId) || METODE_BAYAR[0];
+    const metodeAktif = metodeList.find((m) => m.id === metodeId) || metodeList[0];
     const pembayaranServer = isLive ? pesanan?.pembayaran : null;
     const sudahTerkirimServer = isLive && Boolean(pembayaranServer) && !menungguVerifikasi ? false : menungguVerifikasi;
     const tampilStatusMenunggu = isLive
@@ -182,7 +223,11 @@ export default function Pembayaran({
         e.preventDefault();
         if (!kode || !emailVerif.trim()) return;
 
-        router.visit(`/pembayaran/${encodeURIComponent(kode)}?email=${encodeURIComponent(emailVerif.trim())}`);
+        router.post(
+            `/pembayaran/${encodeURIComponent(kode)}/verifikasi`,
+            { email: emailVerif.trim() },
+            { preserveScroll: true }
+        );
     }
 
     function konfirmasi(e) {
@@ -264,7 +309,10 @@ export default function Pembayaran({
                                     required
                                     value={emailVerif}
                                     onChange={(e) => setEmailVerif(e.target.value)}
-                                    error={verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined}
+                                    error={
+                                        serverErrors.email
+                                        || (verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined)
+                                    }
                                 />
                                 <div className="pby2__aksi">
                                     <Button type="submit" variant="primary">
@@ -281,8 +329,17 @@ export default function Pembayaran({
                             <div className="pby2__main">
                                 {showStatusPanel ? (
                                     <section className="pby2__status" role="status" aria-labelledby="pby2-status-judul">
-                                        <span className="pby2__badge pby2__badge--menunggu">
-                                            <Icon name="clock" size={14} />
+                                        <span className={`pby2__badge pby2__badge--${pembayaranServer?.status || 'menunggu'}`}>
+                                            <Icon
+                                                name={
+                                                    pembayaranServer?.status === 'verified'
+                                                        ? 'check'
+                                                        : pembayaranServer?.status === 'ditolak'
+                                                            ? 'alert'
+                                                            : 'clock'
+                                                }
+                                                size={14}
+                                            />
                                             {pembayaranServer?.status === 'verified'
                                                 ? 'TERVERIFIKASI'
                                                 : pembayaranServer?.status === 'ditolak'
@@ -300,11 +357,19 @@ export default function Pembayaran({
                                         </h2>
                                         <p className="pby2__status-teks">
                                             {isLive ? (
-                                                <>
-                                                    Status pembayaran untuk kode <strong>{data.kode}</strong> tercatat dalam
-                                                    antrean verifikasi pengelola. Setelah diverifikasi, e-tiket dapat diakses
-                                                    di halaman cek status.
-                                                </>
+                                                pembayaranServer?.status === 'ditolak' ? (
+                                                    <>
+                                                        Bukti pembayaran untuk kode <strong>{data.kode}</strong> ditolak oleh
+                                                        admin. Pemesanan dibatalkan dan kuota sesi telah dikembalikan. Silakan
+                                                        buat reservasi baru apabila ingin menjadwalkan ulang kunjungan.
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Status pembayaran untuk kode <strong>{data.kode}</strong> tercatat dalam
+                                                        antrean verifikasi pengelola. Setelah diverifikasi, e-tiket dapat diakses
+                                                        di halaman cek status.
+                                                    </>
+                                                )
                                             ) : (
                                                 <>
                                                     Pada sistem aktif nanti, bukti pembayaran untuk kode{' '}
@@ -341,9 +406,15 @@ export default function Pembayaran({
                                         </dl>
 
                                         <div className="pby2__aksi">
-                                            <Button variant="primary" href="/cek">
-                                                Cek status reservasi
-                                            </Button>
+                                            {isLive && pembayaranServer?.status === 'ditolak' ? (
+                                                <Button variant="primary" href="/reservasi">
+                                                    Buat reservasi baru
+                                                </Button>
+                                            ) : (
+                                                <Button variant="primary" href="/cek">
+                                                    Cek status reservasi
+                                                </Button>
+                                            )}
                                             {(!isLive || (data.status === 'menunggu' && pembayaranServer?.status !== 'verified')) ? (
                                                 <Button
                                                     variant="secondary"
@@ -367,7 +438,7 @@ export default function Pembayaran({
                                                 role="radiogroup"
                                                 aria-label="Pilih metode pembayaran"
                                             >
-                                                {METODE_BAYAR.map((m) => {
+                                                {metodeList.map((m) => {
                                                     const aktif = m.id === metodeId;
                                                     return (
                                                         <label
@@ -476,8 +547,17 @@ export default function Pembayaran({
                                 </h2>
                                 <div className="pby2__ringkas-head">
                                     <p className="pby2__kode">{data.kode}</p>
-                                    <span className="pby2__badge pby2__badge--menunggu">
-                                        <Icon name="clock" size={14} />
+                                    <span className={`pby2__badge pby2__badge--${isLive ? (data.status || 'menunggu') : 'menunggu'}`}>
+                                        <Icon
+                                            name={
+                                                data.status === 'lunas'
+                                                    ? 'check'
+                                                    : data.status === 'batal'
+                                                        ? 'alert'
+                                                        : 'clock'
+                                            }
+                                            size={14}
+                                        />
                                         {isLive ? String(data.status || 'menunggu').toUpperCase() : 'MENUNGGU'}
                                     </span>
                                 </div>
@@ -502,23 +582,38 @@ export default function Pembayaran({
                                 </dl>
 
                                 <p className="pby2__ringkas-note">
-                                    E-tiket terbit setelah admin memverifikasi bukti pembayaran. Butuh bantuan? WhatsApp
-                                    pengelola [ISI nomor].
+                                    {isLive
+                                        ? (bmf?.whatsapp
+                                            ? `E-tiket terbit setelah admin memverifikasi bukti pembayaran. Butuh bantuan? WhatsApp pengelola ${bmf.whatsapp}.`
+                                            : 'E-tiket terbit setelah admin memverifikasi bukti pembayaran. Simpan kode pemesanan Anda untuk cek status.')
+                                        : 'E-tiket terbit setelah admin memverifikasi bukti pembayaran. Butuh bantuan? WhatsApp pengelola [ISI nomor].'}
                                 </p>
                             </aside>
                         </div>
                     ) : (
-                        <section className="pby2__kosong" role="alert" aria-labelledby="pby2-kosong-judul">
+                        <section className="pby2__kosong" role={isLive ? undefined : 'alert'} aria-labelledby="pby2-kosong-judul">
                             <h2 id="pby2-kosong-judul" className="pby2__kosong-judul">
-                                Pemesanan tidak ditemukan
+                                {isLive ? 'Masukkan kode pemesanan terlebih dahulu' : 'Pemesanan tidak ditemukan'}
                             </h2>
                             <p className="pby2__kosong-teks">
-                                Kode <strong>{kode}</strong> tidak cocok dengan data pemesanan contoh.
+                                {isLive ? (
+                                    'Buka halaman Cek Status untuk mencari pemesanan Anda menggunakan kode booking dan email, lalu lanjutkan ke halaman pembayaran.'
+                                ) : (
+                                    <>
+                                        Kode <strong>{kode}</strong> tidak cocok dengan data pemesanan contoh.
+                                    </>
+                                )}
                             </p>
                             <div className="pby2__aksi">
-                                <Button variant="primary" href="/pembayaran/BMF-001">
-                                    Lihat contoh pembayaran (BMF-001)
-                                </Button>
+                                {isLive ? (
+                                    <Button variant="primary" href="/cek">
+                                        Cek status reservasi
+                                    </Button>
+                                ) : (
+                                    <Button variant="primary" href="/pembayaran/BMF-001">
+                                        Lihat contoh pembayaran (BMF-001)
+                                    </Button>
+                                )}
                                 <Button variant="secondary" href="/reservasi">
                                     Buat reservasi baru
                                 </Button>

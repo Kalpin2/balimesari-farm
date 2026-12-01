@@ -24,6 +24,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
             ],
+            'bmf' => fn () => config('bmf'),
         ];
     }
 }

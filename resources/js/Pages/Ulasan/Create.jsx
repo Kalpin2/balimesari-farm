@@ -137,8 +137,10 @@ export default function Create({
                 return;
             }
             setGalatCari(null);
-            router.visit(
-                `/ulasan?kode=${encodeURIComponent(inputNomor.trim())}&email=${encodeURIComponent(inputEmail.trim())}`
+            router.post(
+                '/ulasan/verifikasi',
+                { kode: inputNomor.trim(), email: inputEmail.trim() },
+                { preserveScroll: true }
             );
             return;
         }

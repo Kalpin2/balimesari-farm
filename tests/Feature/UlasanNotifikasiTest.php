@@ -52,7 +52,7 @@ class UlasanNotifikasiTest extends TestCase
 
         $tiket = Tiket::create([
             'id_pemesanan' => $pemesanan->id_pemesanan,
-            'nomor_tiket' => 'TKT-' . str_pad((string) $pemesanan->id_pemesanan, 4, '0', STR_PAD_LEFT),
+            'nomor_tiket' => 'TKT-'.str_pad((string) $pemesanan->id_pemesanan, 4, '0', STR_PAD_LEFT),
             'kode_qr' => 'qr-ayu-001',
             'status' => $tiketStatus,
         ]);

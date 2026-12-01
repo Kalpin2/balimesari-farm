@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import useKunjunganGrupScene from '../hooks/useKunjunganGrupScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -72,6 +73,17 @@ const FOTO = [
 export default function KunjunganGrup() {
     const sectionRef = useRef(null);
     const [expanded, setExpanded] = useState(false);
+    const page = usePage();
+    const bmf = page?.props?.bmf;
+    const isLive = bmf !== undefined;
+
+    const jenisList = isLive
+        ? [
+            { ...JENIS[0], syarat: bmf?.syarat_grup || 'Pilih jumlah peserta hingga 50 orang per sesi saat reservasi' },
+            { ...JENIS[1], syarat: bmf?.syarat_grup || 'Tulis nama instansi & catatan rombongan pada form reservasi' },
+            { ...JENIS[2], syarat: 'Kegiatan terpandu menyesuaikan usia peserta & sesi' },
+        ]
+        : JENIS;
 
     useKunjunganGrupScene(sectionRef);
 
@@ -97,7 +109,7 @@ export default function KunjunganGrup() {
                             dipisah dari jadwal harian supaya sesi reguler tidak penuh.
                         </p>
                         <ul className="grp__kinds ev__kinds">
-                            {JENIS.map((j) => (
+                            {jenisList.map((j) => (
                                 <li key={j.nama}>
                                     <span className="grp__kind">{j.nama}</span>
                                     <span className="grp__ket">{j.ket}</span>
@@ -109,8 +121,14 @@ export default function KunjunganGrup() {
                             ))}
                         </ul>
                         <p className="grp__note">
-                            Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup
-                            juga belum punya formulir sendiri — jalurnya menyusul <span className="grp__tag">[ISI]</span>.
+                            {isLive ? (
+                                'Isi nama instansi dan catatan kebutuhan rombongan langsung pada formulir reservasi.'
+                            ) : (
+                                <>
+                                    Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup
+                                    juga belum punya formulir sendiri — jalurnya menyusul <span className="grp__tag">[ISI]</span>.
+                                </>
+                            )}
                         </p>
                         <Button variant="secondary" href="/reservasi" className="grp__cta">
                             Ajukan kunjungan grup

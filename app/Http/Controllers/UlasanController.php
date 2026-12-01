@@ -17,8 +17,9 @@ class UlasanController extends Controller
 {
     public function create(Request $request): Response
     {
-        $kodeQuery = strtoupper(trim((string) $request->query('kode', '')));
-        $emailQuery = strtolower(trim((string) $request->query('email', '')));
+        $sessionLookup = (array) $request->session()->get('ulasan_lookup', []);
+        $kodeQuery = strtoupper(trim((string) ($request->query('kode') ?: ($sessionLookup['kode'] ?? ''))));
+        $emailQuery = strtolower(trim((string) ($request->query('email') ?: ($sessionLookup['email'] ?? ''))));
 
         $tiketVerif = null;
         $sudahDiulas = false;
@@ -62,6 +63,25 @@ class UlasanController extends Controller
         ]);
     }
 
+    public function verifyLookup(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:40'],
+            'email' => ['required', 'email:rfc', 'max:150'],
+        ], [
+            'kode.required' => 'Nomor tiket atau kode booking wajib diisi.',
+            'email.required' => 'Email pemesan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $request->session()->put('ulasan_lookup', [
+            'kode' => strtoupper(trim($validated['kode'])),
+            'email' => strtolower(trim($validated['email'])),
+        ]);
+
+        return redirect()->route('ulasan.create');
+    }
+
     public function store(StoreUlasanRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -69,14 +89,14 @@ class UlasanController extends Controller
         DB::transaction(function () use ($validated): void {
             $pemesanan = $this->findPemesananByKodeOrTiket($validated['kode'], true);
 
-            if (!$pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $validated['email']) {
+            if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $validated['email']) {
                 throw ValidationException::withMessages([
                     'kode' => 'Nomor tiket atau email pemesan tidak ditemukan.',
                 ]);
             }
 
             $tiket = $pemesanan->tiket->first();
-            if ($pemesanan->status !== 'lunas' || !$tiket || $tiket->status !== 'digunakan') {
+            if ($pemesanan->status !== 'lunas' || ! $tiket || $tiket->status !== 'digunakan') {
                 throw ValidationException::withMessages([
                     'kode' => 'Ulasan hanya dapat dikirim setelah kunjungan selesai dan tiket berstatus digunakan.',
                 ]);
@@ -114,6 +134,8 @@ class UlasanController extends Controller
             ]);
         });
 
+        $request->session()->forget('ulasan_lookup');
+
         return redirect()
             ->route('ulasan.create')
             ->with('success', 'Terima kasih! Ulasan kunjungan Anda telah tersimpan.');
@@ -122,12 +144,12 @@ class UlasanController extends Controller
     private function findPemesananByKodeOrTiket(string $kode, bool $lock = false): ?Pemesanan
     {
         $idPemesanan = Pemesanan::parseKodeBooking($kode);
-        if (!$idPemesanan) {
+        if (! $idPemesanan) {
             $tiketRow = Tiket::query()->where('nomor_tiket', $kode)->first();
             $idPemesanan = $tiketRow?->id_pemesanan;
         }
 
-        if (!$idPemesanan) {
+        if (! $idPemesanan) {
             return null;
         }
 

@@ -65,7 +65,7 @@ class ReservasiTest extends TestCase
             'sisa_kuota' => 8,
         ]);
 
-        $this->get('/reservasi?paket=kebun-anggur&jadwal=' . $jadwalBesok->id_jadwal . '&jumlah=3')
+        $this->get('/reservasi?paket=kebun-anggur&jadwal='.$jadwalBesok->id_jadwal.'&jumlah=3')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Reservasi')
@@ -98,7 +98,7 @@ class ReservasiTest extends TestCase
         $pemesanan = Pemesanan::first();
         $this->assertNotNull($pemesanan);
 
-        $response->assertRedirect('/pembayaran/' . $pemesanan->kode_booking);
+        $response->assertRedirect('/pembayaran/'.$pemesanan->kode_booking);
         $this->assertSame('menunggu', $pemesanan->status);
         $this->assertSame(4, (int) $pemesanan->jumlah_pengunjung);
         $this->assertSame('140000.00', (string) $pemesanan->total_biaya);
@@ -115,7 +115,7 @@ class ReservasiTest extends TestCase
 
         // Integrasi sesi B03 -> B04: pengunjung yang baru membuat reservasi langsung
         // dapat membuka /pembayaran/{kode} di sesi yang sama tanpa verifikasi ulang.
-        $this->get('/pembayaran/' . $pemesanan->kode_booking)
+        $this->get('/pembayaran/'.$pemesanan->kode_booking)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Reservasi/Pembayaran')
@@ -170,8 +170,8 @@ class ReservasiTest extends TestCase
         $this->assertSame(1, Pemesanan::count());
         $pemesanan = Pemesanan::firstOrFail();
 
-        $first->assertRedirect('/pembayaran/' . $pemesanan->kode_booking);
-        $second->assertRedirect('/pembayaran/' . $pemesanan->kode_booking);
+        $first->assertRedirect('/pembayaran/'.$pemesanan->kode_booking);
+        $second->assertRedirect('/pembayaran/'.$pemesanan->kode_booking);
 
         $jadwal->refresh();
         $this->assertSame(7, (int) $jadwal->sisa_kuota);

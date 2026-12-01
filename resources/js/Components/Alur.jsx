@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { usePage } from '@inertiajs/react';
 import useAlurScene from '../hooks/useAlurScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -12,7 +13,7 @@ import Button from './Button';
  *   & decoding="sync" agar tidak pernah muncul kotak kosong saat scroll cepat.
  * - Panel 5 ditutup aksen --font-script (var(--secondary)).
  */
-const LANGKAH = [
+const LANGKAH_MOCK = [
     {
         judul: 'Pilih paket',
         isi: 'Empat paket: wisata anggur, sayur, lele, dan kambing. Harga per paket masih menyusul [ISI], jadi total biaya belum bisa dihitung sekarang.',
@@ -51,8 +52,28 @@ const LANGKAH = [
     },
 ];
 
+const LANGKAH_LIVE = [
+    {
+        ...LANGKAH_MOCK[0],
+        isi: 'Empat pilihan wisata kebun: anggur, sayur, lele, dan kambing. Harga per orang serta rincian kegiatan tercantum langsung pada setiap paket.',
+    },
+    {
+        ...LANGKAH_MOCK[1],
+        isi: 'Pilih tanggal dan sesi kunjungan sesuai jadwal yang aktif. Sisa kuota diperbarui otomatis sehingga sesi yang penuh langsung terlihat.',
+    },
+    LANGKAH_MOCK[2],
+    {
+        ...LANGKAH_MOCK[3],
+        isi: 'Setelah kode booking terbit, pilih metode pembayaran (Transfer Bank, QRIS, atau Bayar di Lokasi) dan unggah bukti transaksi untuk diverifikasi admin.',
+    },
+    LANGKAH_MOCK[4],
+];
+
 export default function Alur() {
     const sectionRef = useRef(null);
+    const page = usePage();
+    const isLive = page?.props?.bmf !== undefined;
+    const langkah = isLive ? LANGKAH_LIVE : LANGKAH_MOCK;
     useAlurScene(sectionRef);
 
     return (
@@ -71,7 +92,7 @@ export default function Alur() {
             <div className="alr__run dusk__run">
                 <div className="alr__stage dusk__stage">
                     <ol className="alr__track dusk__track">
-                        {LANGKAH.map((l, i) => (
+                        {langkah.map((l, i) => (
                             <li className={`alr__panel dusk__panel alr__panel--${i + 1}`} key={l.judul}>
                                 <div className="alr__panel-inner">
                                     <p className="alr__num dusk__hour" aria-hidden="true">
@@ -112,9 +133,18 @@ export default function Alur() {
             <div className="alr__foot-wrap">
                 <div className="alr__foot">
                     <p className="alr__note">
-                        Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
-                        menunggu data pengelola. Detail paket sudah ada di{' '}
-                        <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                        {isLive ? (
+                            <>
+                                Formulir pemesanan sudah siap digunakan di halaman reservasi. Lihat rincian kegiatan tiap paket di{' '}
+                                <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                            </>
+                        ) : (
+                            <>
+                                Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
+                                menunggu data pengelola. Detail paket sudah ada di{' '}
+                                <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                            </>
+                        )}
                     </p>
                     <Button variant="secondary" href="/reservasi">
                         Mulai reservasi

@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class LogNotifikasi extends Model
 {
     protected $table = 'log_notifikasi';
+
     protected $primaryKey = 'id_log';
+
     public $timestamps = false;
 
     protected $fillable = ['id_pemesanan', 'id_admin', 'jenis', 'isi_pesan', 'waktu_kirim'];

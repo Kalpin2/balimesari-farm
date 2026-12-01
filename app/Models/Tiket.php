@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class Tiket extends Model
 {
     protected $table = 'tiket';
+
     protected $primaryKey = 'id_tiket';
+
     public $timestamps = false;
 
     protected $fillable = ['id_pemesanan', 'nomor_tiket', 'kode_qr', 'status'];

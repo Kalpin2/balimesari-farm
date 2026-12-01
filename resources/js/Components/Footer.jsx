@@ -12,8 +12,17 @@ const year = new Date().getFullYear();
 export default function Footer() {
     const page = usePage();
     const url = page?.url || '/';
+    const bmf = page?.props?.bmf;
+    const isLive = bmf !== undefined;
     const diBeranda = url === '/' || url.startsWith('/?') || url.startsWith('/#');
     const ke = (hash) => (diBeranda ? hash : `/${hash}`);
+
+    const kodePosTeks = bmf?.kode_pos
+        ? `Denpasar, Bali ${bmf.kode_pos}`
+        : (isLive ? 'Denpasar, Bali' : 'Denpasar, Bali [ISI: kode pos]');
+    const jamBukaTeks = bmf?.jam_buka || (isLive ? 'Sesuai sesi jadwal tersedia' : '[ISI]');
+    const waTeks = bmf?.whatsapp || (isLive ? 'Informasi di loket kunjungan' : '[ISI]');
+    const emailTeks = bmf?.email || (isLive ? 'Via halaman Cek Status' : '[ISI]');
 
     return (
         <footer id="footer" data-8b-section="footer" className="ft">
@@ -52,6 +61,12 @@ export default function Footer() {
                             <Link href="/cek">Cek status reservasi</Link>
                         )}
                         <Link href="/ulasan">Beri ulasan</Link>
+                        {isLive ? (
+                            <>
+                                <Link href="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
+                                <Link href="/kebijakan-privasi">Kebijakan Privasi</Link>
+                            </>
+                        ) : null}
                     </nav>
 
                     <div className="ft__col ft__contact">
@@ -59,11 +74,11 @@ export default function Footer() {
                         <address className="ft__addr">
                             <span>Kelurahan Kesiman</span>
                             <span>Kecamatan Denpasar Timur</span>
-                            <span>Denpasar, Bali [ISI: kode pos]</span>
+                            <span>{kodePosTeks}</span>
                         </address>
-                        <p>Jam buka: [ISI]</p>
-                        <p>Telepon/WhatsApp: [ISI]</p>
-                        <p>Email: [ISI]</p>
+                        <p>Jam buka: {jamBukaTeks}</p>
+                        <p>Telepon/WhatsApp: {waTeks}</p>
+                        <p>Email: {emailTeks}</p>
                     </div>
                 </div>
             </div>

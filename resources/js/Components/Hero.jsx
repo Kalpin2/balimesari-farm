@@ -76,7 +76,7 @@ export default function Hero() {
                     </p>
                     <p className="hero__close">
                         Kebun seluas sekitar 13 are di Kelurahan Kesiman, Denpasar Timur — sekitar 30 varietas anggur,
-                        kebun sayur, kolam lele, dan peternakan kambing. Halaman ini merupakan prototipe UI tahap 2.
+                        kebun sayur, kolam lele, dan peternakan kambing.
                     </p>
                 </div>
             </div>

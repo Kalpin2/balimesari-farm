@@ -67,7 +67,7 @@ class ReservasiController extends Controller
                 return $selectedPaket ? $j['id_paket'] === $selectedPaket['id_paket'] : true;
             });
 
-            if ($selectedJadwal && !$selectedPaket) {
+            if ($selectedJadwal && ! $selectedPaket) {
                 $selectedPaket = $paketList->firstWhere('id_paket', $selectedJadwal['id_paket']);
             }
         }
@@ -94,42 +94,42 @@ class ReservasiController extends Controller
     {
         $validated = $request->validated();
         $idemKey = trim((string) ($validated['idempotency_key'] ?? ''));
+        $effectiveKey = $idemKey !== ''
+            ? "key:{$idemKey}"
+            : sprintf(
+                'auto:%s|%d|%d|%s',
+                $validated['email'],
+                (int) $validated['id_jadwal'],
+                (int) $validated['jumlah_pengunjung'],
+                (string) $request->ip()
+            );
+        $ttl = $idemKey !== '' ? now()->addMinutes(15) : now()->addSeconds(15);
 
-        if ($idemKey !== '') {
-            $hash = hash('sha256', $idemKey);
-            $idemCacheKey = "reservasi:idem:{$hash}";
-            $existingKode = Cache::get($idemCacheKey);
+        $hash = hash('sha256', $effectiveKey);
+        $idemCacheKey = "reservasi:idem:{$hash}";
+        $existingKode = Cache::get($idemCacheKey);
 
-            if (is_string($existingKode) && $existingKode !== '') {
-                $this->rememberVerifiedBooking($request, $existingKode);
-
-                return redirect()
-                    ->route('pembayaran.kode', ['kode' => $existingKode])
-                    ->with('success', "Reservasi {$existingKode} sudah tercatat.");
-            }
-
-            $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated): string {
-                $cachedKode = Cache::get($idemCacheKey);
-                if (is_string($cachedKode) && $cachedKode !== '') {
-                    return $cachedKode;
-                }
-
-                $pemesanan = $this->createReservationTransaction($validated);
-                $kode = $pemesanan->kode_booking;
-                Cache::put($idemCacheKey, $kode, now()->addMinutes(15));
-
-                return $kode;
-            });
-
-            $this->rememberVerifiedBooking($request, $kodeBooking);
+        if (is_string($existingKode) && $existingKode !== '') {
+            $this->rememberVerifiedBooking($request, $existingKode);
 
             return redirect()
-                ->route('pembayaran.kode', ['kode' => $kodeBooking])
-                ->with('success', "Reservasi {$kodeBooking} berhasil dibuat. Silakan lanjutkan pembayaran.");
+                ->route('pembayaran.kode', ['kode' => $existingKode])
+                ->with('success', "Reservasi {$existingKode} sudah tercatat.");
         }
 
-        $pemesanan = $this->createReservationTransaction($validated);
-        $kodeBooking = $pemesanan->kode_booking;
+        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl): string {
+            $cachedKode = Cache::get($idemCacheKey);
+            if (is_string($cachedKode) && $cachedKode !== '') {
+                return $cachedKode;
+            }
+
+            $pemesanan = $this->createReservationTransaction($validated);
+            $kode = $pemesanan->kode_booking;
+            Cache::put($idemCacheKey, $kode, $ttl);
+
+            return $kode;
+        });
+
         $this->rememberVerifiedBooking($request, $kodeBooking);
 
         return redirect()
@@ -140,7 +140,7 @@ class ReservasiController extends Controller
     private function rememberVerifiedBooking(Request $request, string $kodeBooking): void
     {
         $verified = (array) $request->session()->get('verified_bookings', []);
-        if (!in_array($kodeBooking, $verified, true)) {
+        if (! in_array($kodeBooking, $verified, true)) {
             $verified[] = $kodeBooking;
             $request->session()->put('verified_bookings', $verified);
         }
@@ -157,14 +157,14 @@ class ReservasiController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$jadwal || substr((string) $jadwal->tanggal, 0, 10) < now()->toDateString()) {
+            if (! $jadwal || substr((string) $jadwal->tanggal, 0, 10) < now()->toDateString()) {
                 throw ValidationException::withMessages([
                     'id_jadwal' => 'Jadwal kunjungan sudah lewat atau tidak tersedia.',
                 ]);
             }
 
             $paket = $jadwal->paketWisata;
-            if (!$paket || !$paket->status_aktif) {
+            if (! $paket || ! $paket->status_aktif) {
                 throw ValidationException::withMessages([
                     'id_jadwal' => 'Paket wisata untuk jadwal ini sedang tidak aktif.',
                 ]);
@@ -204,6 +204,7 @@ class ReservasiController extends Controller
                 'tanggal_pemesanan' => now(),
                 'jumlah_pengunjung' => $jumlah,
                 'total_biaya' => $totalBiaya,
+                'catatan' => ($validated['catatan'] ?? '') !== '' ? $validated['catatan'] : null,
                 'status' => 'menunggu',
             ]);
         });

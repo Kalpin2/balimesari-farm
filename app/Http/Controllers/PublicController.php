@@ -64,7 +64,7 @@ class PublicController extends Controller
             ->get()
             ->map(function (LogNotifikasi $log): ?array {
                 $decoded = json_decode((string) $log->isi_pesan, true);
-                if (!is_array($decoded) || empty($decoded['komentar'])) {
+                if (! is_array($decoded) || empty($decoded['komentar'])) {
                     return null;
                 }
 
@@ -90,7 +90,7 @@ class PublicController extends Controller
     public function showPaket(string $slug): Response
     {
         $paket = PaketWisata::findActiveBySlug($slug);
-        if (!$paket) {
+        if (! $paket) {
             abort(404);
         }
 
@@ -139,5 +139,15 @@ class PublicController extends Controller
             ],
             'jadwalList' => $jadwalList,
         ]);
+    }
+
+    public function privasi(): Response
+    {
+        return Inertia::render('Legal/KebijakanPrivasi');
+    }
+
+    public function syarat(): Response
+    {
+        return Inertia::render('Legal/SyaratKetentuan');
     }
 }

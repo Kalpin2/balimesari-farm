@@ -16,7 +16,9 @@ class PaketWisata extends Model
     ];
 
     protected $table = 'paket_wisata';
+
     protected $primaryKey = 'id_paket';
+
     public $timestamps = false;
 
     protected $fillable = ['nama_paket', 'deskripsi', 'harga', 'status_aktif'];
@@ -155,10 +157,10 @@ class PaketWisata extends Model
 
         return $catalog[$this->slug] ?? [
             'breadcrumb' => strtoupper((string) $this->nama_paket),
-            'foto' => 'Foto: ' . $this->nama_paket,
+            'foto' => 'Foto: '.$this->nama_paket,
             'gambar' => '/images/paket/kebun-anggur.jpg',
-            'alt' => $this->nama_paket . ' di Bali Mesari Farm',
-            'gambarCap' => strtoupper((string) $this->nama_paket) . ' · BALI MESARI FARM',
+            'alt' => $this->nama_paket.' di Bali Mesari Farm',
+            'gambarCap' => strtoupper((string) $this->nama_paket).' · BALI MESARI FARM',
             'durasi' => '60 menit',
             'kuota' => '15 orang/sesi',
             'meta' => '60 menit · kuota 15 orang per sesi · Kelurahan Kesiman, Denpasar Timur',

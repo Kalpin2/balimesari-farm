@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
+import QrCode from '../../Components/QrCode';
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
@@ -313,21 +314,34 @@ export default function Tiket({ tiketList }) {
                                     </span>
                                 </div>
 
-                                <div
-                                    className="tkta__qr"
-                                    role="img"
-                                    aria-label={`Kode QR untuk tiket ${terpilih.nomor_tiket}`}
-                                >
-                                    <span className="tkta__qr-teks" aria-hidden="true">
-                                        QR
-                                    </span>
-                                    <span className="tkta__qr-tag" aria-hidden="true">
-                                        {isLive ? 'TOKEN QR' : '[QR SEGERA]'}
-                                    </span>
-                                    <span className="tkta__qr-kode" aria-hidden="true">
-                                        {terpilih.kode_qr}
-                                    </span>
-                                </div>
+                                {isLive && terpilih.kode_qr ? (
+                                    <>
+                                        <div className="tkta__qr">
+                                            <QrCode
+                                                value={terpilih.kode_qr}
+                                                size={168}
+                                                label={`Kode QR untuk tiket ${terpilih.nomor_tiket}`}
+                                            />
+                                        </div>
+                                        <p className="tkta__qr-kode">{terpilih.kode_qr}</p>
+                                    </>
+                                ) : (
+                                    <div
+                                        className="tkta__qr"
+                                        role="img"
+                                        aria-label={`Kode QR untuk tiket ${terpilih.nomor_tiket}`}
+                                    >
+                                        <span className="tkta__qr-teks" aria-hidden="true">
+                                            QR
+                                        </span>
+                                        <span className="tkta__qr-tag" aria-hidden="true">
+                                            {isLive ? 'TOKEN QR' : '[QR SEGERA]'}
+                                        </span>
+                                        <span className="tkta__qr-kode" aria-hidden="true">
+                                            {terpilih.kode_qr}
+                                        </span>
+                                    </div>
+                                )}
 
                                 <dl className="tkta__dl">
                                     <div className="tkta__dl-row">

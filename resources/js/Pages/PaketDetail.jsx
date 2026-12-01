@@ -3,17 +3,19 @@ import { Head } from '@inertiajs/react';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import Button from '../Components/Button';
+import Photo from '../Components/Photo';
 import PAKET from '../mock/paket';
 
 /*
- * H10 — Publik detail paket (/paket/{slug}).
- * Data lokal dari resources/js/mock/paket.js (tanpa jaringan, tanpa penyimpanan).
- * Spek: design-new/ui-ref/desain/h10.md.
+ * H10 + B01 — Publik detail paket (/paket/{slug}).
+ * Memakai props real paket & jadwalList dari server saat tersedia,
+ * serta fallback ke resources/js/mock/paket.js pada uji SSR.
  */
 
 export const MIN_JUMLAH = 1;
 export const MAKS_JUMLAH = 15;
 export const CATATAN_KUOTA = 'Kuota sesi belum ditahan server — keputusan pengelola menyusul.';
+const CATATAN_KUOTA_LIVE = 'Sisa kuota sesi akan dikunci secara otomatis saat data reservasi dikirim.';
 
 export function cariPaketBySlug(slug) {
     const kunci = String(slug || '').trim().toLowerCase();
@@ -92,11 +94,25 @@ export default function PaketDetail({
         : sesiAwal(daftarSesi);
 
     const [sesiAktif, setSesiAktif] = useState(defaultSesi);
-    const [jumlah, setJumlah] = useState(() => ubahJumlah(jumlahAwal, 0, batasMaks));
+    const sesiObj = daftarSesi.find((s) => s.id === sesiAktif && !s.penuh) || null;
+    const maksDinamis = sesiObj && Number.isFinite(sesiObj.sisa) && sesiObj.sisa > 0
+        ? Math.min(batasMaks, sesiObj.sisa)
+        : batasMaks;
+    const [jumlah, setJumlah] = useState(() => ubahJumlah(jumlahAwal, 0, maksDinamis));
 
     const labelBreadcrumb = paket.breadcrumb || paket.nama_paket.toUpperCase();
     const labelHarga = formatHarga(paket.harga);
     const labelTotal = hitungTotal(paket.harga, jumlah);
+
+    function handlePilihSesi(targetId) {
+        const nextId = pilihSesi(daftarSesi, sesiAktif, targetId);
+        setSesiAktif(nextId);
+        const nextSesi = daftarSesi.find((s) => s.id === nextId && !s.penuh);
+        if (nextSesi && Number.isFinite(nextSesi.sisa) && nextSesi.sisa > 0) {
+            const batasBaru = Math.min(batasMaks, nextSesi.sisa);
+            setJumlah((n) => (n > batasBaru ? batasBaru : n));
+        }
+    }
 
     return (
         <>
@@ -115,7 +131,18 @@ export default function PaketDetail({
                     </header>
 
                     <figure className="pdt__media" aria-label={paket.foto || paket.nama_paket}>
-                        <div className="pdt__media-box" aria-hidden="true" />
+                        {paket.gambar ? (
+                            <Photo
+                                ratio="3/2"
+                                src={paket.gambar}
+                                label={paket.foto || paket.nama_paket}
+                                alt={paket.alt || `${paket.nama_paket} di Bali Mesari Farm`}
+                                loading="eager"
+                                className="pdt__media-img"
+                            />
+                        ) : (
+                            <div className="pdt__media-box" aria-hidden="true" />
+                        )}
                         <figcaption className="pdt__media-cap">
                             {paket.gambarCap || PAKET[0].gambarCap}
                         </figcaption>
@@ -184,7 +211,7 @@ export default function PaketDetail({
                                                     disabled={s.penuh}
                                                     aria-disabled={s.penuh || undefined}
                                                     aria-pressed={!s.penuh ? aktif : undefined}
-                                                    onClick={() => setSesiAktif((prev) => pilihSesi(daftarSesi, prev, s.id))}
+                                                    onClick={() => handlePilihSesi(s.id)}
                                                 >
                                                     <span className="pdt__chip-jam">{s.jam}</span>
                                                     <span className="pdt__chip-sisa">
@@ -202,7 +229,7 @@ export default function PaketDetail({
                                     <p className="pdt__label" id="pdt-jumlah-label">
                                         JUMLAH PENGUNJUNG
                                     </p>
-                                    <span className="pdt__maks">maks. {batasMaks}</span>
+                                    <span className="pdt__maks">maks. {maksDinamis}</span>
                                 </div>
                                 <div className="pdt__stepper" role="group" aria-labelledby="pdt-jumlah-label">
                                     <button
@@ -210,7 +237,7 @@ export default function PaketDetail({
                                         className="pdt__step-btn"
                                         aria-label="Kurangi jumlah pengunjung"
                                         disabled={jumlah <= MIN_JUMLAH}
-                                        onClick={() => setJumlah((n) => ubahJumlah(n, -1, batasMaks))}
+                                        onClick={() => setJumlah((n) => ubahJumlah(n, -1, maksDinamis))}
                                     >
                                         −
                                     </button>
@@ -221,8 +248,8 @@ export default function PaketDetail({
                                         type="button"
                                         className="pdt__step-btn"
                                         aria-label="Tambah jumlah pengunjung"
-                                        disabled={jumlah >= batasMaks}
-                                        onClick={() => setJumlah((n) => ubahJumlah(n, 1, batasMaks))}
+                                        disabled={jumlah >= maksDinamis}
+                                        onClick={() => setJumlah((n) => ubahJumlah(n, 1, maksDinamis))}
                                     >
                                         +
                                     </button>
@@ -246,7 +273,7 @@ export default function PaketDetail({
                                 Lanjut isi data ↗
                             </Button>
 
-                            <p className="pdt__catatan-cta">{CATATAN_KUOTA}</p>
+                            <p className="pdt__catatan-cta">{isLive ? CATATAN_KUOTA_LIVE : CATATAN_KUOTA}</p>
                         </aside>
                     </div>
 

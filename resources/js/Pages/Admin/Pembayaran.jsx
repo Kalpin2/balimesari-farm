@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
+import FormField from '../../Components/FormField';
 import PEMBAYARAN from '../../mock/pembayaran';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
@@ -91,6 +92,8 @@ export default function Pembayaran({ pembayaranList }) {
         return awal.length ? awal[0].id_pembayaran : null;
     });
     const [memproses, setMemproses] = useState(false);
+    const [alasanTolak, setAlasanTolak] = useState('');
+    const [gambarGagal, setGambarGagal] = useState(false);
 
     const hitungan = hitungStatus(sumber);
     const daftar = saringStatus(sumber, tab);
@@ -104,8 +107,16 @@ export default function Pembayaran({ pembayaranList }) {
 
     function pilihTab(key) {
         setTab(key);
+        setGambarGagal(false);
+        setAlasanTolak('');
         const baru = saringStatus(sumber, key);
         setTerpilihId(baru.length ? baru[0].id_pembayaran : null);
+    }
+
+    function pilihItem(id) {
+        setTerpilihId(id);
+        setGambarGagal(false);
+        setAlasanTolak('');
     }
 
     function jalankanAksi(aksi) {
@@ -113,9 +124,12 @@ export default function Pembayaran({ pembayaranList }) {
 
         router.visit(`/admin/pembayaran/${terpilih.id_pembayaran}/${aksi}`, {
             method: 'post',
-            data: aksi === 'reject' ? { alasan: 'Bukti pembayaran ditolak admin.' } : {},
+            data: aksi === 'reject'
+                ? { alasan: alasanTolak.trim() || 'Bukti pembayaran ditolak admin.' }
+                : {},
             preserveScroll: true,
             onStart: () => setMemproses(true),
+            onSuccess: () => setAlasanTolak(''),
             onFinish: () => setMemproses(false),
         });
     }
@@ -156,20 +170,22 @@ export default function Pembayaran({ pembayaranList }) {
                         ))}
                     </div>
 
-                    <div className="pby__bar-aksi">
-                        <Button
-                            variant="secondary"
-                            className="pby__massal"
-                            disabled
-                            aria-disabled="true"
-                            aria-describedby="pby-massal-hint"
-                        >
-                            Verifikasi massal
-                        </Button>
-                        <span id="pby-massal-hint" className="sr-only">
-                            Mode prototipe — verifikasi massal belum tersimpan.
-                        </span>
-                    </div>
+                    {!isLive ? (
+                        <div className="pby__bar-aksi">
+                            <Button
+                                variant="secondary"
+                                className="pby__massal"
+                                disabled
+                                aria-disabled="true"
+                                aria-describedby="pby-massal-hint"
+                            >
+                                Verifikasi massal
+                            </Button>
+                            <span id="pby-massal-hint" className="sr-only">
+                                Mode prototipe — verifikasi massal belum tersimpan.
+                            </span>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="pby__grid">
@@ -211,7 +227,7 @@ export default function Pembayaran({ pembayaranList }) {
                                                     type="button"
                                                     className="pby__kode"
                                                     aria-pressed={aktif}
-                                                    onClick={() => setTerpilihId(b.id_pembayaran)}
+                                                    onClick={() => pilihItem(b.id_pembayaran)}
                                                 >
                                                     {kodeTampil}
                                                 </button>
@@ -255,14 +271,24 @@ export default function Pembayaran({ pembayaranList }) {
                                         <>
                                             <p className="pby__foto-jdl">Bukti pembayaran</p>
                                             {terpilih.has_bukti && terpilih.bukti_url ? (
-                                                <a
-                                                    href={terpilih.bukti_url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="pby__foto-ket"
-                                                >
-                                                    Buka berkas bukti privat
-                                                </a>
+                                                <>
+                                                    {!gambarGagal ? (
+                                                        <img
+                                                            src={terpilih.bukti_url}
+                                                            alt={`Bukti pembayaran ${terpilih.kode}`}
+                                                            className="pby__foto-img"
+                                                            onError={() => setGambarGagal(true)}
+                                                        />
+                                                    ) : null}
+                                                    <a
+                                                        href={terpilih.bukti_url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="pby__foto-ket"
+                                                    >
+                                                        Buka berkas bukti privat
+                                                    </a>
+                                                </>
                                             ) : (
                                                 <p className="pby__foto-ket">Metode bayar di lokasi (tanpa berkas bukti).</p>
                                             )}
@@ -291,7 +317,26 @@ export default function Pembayaran({ pembayaranList }) {
                                             <span className="pby__dl-waktu">{waktuLengkap(terpilih.waktu_bayar)}</span>
                                         </dd>
                                     </div>
+                                    {isLive && terpilih.catatan ? (
+                                        <div className="pby__dl-row">
+                                            <dt>Catatan pengunjung</dt>
+                                            <dd>{terpilih.catatan}</dd>
+                                        </div>
+                                    ) : null}
                                 </dl>
+
+                                {isLive && terpilih.status === 'menunggu' ? (
+                                    <div className="pby__alasan">
+                                        <FormField
+                                            id="pby-alasan"
+                                            name="alasan"
+                                            label="Alasan penolakan (opsional)"
+                                            placeholder="Contoh: nominal transfer belum sesuai."
+                                            value={alasanTolak}
+                                            onChange={(e) => setAlasanTolak(e.target.value)}
+                                        />
+                                    </div>
+                                ) : null}
 
                                 <div className="pby__aksi">
                                     {isLive ? (

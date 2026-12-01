@@ -73,7 +73,7 @@ class JadwalSeeder extends Seeder
 
         foreach ($template as $row) {
             $paket = $paketByName->get($row['nama_paket']);
-            if (!$paket) {
+            if (! $paket) {
                 continue;
             }
 
