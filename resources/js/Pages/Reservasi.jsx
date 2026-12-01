@@ -142,7 +142,7 @@ export function validasiData({ nama, hp, email, setuju }) {
     return { ok: Object.keys(galat).length === 0, galat };
 }
 
-export function ringkasPesanan({ paket, jadwal, jumlah }) {
+export function ringkasPesanan({ paket, jadwal, jumlah, isLive = false }) {
     const n = Number(jumlah);
     const jumlahTampil = Number.isInteger(n) && n > 0 ? n : 0;
     const hargaSatuan = Number(paket?.harga || 0);
@@ -172,17 +172,23 @@ export function ringkasPesanan({ paket, jadwal, jumlah }) {
         jadwalTeks: jadwal
             ? `${tanggalPanjang(jadwal.tanggal)} · sesi ${labelSesi(jadwal.jam_mulai).toLowerCase()}`
             : 'Jadwal belum dipilih',
-        baris: [
-            { label: `${jumlahTampil} orang × harga paket`, nilai: 'Harga menyusul' },
-            { label: 'Tiket masuk kebun', nilai: '[ISI]' },
-            { label: 'Biaya layanan', nilai: '[ISI]' },
-        ],
-        total: 'Harga menyusul',
+        baris: isLive
+            ? [
+                { label: `${jumlahTampil} orang × harga paket`, nilai: 'Pilih paket dahulu' },
+                { label: 'Tiket masuk kebun', nilai: 'Termasuk paket' },
+                { label: 'Biaya layanan', nilai: 'Rp0' },
+            ]
+            : [
+                { label: `${jumlahTampil} orang × harga paket`, nilai: 'Harga menyusul' },
+                { label: 'Tiket masuk kebun', nilai: '[ISI]' },
+                { label: 'Biaya layanan', nilai: '[ISI]' },
+            ],
+        total: isLive ? 'Pilih paket dahulu' : 'Harga menyusul',
     };
 }
 
 export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false, bmf = null }) {
-    const ringkas = ringkasPesanan({ paket, jadwal, jumlah });
+    const ringkas = ringkasPesanan({ paket, jadwal, jumlah, isLive });
     const kebijakanTeks = bmf?.kebijakan_batal
         || (isLive
             ? 'Kebijakan pembatalan dan penjadwalan ulang mengikuti ketentuan pengelola.'

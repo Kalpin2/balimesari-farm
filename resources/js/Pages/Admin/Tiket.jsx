@@ -184,11 +184,17 @@ export default function Tiket({ tiketList }) {
                         terhubung ke basis data.
                     </p>
                 ) : flashSuccess ? (
-                    <p className="tkta__note" role="status">{flashSuccess}</p>
+                    <p className="ui-flash" role="status">
+                        <Icon name="check" size={16} />
+                        {flashSuccess}
+                    </p>
                 ) : null}
 
                 {isLive && errors.status ? (
-                    <p className="ui-field__error" role="alert">{errors.status}</p>
+                    <p className="ui-flash ui-flash--error" role="alert">
+                        <Icon name="alert" size={16} />
+                        {errors.status}
+                    </p>
                 ) : null}
 
                 <div className="tkta__bar">
@@ -286,7 +292,14 @@ export default function Tiket({ tiketList }) {
                                     })
                                 ) : (
                                     <tr>
-                                        <td colSpan="6">Tidak ada tiket yang cocok dengan saringan ini.</td>
+                                        <td colSpan="6" className="td-empty">
+                                            <div className="ui-empty">
+                                                <span className="ui-empty__icon" aria-hidden="true">
+                                                    <Icon name="ticket" size={18} />
+                                                </span>
+                                                <p className="ui-empty__text">Tidak ada tiket yang cocok dengan saringan ini.</p>
+                                            </div>
+                                        </td>
                                     </tr>
                                 )}
                             </tbody>
@@ -381,7 +394,7 @@ export default function Tiket({ tiketList }) {
                                                 Tandai digunakan
                                             </Button>
                                             <Button
-                                                variant="secondary"
+                                                variant="danger"
                                                 disabled={terpilih.status !== 'aktif' || memproses}
                                                 onClick={() => ubahStatusTiket('batal')}
                                             >
@@ -399,7 +412,7 @@ export default function Tiket({ tiketList }) {
                                                 Tandai digunakan — Segera hadir
                                             </Button>
                                             <Button
-                                                variant="secondary"
+                                                variant="danger"
                                                 disabled
                                                 aria-disabled="true"
                                                 aria-describedby="tkta-aksi-hint"
@@ -414,7 +427,12 @@ export default function Tiket({ tiketList }) {
                                 </div>
                             </>
                         ) : (
-                            <p className="tkta__kosong">Tidak ada tiket untuk ditampilkan pratinjaunya.</p>
+                            <div className="ui-empty">
+                                <span className="ui-empty__icon" aria-hidden="true">
+                                    <Icon name="ticket" size={18} />
+                                </span>
+                                <p className="ui-empty__text">Tidak ada tiket untuk ditampilkan pratinjaunya.</p>
+                            </div>
                         )}
                     </section>
                 </div>

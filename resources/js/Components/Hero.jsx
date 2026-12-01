@@ -33,19 +33,21 @@ export default function Hero() {
                     <div className="hero__sub">
                         <div className="hero__lead">
                             <p className="hero__eyebrow">Agrowisata · Kesiman, Denpasar Timur</p>
-                            <p className="hero__tag">Kebun anggur, sayur, lele, dan kambing</p>
-                        </div>
-
-                        <div className="hero__right">
-                            <p className="hero__tag">Wisata keluarga dan edukasi anak di Denpasar Timur</p>
+                            <p className="hero__tag">
+                                Kebun anggur, sayur, lele, dan kambing — wisata keluarga &amp; edukasi anak di Denpasar Timur.
+                            </p>
                             <div className="hero__actions">
-                                <Button variant="primary" href="/reservasi">
-                                    Reservasi
+                                <Button variant="primary" href="/reservasi" className="hero__cta-primary">
+                                    Reservasi sekarang
                                 </Button>
-                                <Button variant="secondary" href="#paket">
+                                <Button variant="secondary" href="#paket" className="hero__cta-secondary">
                                     Lihat paket
                                 </Button>
                             </div>
+                        </div>
+
+                        <div className="hero__right">
+                            <p className="hero__meta-note">Jadwal sesi terukur · Kuota real-time</p>
                         </div>
                     </div>
                 </div>

@@ -130,26 +130,26 @@ export default function PaketDetail({
                         <p className="pdt__meta">{paket.meta || PAKET[0].meta}</p>
                     </header>
 
-                    <figure className="pdt__media" aria-label={paket.foto || paket.nama_paket}>
-                        {paket.gambar ? (
-                            <Photo
-                                ratio="3/2"
-                                src={paket.gambar}
-                                label={paket.foto || paket.nama_paket}
-                                alt={paket.alt || `${paket.nama_paket} di Bali Mesari Farm`}
-                                loading="eager"
-                                className="pdt__media-img"
-                            />
-                        ) : (
-                            <div className="pdt__media-box" aria-hidden="true" />
-                        )}
-                        <figcaption className="pdt__media-cap">
-                            {paket.gambarCap || PAKET[0].gambarCap}
-                        </figcaption>
-                    </figure>
-
                     <div className="pdt__grid">
                         <article className="pdt__konten">
+                            <figure className="pdt__media" aria-label={paket.foto || paket.nama_paket}>
+                                {paket.gambar ? (
+                                    <Photo
+                                        ratio="3/2"
+                                        src={paket.gambar}
+                                        label={paket.foto || paket.nama_paket}
+                                        alt={paket.alt || `${paket.nama_paket} di Bali Mesari Farm`}
+                                        loading="eager"
+                                        className="pdt__media-img"
+                                    />
+                                ) : (
+                                    <div className="pdt__media-box" aria-hidden="true" />
+                                )}
+                                <figcaption className="pdt__media-cap">
+                                    {paket.gambarCap || PAKET[0].gambarCap}
+                                </figcaption>
+                            </figure>
+
                             <section className="pdt__blok" aria-labelledby="pdt-tentang">
                                 <h2 id="pdt-tentang" className="pdt__label">
                                     TENTANG PAKET
@@ -282,6 +282,24 @@ export default function PaketDetail({
                             [CONTOH] Halaman ini memakai data dummy di resources/js/mock/paket.js — foto, jadwal sesi, dan sisa kuota masih contoh prototipe.
                         </p>
                     ) : null}
+                </div>
+
+                <div className="pdt__mobile-bar" role="region" aria-label="Aksi cepat pemesanan">
+                    <div className="pdt__mobile-bar-info">
+                        <span className="pdt__mobile-bar-label">Total ({jumlah} org)</span>
+                        <span className="pdt__mobile-bar-val">{labelTotal}</span>
+                    </div>
+                    <Button
+                        variant="primary"
+                        href={
+                            isLive
+                                ? `/reservasi?paket=${encodeURIComponent(paket.slug)}${sesiAktif ? `&jadwal=${encodeURIComponent(sesiAktif)}` : ''}&jumlah=${jumlah}`
+                                : '/reservasi'
+                        }
+                        className="pdt__mobile-bar-cta"
+                    >
+                        Lanjut isi data ↗
+                    </Button>
                 </div>
             </main>
             <Footer />
