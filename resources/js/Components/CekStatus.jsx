@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import useCekStatusScene from '../hooks/useCekStatusScene';
 import Icon from './Icon';
 import Button from './Button';
 import Photo from './Photo';
@@ -37,7 +38,11 @@ export function periksaKode(nilai) {
 }
 
 export default function CekStatus() {
-    const [kode, setKode] = useState('');
+    const sectionRef = useRef(null);
+    useCekStatusScene(sectionRef);
+    const page = usePage();
+    const demo = page?.props?.demo;
+    const [kode, setKode] = useState(demo?.enabled ? (demo.cekKode || 'BMF-001') : '');
     const [hasil, setHasil] = useState(null);
 
     function kirim(e) {
@@ -52,7 +57,7 @@ export default function CekStatus() {
     const salah = hasil && !hasil.ok;
 
     return (
-        <section id="cek-status" data-8b-section="contact" className="cek-sec" aria-labelledby="cek-title">
+        <section ref={sectionRef} id="cek-status" data-8b-section="contact" className="cek-sec" aria-labelledby="cek-title">
             <figure className="cek__bg ct__room">
                 <Photo
                     ratio="3/2"

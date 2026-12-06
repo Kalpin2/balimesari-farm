@@ -69,7 +69,7 @@ export default function Galeri() {
             <div className="gal__head-wrap">
                 <header className="ui-section__head gal__head work__head">
                     <p className="ui-section__eyebrow">Galeri kegiatan</p>
-                    <h2 id="galeri-title">Yang dikerjakan di kebun</h2>
+                    <h2 id="galeri-title" data-8b-motion="lift">Yang dikerjakan di kebun</h2>
                     <p className="ui-section__intro">
                         Enam kegiatan utama yang bisa dilihat dan dicoba pengunjung selama berada di Bali Mesari Farm.
                     </p>

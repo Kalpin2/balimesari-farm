@@ -309,6 +309,7 @@ export default function Reservasi({
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const bmf = page?.props?.bmf || null;
+    const demo = page?.props?.demo;
     const isLive = Array.isArray(paketList) && Array.isArray(jadwalList);
     const sumberPaket = isLive ? paketList : PAKET;
     const sumberJadwal = isLive ? jadwalList : JADWAL;
@@ -317,17 +318,28 @@ export default function Reservasi({
         ? (prefill?.id_jadwal ? 3 : (prefill?.id_paket ? 2 : langkahAwal))
         : langkahAwal;
 
+    const demoPaketId = demo?.enabled ? (sumberPaket[0]?.id_paket ?? null) : null;
+    const initPaket = isLive ? (prefill?.id_paket ?? demoPaketId) : null;
+    const demoJadwalId = demo?.enabled && initPaket
+        ? (jadwalPaket(initPaket, sumberJadwal).find((j) => Number(j.sisa_kuota) > 0)?.id_jadwal ?? null)
+        : null;
+    const initJadwal = isLive ? (prefill?.id_jadwal ?? demoJadwalId) : null;
+
     // Urutan state: langkah aktif + paket + jadwal + jumlah + data pengunjung + setuju.
     const [langkah, setLangkah] = useState(initialLangkah);
-    const [idPaket, setIdPaket] = useState(isLive ? (prefill?.id_paket ?? null) : null);
-    const [idJadwal, setIdJadwal] = useState(isLive ? (prefill?.id_jadwal ?? null) : null);
-    const [jumlah, setJumlah] = useState(isLive && prefill?.jumlah ? String(prefill.jumlah) : '1');
-    const [nama, setNama] = useState('');
-    const [hp, setHp] = useState('');
-    const [email, setEmail] = useState('');
-    const [instansi, setInstansi] = useState('');
-    const [catatan, setCatatan] = useState('');
-    const [setuju, setSetuju] = useState(false);
+    const [idPaket, setIdPaket] = useState(initPaket);
+    const [idJadwal, setIdJadwal] = useState(initJadwal);
+    const [jumlah, setJumlah] = useState(
+        isLive && prefill?.jumlah
+            ? String(prefill.jumlah)
+            : (demo?.enabled ? (demo.reservasi?.jumlah || '2') : '1')
+    );
+    const [nama, setNama] = useState(demo?.enabled ? (demo.reservasi?.nama || 'I Made Demo') : '');
+    const [hp, setHp] = useState(demo?.enabled ? (demo.reservasi?.hp || '081234567890') : '');
+    const [email, setEmail] = useState(demo?.enabled ? (demo.reservasi?.email || 'made.demo@balimesarifarm.test') : '');
+    const [instansi, setInstansi] = useState(demo?.enabled ? (demo.reservasi?.instansi || 'Keluarga / Umum') : '');
+    const [catatan, setCatatan] = useState(demo?.enabled ? (demo.reservasi?.catatan || '') : '');
+    const [setuju, setSetuju] = useState(Boolean(demo?.enabled));
     const [sentuh, setSentuh] = useState({});
     const [sedangKirim, setSedangKirim] = useState(false);
 
@@ -343,8 +355,14 @@ export default function Reservasi({
     function pilihPaket(idBaru) {
         const idNum = Number(idBaru) || null;
         setIdPaket(idNum);
-        setIdJadwal(null);
-        setJumlah('1');
+        if (demo?.enabled && idNum) {
+            const firstAvail = jadwalPaket(idNum, sumberJadwal).find((j) => Number(j.sisa_kuota) > 0);
+            setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
+            setJumlah(demo.reservasi?.jumlah || '2');
+        } else {
+            setIdJadwal(null);
+            setJumlah('1');
+        }
     }
 
     function pilihJadwal(idBaru) {

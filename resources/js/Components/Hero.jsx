@@ -27,7 +27,15 @@ export default function Hero() {
             <div className="hero__hold op__hold">
                 <div className="hero__top op__top">
                     <h1 className="hero__mark op__mark" id="opening-title">
-                        Bali Mesari Farm
+                        <span className="op__w op__w--1">
+                            <span className="op__word">Bali</span>
+                        </span>{' '}
+                        <span className="op__and">
+                            <span className="op__and-in">Mesari</span>
+                        </span>{' '}
+                        <span className="op__w op__w--2">
+                            <span className="op__word">Farm</span>
+                        </span>
                     </h1>
 
                     <div className="hero__sub">
@@ -53,16 +61,19 @@ export default function Hero() {
                 </div>
 
                 <figure className="hero__media op__photo">
-                    <Photo
-                        ratio="3/2"
-                        src="/images/hero/pintu-masuk.jpg"
-                        label="Foto: Pintu Masuk Bali Mesari Farm"
-                        alt="Pintu masuk dan jalur hijau kebun agrowisata Bali Mesari Farm di Denpasar Timur"
-                        loading="eager"
-                        decoding="sync"
-                        fetchPriority="high"
-                        className="hero__ph"
-                    />
+                    <div className="op__drift">
+                        <Photo
+                            ratio="3/2"
+                            src="/images/hero/pintu-masuk.jpg"
+                            label="Foto: Pintu Masuk Bali Mesari Farm"
+                            alt="Pintu masuk dan jalur hijau kebun agrowisata Bali Mesari Farm di Denpasar Timur"
+                            loading="eager"
+                            decoding="sync"
+                            fetchPriority="high"
+                            className="hero__ph"
+                        />
+                    </div>
+                    <span className="hero__scrim op__scrim" aria-hidden="true" />
                 </figure>
             </div>
 
@@ -73,7 +84,12 @@ export default function Hero() {
                         Bali Mesari Farm menerima kunjungan perorangan, keluarga, dan rombongan sekolah. Setiap kunjungan
                         memakai jadwal sesi, jadi jumlah pengunjung per sesi terukur dan sisa kuota tetap terbaca.
                     </p>
-                    <p className="hero__script op__ribbon" aria-hidden="true" data-8b-motion="ribbon">
+                    <p
+                        className="hero__script op__ribbon"
+                        aria-hidden="true"
+                        data-8b-motion="ribbon"
+                        data-ribbon-managed="true"
+                    >
                         dari kebun untuk keluarga
                     </p>
                     <p className="hero__close">

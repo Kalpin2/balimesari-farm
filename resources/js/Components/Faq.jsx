@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import Icon from './Icon';
 
 /*
  * FAQ statis (T4 — sinkron geometri 1:1):
@@ -74,7 +73,7 @@ export default function Faq() {
             <div className="ui-section__inner faq__layout">
                 <header className="faq__head fq__head">
                     <p className="ui-section__eyebrow">Pertanyaan umum</p>
-                    <h2 id="faq-title">Hal yang sering ditanyakan</h2>
+                    <h2 id="faq-title" data-8b-motion="lift">Hal yang sering ditanyakan</h2>
                     <p className="ui-section__intro">
                         Jawaban singkat untuk hal yang paling sering ditanyakan pengunjung sebelum berkunjung.
                     </p>
@@ -91,6 +90,7 @@ export default function Faq() {
                                 className={isOpen ? 'faq__item fq__item faq__item--open' : 'faq__item fq__item'}
                                 key={item.q}
                             >
+                                <span className="faq__line fq__line" aria-hidden="true" data-8b-motion="rule" />
                                 <h3 className="faq__heading">
                                     <button
                                         id={btnId}
@@ -101,9 +101,7 @@ export default function Faq() {
                                         onClick={() => toggle(i)}
                                     >
                                         <span>{item.q}</span>
-                                        <span className="faq__icon" aria-hidden="true">
-                                            <Icon name={isOpen ? 'minus' : 'plus'} size={20} />
-                                        </span>
+                                        <span className="faq__sign" aria-hidden="true" />
                                     </button>
                                 </h3>
 

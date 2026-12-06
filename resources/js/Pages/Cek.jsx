@@ -394,9 +394,18 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const bmf = page?.props?.bmf || null;
+    const demo = page?.props?.demo;
 
-    const [kode, setKode] = useState(initialKode);
-    const [email, setEmail] = useState('');
+    const demoEmailByKode = (k) => {
+        const up = normalKode(k);
+        if (up === 'BMF-002') return demo?.bayarEmail || 'sari.demo@balimesarifarm.test';
+        if (up === 'BMF-003') return demo?.ulasanEmail || 'putu.demo@balimesarifarm.test';
+        return demo?.cekEmail || 'budi.demo@balimesarifarm.test';
+    };
+
+    const defaultKode = initialKode || (demo?.enabled ? (demo.cekKode || 'BMF-001') : '');
+    const [kode, setKode] = useState(defaultKode);
+    const [email, setEmail] = useState(demo?.enabled ? demoEmailByKode(defaultKode) : '');
     const [hasilLokal, setHasilLokal] = useState(null);
     const [memuat, setMemuat] = useState(false);
 

@@ -104,14 +104,19 @@ export default function Create({
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const demo = page?.props?.demo;
 
-    const [inputNomor, setInputNomor] = useState(isLive ? initialKode : nomorAwal);
-    const [inputEmail, setInputEmail] = useState(isLive ? initialEmail : '');
+    const [inputNomor, setInputNomor] = useState(
+        isLive ? (initialKode || (demo?.enabled ? (demo.ulasanKode || 'BMF-003') : '')) : nomorAwal
+    );
+    const [inputEmail, setInputEmail] = useState(
+        isLive ? (initialEmail || (demo?.enabled ? (demo.ulasanEmail || 'putu.demo@balimesarifarm.test') : '')) : ''
+    );
     const [tiketAktifLokal, setTiketAktifLokal] = useState(() => (isLive ? null : cariTiketUlasan(nomorAwal)));
     const [galatCari, setGalatCari] = useState(null);
 
-    const [rating, setRating] = useState(0);
-    const [komentar, setKomentar] = useState('');
+    const [rating, setRating] = useState(demo?.enabled ? (demo.ulasanRating || 5) : 0);
+    const [komentar, setKomentar] = useState(demo?.enabled ? (demo.ulasanKomentar || '') : '');
     const [galatForm, setGalatForm] = useState({});
     const [terkirimLokal, setTerkirimLokal] = useState(null);
     const [mengirim, setMengirim] = useState(false);

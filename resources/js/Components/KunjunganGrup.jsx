@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { usePage } from '@inertiajs/react';
 import useKunjunganGrupScene from '../hooks/useKunjunganGrupScene';
 import Photo from './Photo';
@@ -72,7 +72,6 @@ const FOTO = [
 
 export default function KunjunganGrup() {
     const sectionRef = useRef(null);
-    const [expanded, setExpanded] = useState(false);
     const page = usePage();
     const bmf = page?.props?.bmf;
     const isLive = bmf !== undefined;
@@ -87,26 +86,13 @@ export default function KunjunganGrup() {
 
     useKunjunganGrupScene(sectionRef);
 
-    const canExpandCollage = () =>
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches;
-
-    function handleKeyDown(e) {
-        if (!canExpandCollage()) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setExpanded((prev) => !prev);
-        }
-    }
-
     return (
         <section ref={sectionRef} id="grup" data-8b-section="events" className="ui-section grp" aria-labelledby="grup-title">
             <div className="ui-section__inner">
                 <div className="grp__head ev__head">
                     <header className="grp__title ev__title">
                         <p className="ui-section__eyebrow">Kunjungan grup</p>
-                        <h2 id="grup-title">Datang berombongan</h2>
+                        <h2 id="grup-title" data-8b-motion="lift">Datang berombongan</h2>
                     </header>
 
                     <div className="grp__side ev__side">
@@ -143,28 +129,8 @@ export default function KunjunganGrup() {
                 </div>
 
                 <ul
-                    className={expanded ? 'grp__board ev__board grp__board--open' : 'grp__board ev__board'}
-                    tabIndex={0}
-                    role="region"
+                    className="grp__board ev__board"
                     aria-label="Kolase foto kunjungan grup"
-                    onMouseEnter={() => {
-                        if (canExpandCollage()) setExpanded(true);
-                    }}
-                    onMouseLeave={() => {
-                        if (canExpandCollage()) setExpanded(false);
-                    }}
-                    onFocus={() => {
-                        if (canExpandCollage()) setExpanded(true);
-                    }}
-                    onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget)) {
-                            setExpanded(false);
-                        }
-                    }}
-                    onClick={() => {
-                        if (canExpandCollage()) setExpanded((prev) => !prev);
-                    }}
-                    onKeyDown={handleKeyDown}
                 >
                     {FOTO.map((item) => (
                         <li className="grp__ph ev__ph" key={item.label}>
@@ -173,8 +139,8 @@ export default function KunjunganGrup() {
                                 src={item.src}
                                 label={item.label}
                                 alt={item.alt}
-                                loading="lazy"
-                                decoding="async"
+                                loading="eager"
+                                decoding="sync"
                                 className="grp__img"
                             />
                         </li>
