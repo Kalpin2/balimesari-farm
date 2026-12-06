@@ -51,7 +51,7 @@ export default function Jadwal({ jadwalList, paketList }) {
                 <div className="jdw__left">
                     <header className="jdw__head">
                         <p className="jdw__eyebrow">Jadwal kunjungan</p>
-                        <h2 id="jadwal-title" className="jdw__title">
+                        <h2 id="jadwal-title" className="jdw__title" data-8b-motion="lift">
                             Pilih tanggal dan sesi
                         </h2>
                         <p className="jdw__intro">
@@ -84,6 +84,7 @@ export default function Jadwal({ jadwalList, paketList }) {
 
                                 return (
                                     <li className={penuh ? 'jdw__row jdw__row--penuh' : 'jdw__row'} key={j.id_jadwal}>
+                                        <span className="jdw__line" aria-hidden="true" data-8b-motion="rule" />
                                         <time className="jdw__date" dateTime={j.tanggal}>
                                             {labelTanggal(j.tanggal)}
                                         </time>

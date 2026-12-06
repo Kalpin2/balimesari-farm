@@ -39,6 +39,7 @@ export default function Navigation() {
     const navRef = useRef(null);
     const page = usePage();
     const url = page?.url || '/';
+    const demo = page?.props?.demo;
     const diBeranda = url === '/' || url.startsWith('/?') || url.startsWith('/#');
 
     useNavMotion(navRef);
@@ -117,6 +118,21 @@ export default function Navigation() {
                     </details>
                 </div>
             </div>
+
+            {demo?.enabled ? (
+                <div className="demo-bar" role="region" aria-label="Navigasi cepat mode demo">
+                    <div className="demo-bar__inner">
+                        <span className="demo-bar__tag">MODE DEMO · Semua form terisi otomatis</span>
+                        <nav className="demo-bar__links" aria-label="Pintasan halaman demo">
+                            <Link href="/reservasi">Reservasi</Link>
+                            <Link href="/cek">Cek BMF-001</Link>
+                            <Link href="/pembayaran/BMF-002">Bayar BMF-002</Link>
+                            <Link href="/ulasan">Ulasan BMF-003</Link>
+                            <Link href="/admin/login">Admin Panel</Link>
+                        </nav>
+                    </div>
+                </div>
+            ) : null}
         </header>
     );
 }

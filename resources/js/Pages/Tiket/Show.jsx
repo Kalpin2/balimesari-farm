@@ -106,7 +106,14 @@ export default function Show({
 }) {
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
-    const [emailVerif, setEmailVerif] = useState('');
+    const demo = page?.props?.demo;
+    const demoTiketEmail = () => {
+        const up = String(kode || '').trim().toUpperCase();
+        if (up === 'BMF-002') return demo?.bayarEmail || 'sari.demo@balimesarifarm.test';
+        if (up === 'BMF-003') return demo?.ulasanEmail || 'putu.demo@balimesarifarm.test';
+        return demo?.cekEmail || 'budi.demo@balimesarifarm.test';
+    };
+    const [emailVerif, setEmailVerif] = useState(demo?.enabled ? demoTiketEmail() : '');
 
     const data = isLive
         ? (dataTiket

@@ -1,0 +1,50 @@
+# Render Blueprint — 1 klik deploy demo 24/7 Bali Mesari Farm (Gratis, nyala walau laptop mati)
+services:
+  - type: web
+    name: bali-mesari-farm-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: Bali Mesari Farm
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_DEMO_MODE
+        value: "true"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_TIMEZONE
+        value: Asia/Makassar
+      - key: APP_LOCALE
+        value: id
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: DB_DATABASE
+        value: /var/www/html/database/database.sqlite
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: SEED_ADMIN_USERNAME
+        value: superadmin
+      - key: SEED_ADMIN_PASSWORD
+        value: supersebenarnya#2026
+      - key: BMF_OPENING_HOURS
+        value: Setiap hari, 08.00–17.00 WITA
+      - key: BMF_WHATSAPP
+        value: "0812-3456-7890 (Demo)"
+      - key: BMF_EMAIL
+        value: halo@balimesarifarm.id
+      - key: BMF_BANK_INFO
+        value: BCA 1234567890 a.n. Bali Mesari Farm (Demo)
+      - key: BMF_QRIS_INFO
+        value: QRIS resmi Bali Mesari Farm (Demo)
+      - key: BMF_ONSITE_INFO
+        value: Bayar di loket masuk Kelurahan Kesiman sebelum sesi dimulai

@@ -1,19 +1,22 @@
 import { useEffect } from 'react';
-import { MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeMobileReveal, observeScrollProgress, watchMedia } from './motion';
+import { clamp01, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
- * T22 — Alur Reservasi: Pinned Horizontal Timeline Track (5 Panel Full-Width):
- * - Desktop >= 1024px: native CSS `position: sticky` pada .dusk__stage + tinggi runway pada .dusk__run,
+ * T22 — Alur Reservasi: Pinned Horizontal Timeline Track (scene:hours):
+ * - Aktif di desktop DAN mobile (selama prefers-reduced-motion: no-preference),
+ *   persis mengikuti referensi 8B Moth & Marigold.
+ * - Native CSS `position: sticky` pada .dusk__stage + tinggi runway pada .dusk__run,
  *   lalu menggeser .dusk__track horizontal via GPU translate3d sesuai progres scroll.
- * - Mobile <= 1023px: 5 panel tampil vertikal bertumpuk rapi tanpa horizontal overflow, dengan
- *   reveal masuk compositor-only ringan pada .alr__panel-inner saat masuk viewport.
+ * - Dilengkapi internal parallax di panel 2–5: nomor tahap (.dusk__hour) meluncur
+ *   masuk dari kanan (28% -> 0%) dan foto (.dusk__ph img) pan + zoom (1.28 -> 1.0),
+ *   serta script penutup (.alr__script) meluncur horizontal di panel terakhir.
  */
 export default function useAlurScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
+        return watchMedia(MQ_MOTION, () => {
             const run = section.querySelector('.dusk__run');
             const stage = section.querySelector('.dusk__stage');
             const track = section.querySelector('.dusk__track');
@@ -21,11 +24,18 @@ export default function useAlurScene(sectionRef) {
             const ribbon = section.querySelector('.alr__script[data-8b-motion="ribbon"]');
             if (!run || !stage || !track || panels.length < 2) return undefined;
 
+            const panelLayers = panels.map((panel) => ({
+                hour: panel.querySelector('.dusk__hour'),
+                img: panel.querySelector('.dusk__ph img'),
+            }));
+
             section.setAttribute('data-alur-pin', 'true');
 
             const syncHeight = () => {
-                const scrollSpan = Math.max(1, stage.offsetWidth * (panels.length - 1));
-                run.style.minHeight = `${stage.offsetHeight + scrollSpan}px`;
+                const stageH = stage.offsetHeight || window.innerHeight || 800;
+                const stepSpan = Math.max(360, Math.round(stageH * 0.82));
+                const scrollSpan = stepSpan * (panels.length - 1);
+                run.style.minHeight = `${stageH + scrollSpan}px`;
             };
 
             syncHeight();
@@ -36,8 +46,9 @@ export default function useAlurScene(sectionRef) {
                 resizeObserver.observe(stage);
             }
 
-            let ribbonShown = false;
-            const maxTranslatePercent = (panels.length - 1) * 100;
+            const lastIdx = panels.length - 1;
+            const maxTranslatePercent = lastIdx * 100;
+
             const stopObserver = observeScrollProgress(
                 run,
                 (rect) => {
@@ -48,13 +59,28 @@ export default function useAlurScene(sectionRef) {
                     const xPercent = -maxTranslatePercent * progress;
                     track.style.transform = `translate3d(${xPercent.toFixed(3)}%, 0, 0)`;
 
-                    if (ribbon && !ribbonShown && progress >= 0.82) {
-                        ribbonShown = true;
-                        ribbon.style.opacity = '1';
-                        ribbon.style.transform = 'translate3d(0, 0, 0)';
+                    const panelPos = progress * lastIdx;
+                    for (let idx = 1; idx < panels.length; idx += 1) {
+                        const local = clamp01(panelPos - (idx - 1));
+                        const { hour, img } = panelLayers[idx];
+                        if (hour) {
+                            const hx = (1 - local) * 28;
+                            hour.style.transform = `translate3d(${hx.toFixed(2)}%, 0, 0)`;
+                        }
+                        if (img) {
+                            const ix = (1 - local) * -12;
+                            const scale = 1 + (1 - local) * 0.28;
+                            img.style.transform = `translate3d(${ix.toFixed(2)}%, 0, 0) scale(${scale.toFixed(4)})`;
+                        }
+                    }
+
+                    if (ribbon) {
+                        const rLocal = clamp01((panelPos - (lastIdx - 0.85)) / 0.85);
+                        const rx = (1 - rLocal) * 28;
+                        ribbon.style.transform = `translate3d(${rx.toFixed(2)}%, 0, 0)`;
                     }
                 },
-                '240px 0px'
+                { rootMargin: '280px 0px' }
             );
 
             return () => {
@@ -62,25 +88,13 @@ export default function useAlurScene(sectionRef) {
                 if (resizeObserver) resizeObserver.disconnect();
                 run.style.minHeight = '';
                 track.style.transform = '';
+                panelLayers.forEach(({ hour, img }) => {
+                    if (hour) hour.style.transform = '';
+                    if (img) img.style.transform = '';
+                });
+                if (ribbon) ribbon.style.transform = '';
                 section.removeAttribute('data-alur-pin');
             };
         });
-
-        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
-            const inners = [...section.querySelectorAll('.alr__panel-inner')];
-            if (!inners.length) return undefined;
-
-            return observeMobileReveal(inners, {
-                y: 18,
-                opacity: 0.88,
-                staggerMs: 45,
-                durationMs: 520,
-            });
-        });
-
-        return () => {
-            stopDesktop();
-            stopMobile();
-        };
     }, [sectionRef]);
 }

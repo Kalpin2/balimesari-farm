@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import SeoHead from '../../Components/SeoHead';
 import Card from '../../Components/Card';
 import FormField from '../../Components/FormField';
@@ -12,9 +12,11 @@ import Button from '../../Components/Button';
  * pengunjung. Hanya wordmark teks + kartu form + jalan kembali ke beranda.
  */
 export default function Login() {
+    const page = usePage();
+    const demoAdmin = page?.props?.demo?.enabled ? page.props.demo.admin : null;
     const { data, setData, post, processing, errors } = useForm({
-        username: '',
-        password: '',
+        username: demoAdmin?.username || '',
+        password: demoAdmin?.password || '',
     });
 
     function submit(e) {

@@ -67,7 +67,7 @@ export default function JarakLokasi() {
             <div className="ui-section__inner">
                 <header className="ui-section__head jrk__head gr__head">
                     <p className="ui-section__eyebrow">Akses &amp; jarak</p>
-                    <h2 id="jarak-title">Jarak ke Bali Mesari Farm</h2>
+                    <h2 id="jarak-title" data-8b-motion="lift">Jarak ke Bali Mesari Farm</h2>
                     <p className="ui-section__intro">
                         {isLive ? (
                             'Berlokasi di Kelurahan Kesiman, Kecamatan Denpasar Timur, Bali. Estimasi jarak di bawah sebagai gambaran rute dari beberapa titik di Bali selatan dan tengah.'

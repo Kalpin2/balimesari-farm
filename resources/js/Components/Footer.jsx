@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import useFooterScene from '../hooks/useFooterScene';
 
 /*
  * Footer statis (T3, T5, T15):
@@ -10,11 +12,13 @@ import { Link, usePage } from '@inertiajs/react';
 const year = new Date().getFullYear();
 
 export default function Footer() {
+    const footerRef = useRef(null);
     const page = usePage();
     const url = page?.url || '/';
     const bmf = page?.props?.bmf;
     const isLive = bmf !== undefined;
     const diBeranda = url === '/' || url.startsWith('/?') || url.startsWith('/#');
+    useFooterScene(footerRef, diBeranda);
     const ke = (hash) => (diBeranda ? hash : `/${hash}`);
 
     const kodePosTeks = bmf?.kode_pos
@@ -25,7 +29,7 @@ export default function Footer() {
     const emailTeks = bmf?.email || (isLive ? 'Via halaman Cek Status' : '[ISI]');
 
     return (
-        <footer id="footer" data-8b-section="footer" className="ft">
+        <footer ref={footerRef} id="footer" data-8b-section="footer" className="ft">
             <div className="ft__motif" aria-hidden="true">
                 <span className="ft__block ft__block--1" />
                 <span className="ft__block ft__block--2" />

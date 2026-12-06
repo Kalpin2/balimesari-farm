@@ -43,6 +43,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Interactive Demo Mode
+    |--------------------------------------------------------------------------
+    |
+    | When enabled (APP_DEMO_MODE=true), public and admin forms are prefilled
+    | with seeded demo values so reviewers/friends can explore all flows in
+    | one click. Keep false in real production.
+    |
+    */
+
+    'demo_mode' => (bool) env('APP_DEMO_MODE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

@@ -28,7 +28,12 @@ export default function Paket({ paketList }) {
     const [activeIdx, setActiveIdx] = useState(0);
     const sectionRef = useRef(null);
 
-    usePaketScene(sectionRef, activeIdx, setActiveIdx);
+    const { previewIndex } = usePaketScene(sectionRef, activeIdx, setActiveIdx);
+
+    const handleSelect = (idx) => {
+        setActiveIdx(idx);
+        previewIndex(idx);
+    };
 
     return (
         <section
@@ -56,8 +61,8 @@ export default function Paket({ paketList }) {
                                     src={p.gambar}
                                     label={p.foto || `Foto: ${p.nama_paket}`}
                                     alt={p.alt || `${p.nama_paket} di Bali Mesari Farm`}
-                                    loading="lazy"
-                                    decoding="async"
+                                    loading="eager"
+                                    decoding="sync"
                                     className="paket__ph"
                                 />
                             </figure>
@@ -68,7 +73,7 @@ export default function Paket({ paketList }) {
                 <div className="paket__content">
                     <header className="ui-section__head paket__head bench__head">
                         <p className="ui-section__eyebrow">Pilih kunjunganmu</p>
-                        <h2 id="paket-title">Empat paket wisata kebun</h2>
+                        <h2 id="paket-title" data-8b-motion="lift">Empat paket wisata kebun</h2>
                         <p className="ui-section__intro">
                             {isLive
                                 ? 'Setiap paket menyusuri bagian kebun yang berbeda. Semua paket aktif siap dipilih sesuai jadwal sesi.'
@@ -85,9 +90,9 @@ export default function Paket({ paketList }) {
                                 <li
                                     className={isActive ? 'paket__row bench__row paket__row--active' : 'paket__row bench__row'}
                                     key={p.id_paket}
-                                    onMouseEnter={() => setActiveIdx(i)}
-                                    onFocus={() => setActiveIdx(i)}
-                                    onClick={() => setActiveIdx(i)}
+                                    onMouseEnter={() => handleSelect(i)}
+                                    onFocus={() => handleSelect(i)}
+                                    onClick={() => handleSelect(i)}
                                 >
                                     <div className="paket__row-head">
                                         <span className="paket__num" aria-hidden="true">

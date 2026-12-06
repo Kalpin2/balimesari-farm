@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import useUlasanScene from '../hooks/useUlasanScene';
 import Section from './Section';
 import Photo from './Photo';
 import Button from './Button';
@@ -9,10 +11,13 @@ import Button from './Button';
  * - Tanpa avatar/foto profil kecil dan tetap tanpa testimoni palsu (keadaan kosong jujur).
  */
 export default function Ulasan({ ulasanList }) {
+    const sectionRef = useRef(null);
+    useUlasanScene(sectionRef);
     const adaUlasan = Array.isArray(ulasanList) && ulasanList.length > 0;
 
     return (
         <Section
+            ref={sectionRef}
             id="ulasan"
             data-8b-section="notes"
             eyebrow="Ulasan pengunjung"

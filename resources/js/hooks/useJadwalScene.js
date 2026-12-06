@@ -1,53 +1,47 @@
 import { useEffect } from 'react';
-import { MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeMobileReveal, observeScrollProgress, watchMedia } from './motion';
+import { easeInOutQuad, easeOutQuad, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
- * T19 — Jadwal/Workshop: Center-Outward Slit Photo Reveal:
- * - Desktop >= 1024px: foto besar kolom kanan (.sc__ph) membuka simetris dari celah tengah:
- *   clip-path: inset(0% 45% 0% 45%) -> inset(0% 0% 0% 0%) sesuai progres scroll.
- * - Mobile <= 1023px: entrance lift compositor-only ringan pada foto & daftar jadwal.
+ * T19 — Jadwal/Workshop: Center-Outward Slit Photo Reveal + Inner Zoom (effect:window):
+ * - Aktif di desktop DAN mobile (selama prefers-reduced-motion: no-preference),
+ *   persis mengikuti referensi 8B Moth & Marigold.
+ * - Kontainer foto (.jdw__media) membuka simetris dari celah tengah:
+ *   clip-path: inset(0% 42% 0% 42%) -> inset(0% 0% 0% 0%) sesuai progres scroll,
+ *   sembari foto di dalamnya (.sc__ph / img) zoom halus dari scale(1.18) -> scale(1).
  */
 export default function useJadwalScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
-            const photo = section.querySelector('.sc__ph');
-            if (!photo) return undefined;
+        return watchMedia(MQ_MOTION, () => {
+            const media = section.querySelector('.jdw__media');
+            const img = media?.querySelector('img') || section.querySelector('.sc__ph');
+            const target = media || img;
+            if (!target) return undefined;
 
             const stopObserver = observeScrollProgress(
-                photo,
-                (rect, vh) => (vh * 0.86 - rect.top) / Math.max(1, vh * 0.51),
+                target,
+                (rect, vh) => (vh * 0.88 - rect.top) / Math.max(1, vh * 0.52),
                 (progress) => {
-                    const insetX = (1 - progress) * 45;
-                    photo.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}%)`;
-                }
+                    const insetX = (1 - easeInOutQuad(progress)) * 42;
+                    target.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}%)`;
+
+                    if (img && img !== target) {
+                        const scale = 1 + (1 - easeOutQuad(progress)) * 0.18;
+                        img.style.transform = `scale(${scale.toFixed(4)})`;
+                    }
+                },
+                { rootMargin: '320px 0px' }
             );
 
             return () => {
                 stopObserver();
-                photo.style.clipPath = '';
+                target.style.clipPath = '';
+                if (img && img !== target) {
+                    img.style.transform = '';
+                }
             };
         });
-
-        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
-            const photo = section.querySelector('.sc__ph');
-            const rows = [...section.querySelectorAll('.jdw__row')];
-            const targets = [photo, ...rows].filter(Boolean);
-            if (!targets.length) return undefined;
-
-            return observeMobileReveal(targets, {
-                y: 18,
-                opacity: 0.86,
-                staggerMs: 40,
-                durationMs: 520,
-            });
-        });
-
-        return () => {
-            stopDesktop();
-            stopMobile();
-        };
     }, [sectionRef]);
 }

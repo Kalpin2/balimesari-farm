@@ -130,6 +130,7 @@ export default function Pembayaran({
     const serverErrors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
     const bmf = page?.props?.bmf;
+    const demo = page?.props?.demo;
 
     const isLive = pesanan !== undefined || needsVerification !== undefined;
     const metodeList = isLive
@@ -182,14 +183,21 @@ export default function Pembayaran({
             : null)
         : cariPesananBayar(kode);
 
+    const demoBayarEmail = () => {
+        const up = String(kode || '').trim().toUpperCase();
+        if (up === 'BMF-001') return demo?.cekEmail || 'budi.demo@balimesarifarm.test';
+        if (up === 'BMF-003') return demo?.ulasanEmail || 'putu.demo@balimesarifarm.test';
+        return demo?.bayarEmail || 'sari.demo@balimesarifarm.test';
+    };
+
     const [metodeId, setMetodeId] = useState(
         pesanan?.pembayaran?.metode && metodeList.some((m) => m.id === pesanan.pembayaran.metode)
             ? pesanan.pembayaran.metode
-            : metodeList[0].id
+            : (demo?.enabled ? 'lokasi' : metodeList[0].id)
     );
     const [berkas, setBerkas] = useState(null);
     const [namaBerkas, setNamaBerkas] = useState('');
-    const [emailVerif, setEmailVerif] = useState(pesanan?.email || '');
+    const [emailVerif, setEmailVerif] = useState(pesanan?.email || (demo?.enabled ? demoBayarEmail() : ''));
     const [galat, setGalat] = useState(null);
     const [menungguVerifikasi, setMenungguVerifikasi] = useState(false);
     const [mengirim, setMengirim] = useState(false);

@@ -1,38 +1,42 @@
 import { useEffect } from 'react';
-import { MQ_DESKTOP_MOTION, MQ_MOBILE_MOTION, observeMobileReveal, observeScrollProgress, watchMedia } from './motion';
+import { easeOutQuad, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
- * T16 & T24 — Galeri: 3-Column Parallax Convergence Grid (edge-to-edge 3x2):
- * - Di desktop >= 1024px: kolom tengah mulai lebih tinggi (y negatif) dibanding
- *   kolom kiri & kanan, lalu merata sejajar menjadi grid editorial 3x2 saat di-scroll.
- * - Di mobile <= 1023px: staggered entrance lift compositor-only pada tiap item galeri.
+ * T16 & T24 — Galeri: Multi-Column Parallax Convergence Grid (scene:drift):
+ * - Aktif di desktop (3 kolom: [16vh, -9vh, 26vh]) DAN mobile (2 kolom: [14vh, -8vh]),
+ *   persis mengikuti referensi 8B Moth & Marigold.
+ * - Kolom mulai tergeser vertikal dramatis saat masuk viewport, lalu merata sejajar
+ *   menjadi grid editorial rapat saat di-scroll ke tengah layar (reversibel).
  */
 export default function useGaleriScene(sectionRef) {
     useEffect(() => {
         const section = sectionRef?.current;
         if (!section) return undefined;
 
-        const stopDesktop = watchMedia(MQ_DESKTOP_MOTION, () => {
+        return watchMedia(MQ_MOTION, () => {
             const grid = section.querySelector('.work__grid');
             const items = [...section.querySelectorAll('.work__item')];
             if (!grid || !items.length) return undefined;
-
-            const offsets = [20, -28, 24];
 
             const stopObserver = observeScrollProgress(
                 grid,
                 (rect, vh) => {
                     const startY = vh;
-                    const endCenterY = vh * 0.55;
-                    const total = startY - (endCenterY - rect.height * 0.5);
-                    return (startY - rect.top) / Math.max(1, total);
+                    const endTop = vh * 0.55 - rect.height * 0.5;
+                    return (startY - rect.top) / Math.max(1, startY - endTop);
                 },
-                (progress) => {
+                (progress, _rect, vh, vw) => {
+                    const eased = easeOutQuad(progress);
+                    const pattern = vw >= 768 ? [16, -9, 26] : [14, -8];
+                    const cols = pattern.length;
+
                     items.forEach((item, index) => {
-                        const y = (1 - progress) * offsets[index % 3];
+                        const offsetVh = pattern[index % cols];
+                        const y = (1 - eased) * (offsetVh / 100) * vh;
                         item.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
                     });
-                }
+                },
+                { rootMargin: '360px 0px' }
             );
 
             return () => {
@@ -42,22 +46,5 @@ export default function useGaleriScene(sectionRef) {
                 });
             };
         });
-
-        const stopMobile = watchMedia(MQ_MOBILE_MOTION, () => {
-            const items = [...section.querySelectorAll('.work__item')];
-            if (!items.length) return undefined;
-
-            return observeMobileReveal(items, {
-                y: 18,
-                opacity: 0.85,
-                staggerMs: 55,
-                durationMs: 520,
-            });
-        });
-
-        return () => {
-            stopDesktop();
-            stopMobile();
-        };
     }, [sectionRef]);
 }
