@@ -1,0 +1,16 @@
+/vendor
+/node_modules
+/design-new
+/t24-assets-kit
+/docs
+/tests
+/.git
+/.github
+/.agents
+/.claude
+/.env
+/.env.*
+/public/hot
+/storage/logs/*
+*.mp4
+*.zip
