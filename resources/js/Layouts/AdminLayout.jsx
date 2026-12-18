@@ -25,13 +25,12 @@ import { tutupMenu } from '../Components/Navigation';
  * di tahap UI, disetujui pemilik.
  */
 const MENU = [
-    { label: 'Dashboard', href: '/admin/dashboard', icon: 'check' },
-    { label: 'Paket', href: '/admin/paket', icon: 'ticket' },
-    { label: 'Pengunjung', href: '/admin/pengunjung', icon: 'user' },
+    { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
+    { label: 'Paket', href: '/admin/paket', icon: 'package' },
     { label: 'Jadwal', href: '/admin/jadwal', icon: 'calendar' },
+    { label: 'Reservasi & Pembayaran', href: '/admin/pembayaran', icon: 'credit-card' },
     { label: 'Tiket', href: '/admin/tiket', icon: 'ticket' },
-    { label: 'Pembayaran', href: '/admin/pembayaran', icon: 'info' },
-    { label: 'Laporan', href: '/admin/laporan', icon: 'info' },
+    { label: 'Laporan', href: '/admin/laporan', icon: 'chart' },
 ];
 
 function MenuAdmin({ ariaLabel, onKlik }) {

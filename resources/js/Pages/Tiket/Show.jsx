@@ -333,7 +333,7 @@ export default function Show({
                             </h2>
                             <p className="tkt__kosong-teks">
                                 {isLive
-                                    ? `E-tiket untuk kode ${kode} hanya terbit setelah pembayaran diverifikasi admin dan status menjadi lunas.`
+                                    ? `E-tiket untuk kode ${kode} otomatis terbit setelah pembayaran melalui Midtrans berhasil dan status menjadi lunas.`
                                     : (
                                         <>
                                             Kode <strong>{kode}</strong> tidak cocok dengan data contoh yang tersedia. E-tiket

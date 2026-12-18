@@ -28,7 +28,7 @@ class AdminLaporanController extends Controller
     public function index(Request $request): Response
     {
         $all = Pemesanan::query()
-            ->with(['jadwal.paketWisata'])
+            ->with(['jadwal.paketWisata', 'pembayaran'])
             ->orderByDesc('tanggal_pemesanan')
             ->get();
 
@@ -67,7 +67,11 @@ class AdminLaporanController extends Controller
 
         foreach ($filtered as $p) {
             $totalPengunjung += (int) $p->jumlah_pengunjung;
-            $pendapatanBaris = $p->status === 'lunas' ? (float) $p->total_biaya : 0.0;
+            $statusBayar = $p->pembayaran?->status;
+            $isRefundedOrCancelled = in_array($statusBayar, ['refunded', 'cancelled', 'expired', 'ditolak'], true);
+            $pendapatanBaris = ($p->status === 'lunas' && ! $isRefundedOrCancelled)
+                ? (float) $p->total_biaya
+                : 0.0;
             $totalPendapatan += $pendapatanBaris;
 
             $day = (int) substr((string) $p->tanggal_pemesanan, 8, 2);

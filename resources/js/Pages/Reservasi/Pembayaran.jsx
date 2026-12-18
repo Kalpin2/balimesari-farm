@@ -12,9 +12,9 @@ import JADWAL from '../../mock/jadwal';
 import PAKET from '../../mock/paket';
 
 /*
- * H14 + B04 + Midtrans Snap — Halaman publik Pembayaran (/pembayaran & /pembayaran/{kode}).
- * Mendukung pembayaran otomatis via Midtrans Snap (Sandbox/Production), sinkronisasi status aktif,
- * pembatalan pesanan pending/unpaid, serta fallback unggah bukti bayar manual.
+ * H14 + Midtrans Snap — Halaman publik Pembayaran (/pembayaran & /pembayaran/{kode}).
+ * Alur pembayaran 100% melalui Midtrans Snap (QRIS, VA, GoPay, ShopeePay, Kartu Kredit)
+ * dengan verifikasi otomatis, sinkronisasi status aktif, dan pembatalan pesanan pending.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
@@ -22,44 +22,7 @@ const BULAN = [
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-export const METODE_BAYAR = [
-    {
-        id: 'transfer',
-        nama: 'Transfer Bank [CONTOH]',
-        ringkas: 'Transfer manual ke rekening pengelola, lalu unggah bukti bayar.',
-        tujuan: '[ISI: nama bank, nomor rekening, dan nama pemilik rekening]',
-        butuhBukti: true,
-        langkah: [
-            'Lakukan transfer sesuai total tagihan ke rekening resmi Bali Mesari Farm ([ISI: rekening]).',
-            'Cantumkan kode pemesanan pada berita transfer agar mudah diverifikasi admin.',
-            'Simpan tangkapan layar atau foto struk, lalu pilih berkasnya di bagian unggah bukti di bawah.',
-        ],
-    },
-    {
-        id: 'qris',
-        nama: 'QRIS [CONTOH]',
-        ringkas: 'Pindai QRIS resmi pengelola dan unggah bukti transaksi berhasil.',
-        tujuan: '[ISI: kode QRIS resmi Bali Mesari Farm]',
-        butuhBukti: true,
-        langkah: [
-            'Buka aplikasi perbankan atau dompet digital yang mendukung QRIS.',
-            'Pindai kode QRIS resmi Bali Mesari Farm ([ISI: QRIS]) dan masukkan nominal sesuai tagihan.',
-            'Simpan bukti transaksi berhasil, lalu pilih berkasnya pada kontrol unggah bukti di bawah.',
-        ],
-    },
-    {
-        id: 'lokasi',
-        nama: 'Bayar di Lokasi [CONTOH]',
-        ringkas: 'Konfirmasi rencana pembayaran langsung saat kedatangan.',
-        tujuan: '[ISI: ketentuan pembayaran di loket pintu masuk]',
-        butuhBukti: false,
-        langkah: [
-            'Tunjukkan kode pemesanan kepada petugas di loket pintu masuk Kelurahan Kesiman.',
-            'Selesaikan pembayaran sebelum sesi kunjungan dimulai ([ISI: batas waktu check-in]).',
-            'Konfirmasi metode ini di bawah agar pesanan tercatat menunggu verifikasi pengelola.',
-        ],
-    },
-];
+const METODE_MIDTRANS_BADGES = ['QRIS', 'Virtual Account', 'GoPay', 'ShopeePay', 'Kartu Kredit'];
 
 export function kodeBooking(idPemesanan) {
     if (idPemesanan == null) return '[ISI]';
@@ -102,20 +65,6 @@ export function cariPesananBayar(kode) {
     };
 }
 
-export function validasiPembayaran(metodeId, namaBerkas) {
-    if (metodeId === 'midtrans') {
-        return { ok: true, metode: { id: 'midtrans', butuhBukti: false } };
-    }
-    const metode = METODE_BAYAR.find((m) => m.id === metodeId) || null;
-    if (!metode) {
-        return { ok: false, pesan: 'Pilih salah satu metode pembayaran terlebih dahulu.' };
-    }
-    if (metode.butuhBukti && !String(namaBerkas || '').trim()) {
-        return { ok: false, pesan: 'Pilih berkas bukti pembayaran (JPG, PNG, atau PDF) terlebih dahulu.' };
-    }
-    return { ok: true, metode };
-}
-
 function formatTotal(nilai) {
     const angka = Number(nilai);
     if (!angka || Number.isNaN(angka) || angka <= 0) return 'Harga menyusul';
@@ -127,12 +76,14 @@ function formatPaymentType(type) {
     return String(type).replace(/_/g, ' ').toUpperCase();
 }
 
-function badgeMeta(status, isMidtrans) {
+function badgeMeta(status) {
     switch (status) {
         case 'paid':
             return { cls: 'verified', icon: 'check', label: 'LUNAS (OTOMATIS)' };
         case 'verified':
             return { cls: 'verified', icon: 'check', label: 'TERVERIFIKASI' };
+        case 'refund_requested':
+            return { cls: 'menunggu', icon: 'clock', label: 'PENGAJUAN REFUND DIPROSES' };
         case 'pending':
             return { cls: 'menunggu', icon: 'clock', label: 'MENUNGGU PEMBAYARAN' };
         case 'expired':
@@ -144,11 +95,7 @@ function badgeMeta(status, isMidtrans) {
         case 'ditolak':
             return { cls: 'ditolak', icon: 'alert', label: 'DITOLAK' };
         default:
-            return {
-                cls: 'menunggu',
-                icon: 'clock',
-                label: isMidtrans ? 'MENUNGGU PEMBAYARAN' : 'MENUNGGU VERIFIKASI',
-            };
+            return { cls: 'menunggu', icon: 'clock', label: 'MENUNGGU PEMBAYARAN' };
     }
 }
 
@@ -157,73 +104,15 @@ export default function Pembayaran({
     pesanan,
     needsVerification,
     verificationFailed = false,
-    submissionToken = '',
     midtrans,
 }) {
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
-    const bmf = page?.props?.bmf;
     const demo = page?.props?.demo;
 
     const isLive = pesanan !== undefined || needsVerification !== undefined;
-    const midtransEnabled = Boolean(isLive && midtrans?.enabled && midtrans?.client_key && midtrans?.snap_url);
-
-    const metodeList = isLive
-        ? [
-            ...(midtransEnabled ? [{
-                id: 'midtrans',
-                nama: 'Pembayaran Online (Midtrans Snap)',
-                ringkas: 'QRIS, Virtual Account, GoPay, ShopeePay, Kartu Kredit — verifikasi otomatis & e-tiket langsung terbit.',
-                tujuan: midtrans.is_production
-                    ? 'Pembayaran aman diproses langsung oleh Midtrans Payment Gateway.'
-                    : 'Mode Sandbox Midtrans — gunakan simulator pembayaran Midtrans untuk pengujian.',
-                butuhBukti: false,
-                isMidtrans: true,
-                langkah: [
-                    'Klik tombol "Bayar Sekarang" di bawah untuk membuka popup pembayaran Midtrans Snap.',
-                    'Pilih metode pembayaran favorit Anda (QRIS, Virtual Account, E-Wallet, atau Kartu).',
-                    'Setelah pembayaran berhasil, status pesanan terverifikasi otomatis dan e-tiket langsung aktif.',
-                ],
-            }] : []),
-            {
-                id: 'transfer',
-                nama: 'Transfer Bank (Manual)',
-                ringkas: 'Transfer manual ke rekening resmi pengelola, lalu unggah bukti bayar.',
-                tujuan: bmf?.bank_info || 'Transfer ke rekening resmi Bali Mesari Farm (hubungi loket/pengelola bila belum tertera).',
-                butuhBukti: true,
-                langkah: [
-                    `Lakukan transfer sesuai total tagihan ke ${bmf?.bank_info || 'rekening resmi Bali Mesari Farm'}.`,
-                    'Cantumkan kode pemesanan pada berita transfer agar mudah diverifikasi admin.',
-                    'Simpan tangkapan layar atau foto struk, lalu unggah berkasnya di bagian di bawah ini.',
-                ],
-            },
-            {
-                id: 'qris',
-                nama: 'QRIS (Manual)',
-                ringkas: 'Pindai QRIS resmi pengelola dan unggah bukti transaksi berhasil.',
-                tujuan: bmf?.qris_info || 'QRIS resmi Bali Mesari Farm (tersedia di loket / pengelola).',
-                butuhBukti: true,
-                langkah: [
-                    'Buka aplikasi perbankan atau dompet digital yang mendukung QRIS.',
-                    `Pindai ${bmf?.qris_info || 'kode QRIS resmi Bali Mesari Farm'} dan masukkan nominal sesuai tagihan.`,
-                    'Simpan bukti transaksi berhasil, lalu unggah berkasnya pada kontrol di bawah.',
-                ],
-            },
-            {
-                id: 'lokasi',
-                nama: 'Bayar di Lokasi',
-                ringkas: 'Konfirmasi rencana pembayaran langsung saat kedatangan.',
-                tujuan: bmf?.lokasi_info || 'Pembayaran langsung di loket pintu masuk Kelurahan Kesiman sebelum sesi dimulai.',
-                butuhBukti: false,
-                langkah: [
-                    'Tunjukkan kode pemesanan kepada petugas di loket pintu masuk Kelurahan Kesiman.',
-                    'Selesaikan pembayaran paling lambat 10 menit sebelum sesi kunjungan dimulai.',
-                    'Konfirmasi metode ini di bawah agar pesanan tercatat menunggu verifikasi pengelola.',
-                ],
-            },
-        ]
-        : METODE_BAYAR;
+    const midtransReady = Boolean(isLive && midtrans?.enabled && midtrans?.client_key && midtrans?.snap_url);
 
     const data = isLive
         ? (pesanan
@@ -242,58 +131,29 @@ export default function Pembayaran({
         return demo?.bayarEmail || 'sari.demo@balimesarifarm.test';
     };
 
-    const [metodeId, setMetodeId] = useState(() => {
-        if (pesanan?.pembayaran?.metode && metodeList.some((m) => m.id === pesanan.pembayaran.metode)) {
-            return pesanan.pembayaran.metode;
-        }
-        if (midtransEnabled) return 'midtrans';
-        return demo?.enabled ? 'lokasi' : metodeList[0].id;
-    });
-    const [berkas, setBerkas] = useState(null);
-    const [namaBerkas, setNamaBerkas] = useState('');
     const [emailVerif, setEmailVerif] = useState(pesanan?.email || (demo?.enabled ? demoBayarEmail() : ''));
     const [galat, setGalat] = useState(null);
     const [infoBanner, setInfoBanner] = useState(null);
-    const [menungguVerifikasi, setMenungguVerifikasi] = useState(false);
     const [mengirim, setMengirim] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const [cancelling, setCancelling] = useState(false);
-    const [ubahUlang, setUbahUlang] = useState(false);
 
     useEffect(() => {
-        if (midtransEnabled && data) {
+        if (midtransReady && data) {
             loadMidtransSnap(midtrans.snap_url, midtrans.client_key).catch(() => {
-                // Akan dicoba muat ulang saat tombol bayar diklik.
+                // Akan dicoba muat ulang saat tombol Bayar Sekarang diklik.
             });
         }
-    }, [midtransEnabled, midtrans?.snap_url, midtrans?.client_key, Boolean(data)]);
+    }, [midtransReady, midtrans?.snap_url, midtrans?.client_key, Boolean(data)]);
 
-    const metodeAktif = metodeList.find((m) => m.id === metodeId) || metodeList[0];
     const pembayaranServer = isLive ? pesanan?.pembayaran : null;
-    const isMidtransPayment = Boolean(pembayaranServer?.is_midtrans);
-    const isReservationPending = isLive && data?.status === 'menunggu'
-        && !['paid', 'verified', 'refunded', 'cancelled', 'expired'].includes(pembayaranServer?.status || '');
-    const isReservationCancelled = isLive && data?.status === 'batal';
+    const currentStatus = pembayaranServer?.status || (data?.status === 'batal' ? 'cancelled' : 'unpaid');
+    const isFinalPaid = ['paid', 'verified', 'refund_requested'].includes(currentStatus);
+    const isFinalClosed = ['expired', 'cancelled', 'ditolak', 'refunded'].includes(currentStatus) || data?.status === 'batal';
+    const isPendingOrder = isLive && data?.status === 'menunggu' && !isFinalPaid && !isFinalClosed;
+    const hasActiveSnapOrder = Boolean(pembayaranServer?.midtrans_order_id && currentStatus === 'pending');
 
-    const showStatusPanel = isLive
-        ? (Boolean(pembayaranServer) && !ubahUlang) || isReservationCancelled
-        : menungguVerifikasi;
-
-    const currentStatus = pembayaranServer?.status || (isReservationCancelled ? 'cancelled' : 'menunggu');
-    const badge = badgeMeta(currentStatus, isMidtransPayment);
-
-    function pilihMetode(id) {
-        setMetodeId(id);
-        setGalat(null);
-        setInfoBanner(null);
-    }
-
-    function pilihBerkas(e) {
-        const file = e.target.files?.[0] || null;
-        setBerkas(file);
-        setNamaBerkas(file ? file.name : '');
-        setGalat(null);
-    }
+    const badge = badgeMeta(currentStatus);
 
     function verifikasiAkses(e) {
         e.preventDefault();
@@ -319,11 +179,10 @@ export default function Pembayaran({
             if (res.status === 'paid') {
                 setInfoBanner('Pembayaran terverifikasi otomatis! E-tiket Anda sudah terbit.');
             } else if (res.status === 'pending' && !silent) {
-                setInfoBanner('Status transaksi masih menunggu pembayaran. Selesaikan pembayaran pada metode yang dipilih.');
+                setInfoBanner('Transaksi masih menunggu penyelesaian pembayaran.');
             } else if ((res.status === 'expired' || res.status === 'cancelled') && !silent) {
                 setInfoBanner('Transaksi telah kedaluwarsa atau dibatalkan.');
             }
-            setUbahUlang(false);
             router.reload({ only: ['pesanan'], preserveScroll: true });
         } catch (err) {
             if (!silent) {
@@ -334,7 +193,7 @@ export default function Pembayaran({
         }
     }
 
-    async function bayarDenganMidtrans(forceNew = false) {
+    async function bayarDenganMidtrans() {
         if (!isLive || !data?.id_pemesanan || mengirim) return;
         setGalat(null);
         setInfoBanner(null);
@@ -345,7 +204,6 @@ export default function Pembayaran({
                 reservation_id: data.id_pemesanan,
                 kode: data.kode,
                 email: data.email || emailVerif,
-                force_new: forceNew,
             });
 
             const snap = await loadMidtransSnap(
@@ -394,7 +252,6 @@ export default function Pembayaran({
                 email: data.email || emailVerif,
             });
             setInfoBanner(res.message || 'Pesanan berhasil dibatalkan.');
-            setUbahUlang(false);
             router.reload({ only: ['pesanan'], preserveScroll: true });
         } catch (err) {
             setGalat(err.message || 'Gagal membatalkan pesanan.');
@@ -403,45 +260,7 @@ export default function Pembayaran({
         }
     }
 
-    function konfirmasi(e) {
-        e.preventDefault();
-
-        if (isLive && metodeId === 'midtrans') {
-            bayarDenganMidtrans(false);
-            return;
-        }
-
-        const cek = validasiPembayaran(metodeId, namaBerkas);
-        if (!cek.ok) {
-            setGalat(cek.pesan);
-            return;
-        }
-
-        if (!isLive) {
-            setGalat(null);
-            setMenungguVerifikasi(true);
-            return;
-        }
-
-        if (mengirim) return;
-
-        setGalat(null);
-        router.visit(`/pembayaran/${encodeURIComponent(kode)}`, {
-            method: 'post',
-            data: {
-                email: data?.email || emailVerif,
-                metode: metodeId,
-                bukti_bayar: berkas,
-                idempotency_key: submissionToken,
-            },
-            preserveScroll: true,
-            onStart: () => setMengirim(true),
-            onSuccess: () => setUbahUlang(false),
-            onFinish: () => setMengirim(false),
-        });
-    }
-
-    const galatGabung = galat || serverErrors.bukti_bayar || serverErrors.email || serverErrors.metode || serverErrors.pembayaran;
+    const galatGabung = galat || serverErrors.email || serverErrors.pembayaran;
 
     return (
         <>
@@ -461,12 +280,7 @@ export default function Pembayaran({
                     <header className="pby2__head">
                         <p className="pby2__eyebrow">Langkah 4 dari 5 · Pembayaran</p>
                         <h1 className="pby2__judul">Pembayaran reservasi</h1>
-                        {!isLive ? (
-                            <p className="pby2__note">
-                                [CONTOH] Halaman ini mode prototipe memakai data dummy — metode resmi, nomor rekening, dan
-                                unggah berkas sungguhan dihubungkan pada tahap backend.
-                            </p>
-                        ) : infoBanner ? (
+                        {infoBanner ? (
                             <p className="pby2__note" role="status">{infoBanner}</p>
                         ) : flashSuccess ? (
                             <p className="pby2__note" role="status">{flashSuccess}</p>
@@ -508,63 +322,44 @@ export default function Pembayaran({
                     ) : data ? (
                         <div className="pby2__grid">
                             <div className="pby2__main">
-                                {showStatusPanel ? (
+                                {isFinalPaid || isFinalClosed ? (
                                     <section className="pby2__status" role="status" aria-labelledby="pby2-status-judul">
                                         <span className={`pby2__badge pby2__badge--${badge.cls}`}>
                                             <Icon name={badge.icon} size={14} />
                                             {badge.label}
                                         </span>
                                         <h2 id="pby2-status-judul" className="pby2__status-judul">
-                                            {!isLive
-                                                ? 'Prototipe: bukti pembayaran tidak diunggah ke server'
-                                                : currentStatus === 'paid'
-                                                    ? 'Pembayaran Anda telah lunas & terverifikasi otomatis'
-                                                    : currentStatus === 'verified'
-                                                        ? 'Pembayaran Anda telah diverifikasi admin'
-                                                        : currentStatus === 'refunded'
-                                                            ? 'Pembayaran telah di-refund'
-                                                            : currentStatus === 'expired'
-                                                                ? 'Batas waktu pembayaran telah kedaluwarsa'
-                                                                : currentStatus === 'cancelled'
-                                                                    ? 'Pesanan telah dibatalkan'
-                                                                    : currentStatus === 'ditolak'
-                                                                        ? 'Bukti pembayaran ditolak admin'
-                                                                        : isMidtransPayment
-                                                                            ? 'Menunggu penyelesaian pembayaran Midtrans'
-                                                                            : 'Bukti pembayaran menunggu verifikasi admin'}
+                                            {currentStatus === 'paid' || currentStatus === 'verified'
+                                                ? 'Pembayaran Anda telah lunas & terverifikasi otomatis'
+                                                : currentStatus === 'refund_requested'
+                                                    ? 'Pengajuan refund Anda sedang diproses admin'
+                                                    : currentStatus === 'refunded'
+                                                        ? 'Pembayaran telah di-refund'
+                                                        : currentStatus === 'expired'
+                                                            ? 'Batas waktu pembayaran telah kedaluwarsa'
+                                                            : 'Pesanan telah dibatalkan'}
                                         </h2>
                                         <p className="pby2__status-teks">
-                                            {!isLive ? (
-                                                <>
-                                                    Pada sistem aktif nanti, bukti pembayaran untuk kode{' '}
-                                                    <strong>{data.kode}</strong> masuk ke antrean verifikasi admin.
-                                                </>
-                                            ) : currentStatus === 'paid' || currentStatus === 'verified' ? (
+                                            {currentStatus === 'paid' || currentStatus === 'verified' ? (
                                                 <>
                                                     Pembayaran untuk kode <strong>{data.kode}</strong> telah diterima.
                                                     E-tiket Anda sudah terbit dan siap ditunjukkan saat kedatangan.
+                                                </>
+                                            ) : currentStatus === 'refund_requested' ? (
+                                                <>
+                                                    Pengajuan refund untuk <strong>{data.kode}</strong> sedang ditinjau oleh admin
+                                                    {pembayaranServer?.refund_reason ? ` (${pembayaranServer.refund_reason})` : ''}.
+                                                    E-tiket tetap aktif selama menunggu keputusan.
                                                 </>
                                             ) : currentStatus === 'refunded' ? (
                                                 <>
                                                     Dana untuk pesanan <strong>{data.kode}</strong> telah diproses refund oleh admin
                                                     {pembayaranServer?.refund_reason ? ` (${pembayaranServer.refund_reason})` : ''}.
                                                 </>
-                                            ) : ['expired', 'cancelled', 'ditolak'].includes(currentStatus) ? (
+                                            ) : (
                                                 <>
                                                     Pemesanan <strong>{data.kode}</strong> tidak aktif dan kuota sesi telah
                                                     dikembalikan. Silakan buat reservasi baru apabila ingin menjadwalkan ulang kunjungan.
-                                                </>
-                                            ) : isMidtransPayment ? (
-                                                <>
-                                                    Selesaikan pembayaran Anda melalui Midtrans Snap untuk kode{' '}
-                                                    <strong>{data.kode}</strong>. Setelah berhasil, status akan berubah otomatis
-                                                    menjadi lunas dan e-tiket langsung terbit.
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Status pembayaran untuk kode <strong>{data.kode}</strong> tercatat dalam
-                                                    antrean verifikasi pengelola. Setelah diverifikasi, e-tiket dapat diakses
-                                                    di halaman cek status.
                                                 </>
                                             )}
                                         </p>
@@ -573,31 +368,21 @@ export default function Pembayaran({
                                             <div className="pby2__dl-row">
                                                 <dt>Metode pembayaran</dt>
                                                 <dd>
-                                                    {isMidtransPayment
-                                                        ? `Midtrans${pembayaranServer?.payment_type ? ` (${formatPaymentType(pembayaranServer.payment_type)})` : ''}`
-                                                        : metodeAktif.nama}
+                                                    {pembayaranServer?.payment_type
+                                                        ? `Midtrans (${formatPaymentType(pembayaranServer.payment_type)})`
+                                                        : 'Midtrans Snap'}
                                                 </dd>
                                             </div>
-                                            {isMidtransPayment && pembayaranServer?.midtrans_order_id ? (
+                                            {pembayaranServer?.midtrans_order_id ? (
                                                 <div className="pby2__dl-row">
                                                     <dt>Order ID Midtrans</dt>
                                                     <dd>{pembayaranServer.midtrans_order_id}</dd>
                                                 </div>
                                             ) : null}
-                                            {isMidtransPayment && pembayaranServer?.midtrans_transaction_id ? (
+                                            {pembayaranServer?.midtrans_transaction_id ? (
                                                 <div className="pby2__dl-row">
                                                     <dt>Transaction ID</dt>
                                                     <dd>{pembayaranServer.midtrans_transaction_id}</dd>
-                                                </div>
-                                            ) : null}
-                                            {!isMidtransPayment ? (
-                                                <div className="pby2__dl-row">
-                                                    <dt>Berkas bukti</dt>
-                                                    <dd>
-                                                        {isLive
-                                                            ? (pembayaranServer?.has_bukti ? 'Tersimpan aman di server' : 'Tidak memerlukan unggah bukti')
-                                                            : (namaBerkas || 'Tidak memerlukan unggah bukti')}
-                                                    </dd>
                                                 </div>
                                             ) : null}
                                             <div className="pby2__dl-row">
@@ -606,6 +391,70 @@ export default function Pembayaran({
                                             </div>
                                         </dl>
 
+                                        <div className="pby2__aksi">
+                                            {isFinalPaid ? (
+                                                <>
+                                                    <Button variant="primary" href={`/tiket/${encodeURIComponent(data.kode)}`}>
+                                                        Lihat E-Tiket
+                                                    </Button>
+                                                    <Button variant="secondary" href={`/cek?kode=${encodeURIComponent(data.kode)}`}>
+                                                        Cek Status Reservasi
+                                                    </Button>
+                                                </>
+                                            ) : (
+                                                <Button variant="primary" href="/reservasi">
+                                                    Buat reservasi baru
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </section>
+                                ) : (
+                                    <section className="pby2__card" aria-labelledby="pby2-snap-judul">
+                                        <span className={`pby2__badge pby2__badge--${badge.cls}`}>
+                                            <Icon name={badge.icon} size={14} />
+                                            {badge.label}
+                                        </span>
+
+                                        <h2 id="pby2-snap-judul" className="pby2__status-judul">
+                                            {hasActiveSnapOrder
+                                                ? 'Selesaikan pembayaran Anda'
+                                                : 'Bayar instan via Midtrans Snap'}
+                                        </h2>
+
+                                        <p className="pby2__status-teks">
+                                            Pilih metode pembayaran langsung di jendela aman Midtrans. Begitu transaksi
+                                            berhasil, status reservasi <strong>{data.kode}</strong> terverifikasi otomatis dan
+                                            e-tiket langsung terbit tanpa perlu unggah bukti transfer.
+                                        </p>
+
+                                        <div className="pby2__snap-methods" aria-label="Metode pembayaran yang didukung">
+                                            {METODE_MIDTRANS_BADGES.map((label) => (
+                                                <span key={label} className="pby2__snap-chip">{label}</span>
+                                            ))}
+                                        </div>
+
+                                        {hasActiveSnapOrder ? (
+                                            <dl className="pby2__dl">
+                                                <div className="pby2__dl-row">
+                                                    <dt>Order ID Midtrans</dt>
+                                                    <dd>{pembayaranServer.midtrans_order_id}</dd>
+                                                </div>
+                                                {pembayaranServer.payment_type ? (
+                                                    <div className="pby2__dl-row">
+                                                        <dt>Metode dipilih</dt>
+                                                        <dd>{formatPaymentType(pembayaranServer.payment_type)}</dd>
+                                                    </div>
+                                                ) : null}
+                                            </dl>
+                                        ) : null}
+
+                                        {isLive && !midtransReady ? (
+                                            <p className="ui-field__error" role="alert">
+                                                <Icon name="alert" size={16} />
+                                                Konfigurasi Midtrans belum aktif di server. Hubungi pengelola.
+                                            </p>
+                                        ) : null}
+
                                         {galatGabung ? (
                                             <p className="ui-field__error" role="alert">
                                                 <Icon name="alert" size={16} />
@@ -614,56 +463,34 @@ export default function Pembayaran({
                                         ) : null}
 
                                         <div className="pby2__aksi">
-                                            {isLive && (currentStatus === 'paid' || currentStatus === 'verified') ? (
-                                                <Button variant="primary" href={`/tiket/${encodeURIComponent(data.kode)}`}>
-                                                    Lihat E-Tiket
-                                                </Button>
-                                            ) : isLive && ['expired', 'cancelled', 'ditolak', 'refunded'].includes(currentStatus) ? (
-                                                <Button variant="primary" href="/reservasi">
-                                                    Buat reservasi baru
-                                                </Button>
-                                            ) : isLive && isMidtransPayment && currentStatus === 'pending' ? (
-                                                <>
-                                                    <Button
-                                                        variant="primary"
-                                                        type="button"
-                                                        disabled={mengirim}
-                                                        onClick={() => bayarDenganMidtrans(false)}
-                                                    >
-                                                        {mengirim ? 'Membuka Midtrans...' : 'Lanjutkan Pembayaran'}
-                                                    </Button>
-                                                    <Button
-                                                        variant="secondary"
-                                                        type="button"
-                                                        disabled={syncing}
-                                                        onClick={() => syncPaymentStatus()}
-                                                    >
-                                                        {syncing ? 'Memeriksa...' : 'Periksa Status'}
-                                                    </Button>
-                                                </>
-                                            ) : (
-                                                <Button variant="primary" href="/cek">
-                                                    Cek status reservasi
-                                                </Button>
-                                            )}
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                disabled={!isLive || !midtransReady || mengirim}
+                                                onClick={bayarDenganMidtrans}
+                                            >
+                                                {mengirim
+                                                    ? 'Membuka Midtrans...'
+                                                    : hasActiveSnapOrder
+                                                        ? 'Lanjutkan Pembayaran'
+                                                        : 'Bayar Sekarang'}
+                                            </Button>
 
-                                            {(!isLive || (isReservationPending && !isMidtransPayment)) ? (
+                                            {hasActiveSnapOrder ? (
                                                 <Button
-                                                    variant="secondary"
                                                     type="button"
-                                                    onClick={() => {
-                                                        setMenungguVerifikasi(false);
-                                                        setUbahUlang(true);
-                                                    }}
+                                                    variant="secondary"
+                                                    disabled={syncing}
+                                                    onClick={() => syncPaymentStatus()}
                                                 >
-                                                    Ubah metode / bukti
+                                                    {syncing ? 'Memeriksa...' : 'Periksa Status'}
                                                 </Button>
                                             ) : null}
 
-                                            {isReservationPending ? (
+                                            {isPendingOrder ? (
                                                 <Button
-                                                    variant="danger"
                                                     type="button"
+                                                    variant="danger"
                                                     disabled={cancelling}
                                                     onClick={batalkanPesanan}
                                                 >
@@ -672,130 +499,6 @@ export default function Pembayaran({
                                             ) : null}
                                         </div>
                                     </section>
-                                ) : (
-                                    <form className="pby2__card" onSubmit={konfirmasi} noValidate>
-                                        <fieldset className="pby2__fieldset">
-                                            <legend className="pby2__label">1. Pilih metode pembayaran</legend>
-                                            <div
-                                                className="pby2__metode-list"
-                                                role="radiogroup"
-                                                aria-label="Pilih metode pembayaran"
-                                            >
-                                                {metodeList.map((m) => {
-                                                    const aktif = m.id === metodeId;
-                                                    return (
-                                                        <label
-                                                            key={m.id}
-                                                            className={`pby2__metode${aktif ? ' pby2__metode--on' : ''}`}
-                                                        >
-                                                            <input
-                                                                type="radio"
-                                                                name="metode"
-                                                                value={m.id}
-                                                                checked={aktif}
-                                                                onChange={() => pilihMetode(m.id)}
-                                                            />
-                                                            <span className="pby2__metode-body">
-                                                                <span className="pby2__metode-nama">{m.nama}</span>
-                                                                <span className="pby2__metode-ket">{m.ringkas}</span>
-                                                            </span>
-                                                        </label>
-                                                    );
-                                                })}
-                                            </div>
-                                        </fieldset>
-
-                                        <section className="pby2__instruksi" aria-labelledby="pby2-inst-judul">
-                                            <h2 id="pby2-inst-judul" className="pby2__label">
-                                                2. Instruksi pembayaran
-                                            </h2>
-                                            <p className="pby2__tujuan">{metodeAktif.tujuan}</p>
-                                            <ol className="pby2__steps">
-                                                {metodeAktif.langkah.map((item) => (
-                                                    <li key={item}>{item}</li>
-                                                ))}
-                                            </ol>
-                                        </section>
-
-                                        {!metodeAktif.isMidtrans ? (
-                                            <section className="pby2__upload" aria-labelledby="pby2-up-judul">
-                                                <h2 id="pby2-up-judul" className="pby2__label">
-                                                    3. Unggah bukti pembayaran {isLive ? '' : '(kontrol tampilan)'}
-                                                </h2>
-
-                                                {metodeAktif.butuhBukti ? (
-                                                    <div className="pby2__drop">
-                                                        <label htmlFor="pby2-file" className="ui-field__label">
-                                                            Pilih berkas bukti (JPG, PNG, atau PDF)
-                                                        </label>
-                                                        <input
-                                                            id="pby2-file"
-                                                            name="bukti_bayar"
-                                                            type="file"
-                                                            accept="image/jpeg,image/png,application/pdf"
-                                                            className="pby2__file"
-                                                            onChange={pilihBerkas}
-                                                        />
-                                                        <p className="ui-field__hint">
-                                                            {isLive
-                                                                ? 'Maksimal ukuran berkas 2 MB. File disimpan secara privat untuk verifikasi admin.'
-                                                                : 'Mode prototipe: berkas hanya dibaca namanya di layar dan tidak diunggah ke server.'}
-                                                        </p>
-                                                        {namaBerkas ? (
-                                                            <div className="pby2__file-info">
-                                                                <span>Berkas dipilih: {namaBerkas}</span>
-                                                                <button
-                                                                    type="button"
-                                                                    className="pby2__hapus"
-                                                                    onClick={() => {
-                                                                        setBerkas(null);
-                                                                        setNamaBerkas('');
-                                                                    }}
-                                                                >
-                                                                    Hapus
-                                                                </button>
-                                                            </div>
-                                                        ) : null}
-                                                    </div>
-                                                ) : (
-                                                    <p className="pby2__upload-skip">
-                                                        Metode pembayaran di lokasi tidak memerlukan unggah bukti transfer.
-                                                    </p>
-                                                )}
-                                            </section>
-                                        ) : null}
-
-                                        {galatGabung ? (
-                                            <p className="ui-field__error" role="alert">
-                                                <Icon name="alert" size={16} />
-                                                {galatGabung}
-                                            </p>
-                                        ) : null}
-
-                                        <div className="pby2__aksi">
-                                            <Button type="submit" variant="primary" disabled={mengirim}>
-                                                {!isLive
-                                                    ? 'Konfirmasi pembayaran (prototipe)'
-                                                    : metodeAktif.isMidtrans
-                                                        ? (mengirim ? 'Membuka Midtrans...' : 'Bayar Sekarang')
-                                                        : (mengirim ? 'Mengunggah...' : 'Konfirmasi pembayaran')}
-                                            </Button>
-                                            {isReservationPending ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="danger"
-                                                    disabled={cancelling}
-                                                    onClick={batalkanPesanan}
-                                                >
-                                                    {cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'}
-                                                </Button>
-                                            ) : (
-                                                <Button variant="secondary" href="/reservasi">
-                                                    Kembali ke reservasi
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </form>
                                 )}
                             </div>
 
@@ -840,13 +543,8 @@ export default function Pembayaran({
                                 </dl>
 
                                 <p className="pby2__ringkas-note">
-                                    {isLive
-                                        ? (midtransEnabled
-                                            ? 'Pembayaran melalui Midtrans terverifikasi otomatis dan e-tiket langsung terbit.'
-                                            : bmf?.whatsapp
-                                                ? `E-tiket terbit setelah admin memverifikasi bukti pembayaran. Butuh bantuan? WhatsApp pengelola ${bmf.whatsapp}.`
-                                                : 'E-tiket terbit setelah admin memverifikasi bukti pembayaran. Simpan kode pemesanan Anda untuk cek status.')
-                                        : 'E-tiket terbit setelah admin memverifikasi bukti pembayaran. Butuh bantuan? WhatsApp pengelola [ISI nomor].'}
+                                    Pembayaran diproses aman oleh Midtrans dan diverifikasi otomatis. E-tiket langsung aktif
+                                    setelah transaksi berhasil.
                                 </p>
                             </aside>
                         </div>

@@ -7,7 +7,9 @@ use App\Http\Requests\Admin\StoreJadwalRequest;
 use App\Http\Requests\Admin\UpdateJadwalRequest;
 use App\Models\Jadwal;
 use App\Models\PaketWisata;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -151,6 +153,137 @@ class AdminJadwalController extends Controller
         return redirect()
             ->route('admin.jadwal')
             ->with('success', 'Sesi jadwal berhasil dihapus.');
+    }
+
+    public function bulkStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+            'paket_ids' => ['required', 'array', 'min:1'],
+            'paket_ids.*' => ['integer', 'exists:paket_wisata,id_paket'],
+            'sesi' => ['required', 'array', 'min:1'],
+            'sesi.*' => ['string', 'in:pagi,siang,sore'],
+            'hari' => ['nullable', 'array'],
+            'hari.*' => ['integer', 'between:0,6'],
+            'kuota' => ['required', 'integer', 'min:1', 'max:500'],
+        ], [
+            'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
+            'tanggal_selesai.required' => 'Tanggal selesai wajib diisi.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+            'paket_ids.required' => 'Pilih minimal satu paket wisata.',
+            'sesi.required' => 'Pilih minimal satu sesi (Pagi/Siang/Sore).',
+            'kuota.required' => 'Kuota per sesi wajib diisi.',
+        ]);
+
+        $start = Carbon::parse($validated['tanggal_mulai'])->startOfDay();
+        $end = Carbon::parse($validated['tanggal_selesai'])->startOfDay();
+
+        if ($start->diffInDays($end) > 90) {
+            throw ValidationException::withMessages([
+                'tanggal_selesai' => 'Rentang generate massal maksimal 90 hari sekaligus.',
+            ]);
+        }
+
+        $presets = [
+            'pagi' => ['08:00:00', '10:00:00'],
+            'siang' => ['13:00:00', '15:00:00'],
+            'sore' => ['16:00:00', '18:00:00'],
+        ];
+
+        $allowedDays = array_map('intval', (array) ($validated['hari'] ?? []));
+        $paketIds = array_values(array_unique(array_map('intval', $validated['paket_ids'])));
+        $sesiKeys = array_values(array_unique($validated['sesi']));
+        $kuota = (int) $validated['kuota'];
+
+        $created = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($start, $end, $allowedDays, $paketIds, $sesiKeys, $presets, $kuota, &$created, &$skipped): void {
+            for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
+                if ($allowedDays !== [] && ! in_array($cursor->dayOfWeek, $allowedDays, true)) {
+                    continue;
+                }
+
+                $tanggal = $cursor->toDateString();
+
+                foreach ($paketIds as $paketId) {
+                    foreach ($sesiKeys as $sesiKey) {
+                        [$jamMulai, $jamSelesai] = $presets[$sesiKey];
+
+                        $jadwal = Jadwal::firstOrCreate(
+                            [
+                                'id_paket' => $paketId,
+                                'tanggal' => $tanggal,
+                                'jam_mulai' => $jamMulai,
+                            ],
+                            [
+                                'jam_selesai' => $jamSelesai,
+                                'kuota' => $kuota,
+                                'sisa_kuota' => $kuota,
+                            ]
+                        );
+
+                        if ($jadwal->wasRecentlyCreated) {
+                            $created++;
+                        } else {
+                            $skipped++;
+                        }
+                    }
+                }
+            }
+        });
+
+        return redirect()
+            ->route('admin.jadwal')
+            ->with('success', "Generate jadwal massal selesai: {$created} sesi baru dibuat, {$skipped} sesi dilewati karena sudah ada.");
+    }
+
+    public function closeDate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal' => ['required', 'date'],
+        ], [
+            'tanggal.required' => 'Tanggal yang akan ditutup wajib dipilih.',
+        ]);
+
+        $tanggal = Carbon::parse($validated['tanggal'])->toDateString();
+        $deleted = 0;
+        $protected = 0;
+
+        DB::transaction(function () use ($tanggal, &$deleted, &$protected): void {
+            $rows = Jadwal::query()
+                ->whereDate('tanggal', $tanggal)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($rows as $row) {
+                if ($row->pemesanan()->exists()) {
+                    $protected++;
+
+                    continue;
+                }
+
+                $row->delete();
+                $deleted++;
+            }
+        });
+
+        if ($deleted === 0 && $protected === 0) {
+            return redirect()
+                ->route('admin.jadwal')
+                ->with('success', "Tidak ada sesi jadwal pada tanggal {$tanggal}.");
+        }
+
+        if ($protected > 0) {
+            return redirect()
+                ->route('admin.jadwal')
+                ->with('success', "Tanggal {$tanggal}: {$deleted} sesi kosong dihapus, {$protected} sesi dipertahankan karena sudah memiliki pemesanan.");
+        }
+
+        return redirect()
+            ->route('admin.jadwal')
+            ->with('success', "Tanggal {$tanggal} berhasil ditutup ({$deleted} sesi dihapus).");
     }
 
     private function assertNoOverlap(

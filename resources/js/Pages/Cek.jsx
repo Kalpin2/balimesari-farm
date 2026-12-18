@@ -416,7 +416,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                     <section className="cek2__kosong" aria-labelledby="cek2-tiket-judul">
                         <h2 id="cek2-tiket-judul" className="cek2__label">E-tiket · Scan di pintu masuk</h2>
                         <p className="cek2__kosong-teks">
-                            E-tiket terbit setelah pembayaran diverifikasi admin. Status pemesanan saat ini: {statusTeks}.
+                            E-tiket terbit otomatis setelah pembayaran berhasil melalui Midtrans. Status pemesanan saat ini: {statusTeks}.
                         </p>
                     </section>
                 )}
@@ -612,7 +612,7 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                         <p className="cek2__eyebrow">Cek reservasi</p>
                         <h1 className="cek2__judul">Status &amp; e-tiket</h1>
                         <p className="cek2__intro">
-                            Masukkan kode booking dan email yang dipakai saat memesan. E-tiket aktif setelah pembayaran diverifikasi admin.
+                            Masukkan kode booking dan email yang dipakai saat memesan. E-tiket aktif otomatis setelah pembayaran berhasil.
                         </p>
                         {!isLive ? (
                             <p className="cek2__note">

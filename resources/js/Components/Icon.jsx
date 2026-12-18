@@ -16,6 +16,10 @@ const PATHS = {
     'map-pin': 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Zm-8 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
     user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
     ticket: 'M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V9Z',
+    dashboard: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM14 14h7v7h-7v-7ZM3 14h7v7H3v-7Z',
+    package: 'M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 12v10',
+    'credit-card': 'M2 6h20v12H2V6Zm0 4h20M6 14h4',
+    chart: 'M4 20h16M7 20v-7M12 20V8M17 20v-4',
 };
 
 /** Ikon garis 2px, ujung tajam (sesuai tokens: sudut 0px). Dekoratif → aria-hidden. */

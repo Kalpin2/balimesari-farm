@@ -9,17 +9,30 @@ import PAKET from '../../mock/paket';
 
 /*
  * H06 + B02 — Kelola Jadwal.
- * Saat menerima props server (jadwalList, paketList), terhubung penuh ke /admin/jadwal.
- * Tanpa props (uji SSR), fallback ke mock/jadwal.js & mock/paket.js.
+ * Mendukung Bulk Schedule Generator (idempoten), tutup sesi per tanggal aman,
+ * tambah/ubah satuan, tampilan terkelompok per tanggal (accordion + paginasi),
+ * serta filter klik dari kalender mini.
  */
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const HARI_OPSI = [
+    { id: 1, label: 'Sen' },
+    { id: 2, label: 'Sel' },
+    { id: 3, label: 'Rab' },
+    { id: 4, label: 'Kam' },
+    { id: 5, label: 'Jum' },
+    { id: 6, label: 'Sab' },
+    { id: 0, label: 'Min' },
+];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const SESI_PRESET = {
-    Pagi: { mulai: '08:00', selesai: '10:00' },
-    Siang: { mulai: '13:00', selesai: '15:00' },
-    Sore: { mulai: '16:00', selesai: '18:00' },
+    Pagi: { key: 'pagi', mulai: '08:00', selesai: '10:00', label: 'Pagi (08.00–10.00)' },
+    Siang: { key: 'siang', mulai: '13:00', selesai: '15:00', label: 'Siang (13.00–15.00)' },
+    Sore: { key: 'sore', mulai: '16:00', selesai: '18:00', label: 'Sore (16.00–18.00)' },
 };
+
+const DATES_PER_PAGE = 7;
 
 export function labelSesi(jam) {
     const h = Number(String(jam).slice(0, 2));
@@ -42,6 +55,18 @@ export function saringSesi(daftar, bulan, paket) {
 function labelBulan(ym) {
     const [t, b] = ym.split('-');
     return `${BULAN[Number(b) - 1]} ${t}`;
+}
+
+function labelTanggalPanjang(iso) {
+    const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN_PENDEK[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function defaultIsoDate(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function hitungBulanAwal(sesiList) {
@@ -76,28 +101,69 @@ export default function Jadwal({ paketList, jadwalList }) {
     );
 
     const bulanAda = useMemo(() => {
-        const list = [...new Set(sesiList.map((s) => s.bulan))];
+        const list = [...new Set(sesiList.map((s) => s.bulan))].sort();
         if (list.length > 0) return list;
         return [hitungBulanAwal(sesiList)];
     }, [sesiList]);
 
     const [bulan, setBulan] = useState(() => hitungBulanAwal(sesiList));
     const [paket, setPaket] = useState('semua');
+    const [filterTanggal, setFilterTanggal] = useState('');
+    const [halaman, setHalaman] = useState(1);
+
+    // Single session form state
     const [buka, setBuka] = useState(false);
     const [editId, setEditId] = useState(null);
-
     const [formTanggal, setFormTanggal] = useState('');
     const [formSesi, setFormSesi] = useState('Pagi');
     const [formJamMulai, setFormJamMulai] = useState('08:00');
     const [formJamSelesai, setFormJamSelesai] = useState('10:00');
     const [formPaket, setFormPaket] = useState(() => String(sumberPaket[0]?.id_paket || ''));
     const [formKuota, setFormKuota] = useState('15');
+
+    // Bulk generator form state
+    const [bukaBulk, setBukaBulk] = useState(false);
+    const [bulkMulai, setBulkMulai] = useState(() => defaultIsoDate(1));
+    const [bulkSelesai, setBulkSelesai] = useState(() => defaultIsoDate(14));
+    const [bulkHari, setBulkHari] = useState([0, 1, 2, 3, 4, 5, 6]);
+    const [bulkPaketIds, setBulkPaketIds] = useState(() =>
+        sumberPaket.filter((p) => p.status_aktif !== false).map((p) => Number(p.id_paket))
+    );
+    const [bulkSesi, setBulkSesi] = useState(['pagi', 'siang']);
+    const [bulkKuota, setBulkKuota] = useState('15');
     const [saving, setSaving] = useState(false);
 
-    const hasil = saringSesi(sesiList, bulan, paket);
+    const hasilBulan = saringSesi(sesiList, bulan, paket);
+    const hasil = filterTanggal
+        ? hasilBulan.filter((s) => String(s.tanggal).slice(0, 10) === filterTanggal)
+        : hasilBulan;
+
+    // Group filtered sessions chronologically by date
+    const grupTanggal = useMemo(() => {
+        const map = new Map();
+        const sorted = [...hasil].sort(
+            (a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.jam_mulai).localeCompare(String(b.jam_mulai))
+        );
+        for (const s of sorted) {
+            const key = String(s.tanggal).slice(0, 10);
+            if (!map.has(key)) {
+                map.set(key, { tanggal: key, items: [], totalTerisi: 0, totalKuota: 0 });
+            }
+            const g = map.get(key);
+            g.items.push(s);
+            g.totalTerisi += Number(s.terisi || 0);
+            g.totalKuota += Number(s.kuota || 0);
+        }
+        return Array.from(map.values());
+    }, [hasil]);
+
+    const totalHalaman = Math.max(1, Math.ceil(grupTanggal.length / DATES_PER_PAGE));
+    const halamanAman = Math.min(halaman, totalHalaman);
+    const grupHalaman = grupTanggal.slice((halamanAman - 1) * DATES_PER_PAGE, halamanAman * DATES_PER_PAGE);
+
     const namaBulan = labelBulan(bulan);
     const paketAktif = paket === 'semua' ? null : namaPaketDari(Number(paket), sumberPaket);
-    const hariAda = [...new Set(hasil.map((s) => Number(s.tanggal.slice(8, 10))))];
+    const hariAda = [...new Set(hasilBulan.map((s) => Number(s.tanggal.slice(8, 10))))];
     const jumlahHari = new Date(Number(bulan.slice(0, 4)), Number(bulan.slice(5, 7)), 0).getDate();
     const judulKalender = `Kalender ${BULAN[Number(bulan.slice(5, 7)) - 1]}`;
 
@@ -111,12 +177,13 @@ export default function Jadwal({ paketList, jadwalList }) {
     }
 
     function bukaTambah() {
+        setBukaBulk(false);
         if (buka && editId === null) {
             setBuka(false);
             return;
         }
         setEditId(null);
-        setFormTanggal('');
+        setFormTanggal(filterTanggal || defaultIsoDate(1));
         setFormSesi('Pagi');
         setFormJamMulai('08:00');
         setFormJamSelesai('10:00');
@@ -125,7 +192,14 @@ export default function Jadwal({ paketList, jadwalList }) {
         setBuka(true);
     }
 
+    function toggleBulk() {
+        setBuka(false);
+        setEditId(null);
+        setBukaBulk((prev) => !prev);
+    }
+
     function bukaEdit(row) {
+        setBukaBulk(false);
         setEditId(row.id_jadwal);
         setFormTanggal(String(row.tanggal).slice(0, 10));
         setFormSesi(labelSesi(row.jam_mulai));
@@ -134,6 +208,38 @@ export default function Jadwal({ paketList, jadwalList }) {
         setFormPaket(String(row.id_paket));
         setFormKuota(String(row.kuota));
         setBuka(true);
+    }
+
+    function toggleArrayValue(list, setter, val) {
+        setter(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
+    }
+
+    function simpanBulk(e) {
+        e.preventDefault();
+        if (!isLive || saving) return;
+
+        router.visit('/admin/jadwal/bulk', {
+            method: 'post',
+            data: {
+                tanggal_mulai: bulkMulai,
+                tanggal_selesai: bulkSelesai,
+                hari: bulkHari,
+                paket_ids: bulkPaketIds,
+                sesi: bulkSesi,
+                kuota: Number(bulkKuota),
+            },
+            preserveScroll: true,
+            onStart: () => setSaving(true),
+            onSuccess: () => {
+                setBukaBulk(false);
+                if (bulkMulai) {
+                    setBulan(bulkMulai.slice(0, 7));
+                    setFilterTanggal('');
+                    setHalaman(1);
+                }
+            },
+            onFinish: () => setSaving(false),
+        });
     }
 
     function simpanSesi(e) {
@@ -179,9 +285,35 @@ export default function Jadwal({ paketList, jadwalList }) {
         });
     }
 
+    function tutupTanggal(tanggal) {
+        if (!isLive || saving) return;
+        if (
+            typeof window !== 'undefined'
+            && !window.confirm(
+                `Tutup tanggal ${labelTanggalPanjang(tanggal)}? Semua sesi kosong pada tanggal ini akan dihapus, sementara sesi yang sudah memiliki pemesanan tetap aman.`
+            )
+        ) {
+            return;
+        }
+
+        router.visit('/admin/jadwal/tutup-tanggal', {
+            method: 'delete',
+            data: { tanggal },
+            preserveScroll: true,
+            onStart: () => setSaving(true),
+            onFinish: () => setSaving(false),
+        });
+    }
+
+    function klikTanggalKalender(hariAngka) {
+        const iso = `${bulan}-${String(hariAngka).padStart(2, '0')}`;
+        setFilterTanggal((prev) => (prev === iso ? '' : iso));
+        setHalaman(1);
+    }
+
     return <AdminLayout judul="Jadwal & kuota">
         <h1 className="adm__h1">Jadwal &amp; kuota</h1>
-        <p className="jdwa__sub">Atur sesi kunjungan, kuota, dan hari tutup</p>
+        <p className="jdwa__sub">Generate jadwal massal, kelola kuota sesi, dan tutup tanggal libur</p>
         {!isLive ? (
             <p className="jdwa__note">[CONTOH] Sesi dan kuota di bawah data dummy — belum terhubung ke basis data.</p>
         ) : flashSuccess ? (
@@ -191,32 +323,172 @@ export default function Jadwal({ paketList, jadwalList }) {
             </p>
         ) : null}
 
-        {isLive && errors.jadwal ? (
+        {isLive && (errors.jadwal || errors.tanggal_mulai || errors.tanggal_selesai || errors.paket_ids || errors.sesi) ? (
             <p className="ui-flash ui-flash--error" role="alert">
                 <Icon name="alert" size={16} />
-                {errors.jadwal}
+                {errors.jadwal || errors.tanggal_mulai || errors.tanggal_selesai || errors.paket_ids || errors.sesi}
             </p>
         ) : null}
 
         <div className="jdwa__bar">
             <label htmlFor="jdwa-bulan" className="alr__sr">Bulan</label>
-            <select id="jdwa-bulan" className="jdwa__select" value={bulan} onChange={(e) => setBulan(e.target.value)}>
+            <select
+                id="jdwa-bulan"
+                className="jdwa__select"
+                value={bulan}
+                onChange={(e) => {
+                    setBulan(e.target.value);
+                    setFilterTanggal('');
+                    setHalaman(1);
+                }}
+            >
                 {bulanAda.map((b) => <option key={b} value={b}>{labelBulan(b)}</option>)}
             </select>
             <label htmlFor="jdwa-paket" className="alr__sr">Paket</label>
-            <select id="jdwa-paket" className="jdwa__select" value={paket} onChange={(e) => setPaket(e.target.value)}>
+            <select
+                id="jdwa-paket"
+                className="jdwa__select"
+                value={paket}
+                onChange={(e) => {
+                    setPaket(e.target.value);
+                    setHalaman(1);
+                }}
+            >
                 <option value="semua">Semua paket</option>
                 {sumberPaket.map((p) => <option key={p.id_paket} value={p.id_paket}>{p.nama_paket}</option>)}
             </select>
             <Button
+                variant="primary"
+                className="jdwa__btn"
+                onClick={toggleBulk}
+                aria-expanded={bukaBulk}
+                aria-controls="jdwa-bulk-form"
+            >
+                + Generate Massal
+            </Button>
+            <Button
+                variant="secondary"
                 className="jdwa__btn"
                 onClick={bukaTambah}
                 aria-expanded={buka}
                 aria-controls="jdwa-form"
-            >+ Tambah sesi</Button>
+            >
+                + Tambah 1 Sesi
+            </Button>
         </div>
 
+        {/* Form Bulk Schedule Generator */}
+        <form id="jdwa-bulk-form" className="jdwa__form jdwa__bulk" hidden={!bukaBulk} onSubmit={simpanBulk}>
+            <h2 className="jdwa__label">Generate Jadwal Massal (Idempoten)</h2>
+            <p className="jdwa__hint">
+                Sesi yang sudah ada akan dilewati otomatis sehingga sisa kuota pesanan yang masuk tetap aman.
+            </p>
+            <div className="jdwa__grid">
+                <FormField
+                    id="jdwa-bulk-mulai"
+                    label="Tanggal mulai"
+                    type="date"
+                    name="tanggal_mulai"
+                    required
+                    value={bulkMulai}
+                    onChange={(e) => setBulkMulai(e.target.value)}
+                    error={errors.tanggal_mulai}
+                />
+                <FormField
+                    id="jdwa-bulk-selesai"
+                    label="Tanggal selesai"
+                    type="date"
+                    name="tanggal_selesai"
+                    required
+                    value={bulkSelesai}
+                    onChange={(e) => setBulkSelesai(e.target.value)}
+                    error={errors.tanggal_selesai}
+                />
+                <FormField
+                    id="jdwa-bulk-kuota"
+                    label="Kuota per sesi"
+                    type="number"
+                    name="kuota"
+                    min="1"
+                    max="500"
+                    required
+                    value={bulkKuota}
+                    onChange={(e) => setBulkKuota(e.target.value)}
+                    error={errors.kuota}
+                />
+            </div>
+
+            <div className="jdwa__bulk-group">
+                <div className="jdwa__bulk-head">
+                    <span className="ui-field__label">Filter hari</span>
+                    <div className="jdwa__preset-btns">
+                        <button type="button" className="jdwa__chip-btn" onClick={() => setBulkHari([0, 1, 2, 3, 4, 5, 6])}>Semua hari</button>
+                        <button type="button" className="jdwa__chip-btn" onClick={() => setBulkHari([1, 2, 3, 4, 5])}>Weekday</button>
+                        <button type="button" className="jdwa__chip-btn" onClick={() => setBulkHari([0, 6])}>Weekend</button>
+                    </div>
+                </div>
+                <div className="jdwa__checks">
+                    {HARI_OPSI.map((h) => (
+                        <label key={h.id} className="jdwa__check">
+                            <input
+                                type="checkbox"
+                                checked={bulkHari.includes(h.id)}
+                                onChange={() => toggleArrayValue(bulkHari, setBulkHari, h.id)}
+                            />
+                            <span>{h.label}</span>
+                        </label>
+                    ))}
+                </div>
+            </div>
+
+            <div className="jdwa__bulk-group">
+                <span className="ui-field__label">Paket wisata</span>
+                <div className="jdwa__checks">
+                    {sumberPaket.map((p) => {
+                        const pid = Number(p.id_paket);
+                        return (
+                            <label key={pid} className="jdwa__check">
+                                <input
+                                    type="checkbox"
+                                    checked={bulkPaketIds.includes(pid)}
+                                    onChange={() => toggleArrayValue(bulkPaketIds, setBulkPaketIds, pid)}
+                                />
+                                <span>{p.nama_paket}</span>
+                            </label>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="jdwa__bulk-group">
+                <span className="ui-field__label">Sesi harian</span>
+                <div className="jdwa__checks">
+                    {Object.values(SESI_PRESET).map((s) => (
+                        <label key={s.key} className="jdwa__check">
+                            <input
+                                type="checkbox"
+                                checked={bulkSesi.includes(s.key)}
+                                onChange={() => toggleArrayValue(bulkSesi, setBulkSesi, s.key)}
+                            />
+                            <span>{s.label}</span>
+                        </label>
+                    ))}
+                </div>
+            </div>
+
+            <div className="jdwa__form-aksi">
+                <Button type="submit" disabled={!isLive || saving || bulkPaketIds.length === 0 || bulkSesi.length === 0}>
+                    {saving ? 'Men-generate...' : 'Generate Jadwal Massal'}
+                </Button>
+                <Button variant="ghost" type="button" onClick={() => setBukaBulk(false)}>
+                    Batal
+                </Button>
+            </div>
+        </form>
+
+        {/* Form Tambah / Edit Satuan */}
         <form id="jdwa-form" className="jdwa__form" hidden={!buka} onSubmit={simpanSesi}>
+            <h2 className="jdwa__label">{editId ? 'Ubah Sesi Jadwal' : 'Tambah 1 Sesi Jadwal'}</h2>
             <div className="jdwa__grid">
                 <FormField
                     id="jdwa-form-tanggal"
@@ -286,11 +558,9 @@ export default function Jadwal({ paketList, jadwalList }) {
                     <Button type="submit" disabled={saving}>
                         {saving ? 'Menyimpan...' : (editId ? 'Simpan perubahan' : 'Simpan sesi')}
                     </Button>
-                    {editId ? (
-                        <Button variant="ghost" type="button" onClick={() => { setBuka(false); setEditId(null); }}>
-                            Batal
-                        </Button>
-                    ) : null}
+                    <Button variant="ghost" type="button" onClick={() => { setBuka(false); setEditId(null); }}>
+                        Batal
+                    </Button>
                 </div>
             ) : (
                 <>
@@ -300,63 +570,149 @@ export default function Jadwal({ paketList, jadwalList }) {
             )}
         </form>
 
-        <h2 className="jdwa__label">Sesi {namaBulan}{paketAktif ? ` · ${paketAktif}` : ''}</h2>
-        <p className="jdwa__count" aria-live="polite">Menampilkan {hasil.length} dari {sesiList.length} sesi.</p>
-
-        <div className="jdwa__scroll" tabIndex={0} role="region" aria-label="Tabel jadwal">
-            <table className={isLive ? 'jdwa__table jdwa__table--live' : 'jdwa__table'}>
-                <caption className="alr__sr">
-                    {isLive ? 'Sesi jadwal kunjungan' : 'Sesi jadwal kunjungan [CONTOH]'}
-                </caption>
-                <colgroup>
-                    <col /><col /><col /><col /><col />{isLive ? <col /> : null}
-                </colgroup>
-                <thead><tr>
-                    <th scope="col">TANGGAL</th><th scope="col">SESI</th><th scope="col">PAKET</th><th scope="col" className="num">TERISI / KUOTA</th><th scope="col">STATUS</th>
-                    {isLive ? <th scope="col">AKSI</th> : null}
-                </tr></thead>
-                <tbody>
-                    {hasil.length ? hasil.map((s) => <tr key={s.id_jadwal}>
-                        <td><time dateTime={s.tanggal}>{s.tanggal.slice(8, 10)} {BULAN_PENDEK[Number(s.tanggal.slice(5, 7)) - 1]}</time></td>
-                        <td>{s.sesi} ({String(s.jam_mulai).slice(0, 5)})</td>
-                        <td>{s.paket}</td>
-                        <td className="num">{s.terisi}/{s.kuota}</td>
-                        <td><span className={`jdwa__badge jdwa__badge--${s.sisa_kuota === 0 ? 'penuh' : 'tersedia'}`}>{statusSesi(s.sisa_kuota)}</span></td>
-                        {isLive ? (
-                            <td>
-                                <div className="jdwa__row-aksi">
-                                    <Button variant="secondary" size="sm" type="button" onClick={() => bukaEdit(s)}>
-                                        Ubah
-                                    </Button>
-                                    <Button variant="danger" size="sm" type="button" disabled={saving} onClick={() => hapusSesi(s)}>
-                                        Hapus
-                                    </Button>
-                                </div>
-                            </td>
-                        ) : null}
-                    </tr>) : (
-                        <tr>
-                            <td colSpan={isLive ? 6 : 5} className="td-empty">
-                                <div className="ui-empty">
-                                    <span className="ui-empty__icon" aria-hidden="true">
-                                        <Icon name="calendar" size={18} />
-                                    </span>
-                                    <p className="ui-empty__text">Tidak ada sesi untuk filter ini. Pilih bulan atau paket lain.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
+        <div className="jdwa__list-head">
+            <div>
+                <h2 className="jdwa__label">
+                    Sesi {namaBulan}{paketAktif ? ` · ${paketAktif}` : ''}{filterTanggal ? ` · ${labelTanggalPanjang(filterTanggal)}` : ''}
+                </h2>
+                <p className="jdwa__count" aria-live="polite">
+                    Menampilkan {hasil.length} sesi dalam {grupTanggal.length} tanggal (halaman {halamanAman} dari {totalHalaman}).
+                </p>
+            </div>
+            {filterTanggal ? (
+                <Button variant="secondary" size="sm" type="button" onClick={() => { setFilterTanggal(''); setHalaman(1); }}>
+                    Tampilkan semua tanggal
+                </Button>
+            ) : null}
         </div>
+
+        {/* Daftar Sesi Terkelompok per Tanggal (Accordion + Paginasi) */}
+        {grupHalaman.length === 0 ? (
+            <div className="ui-empty">
+                <span className="ui-empty__icon" aria-hidden="true">
+                    <Icon name="calendar" size={18} />
+                </span>
+                <p className="ui-empty__text">Tidak ada sesi untuk filter ini. Pilih bulan/paket lain atau gunakan Generate Massal.</p>
+            </div>
+        ) : (
+            <div className="jdwa__groups">
+                {grupHalaman.map((grup, idx) => (
+                    <details key={grup.tanggal} className="jdwa__group" open={idx < 2 || Boolean(filterTanggal)}>
+                        <summary className="jdwa__group-head">
+                            <span className="jdwa__group-date">{labelTanggalPanjang(grup.tanggal)}</span>
+                            <span className="jdwa__group-meta">
+                                {grup.items.length} sesi · Terisi {grup.totalTerisi}/{grup.totalKuota}
+                            </span>
+                        </summary>
+                        <div className="jdwa__group-body">
+                            {isLive ? (
+                                <div className="jdwa__group-bar">
+                                    <Button
+                                        variant="danger"
+                                        size="sm"
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={() => tutupTanggal(grup.tanggal)}
+                                    >
+                                        Tutup / Hapus Sesi Tanggal Ini
+                                    </Button>
+                                </div>
+                            ) : null}
+                            <div className="jdwa__scroll" tabIndex={0} role="region" aria-label={`Tabel jadwal ${grup.tanggal}`}>
+                                <table className={isLive ? 'jdwa__table jdwa__table--live' : 'jdwa__table'}>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">SESI</th>
+                                            <th scope="col">PAKET</th>
+                                            <th scope="col" className="num">TERISI / KUOTA</th>
+                                            <th scope="col">STATUS</th>
+                                            {isLive ? <th scope="col">AKSI</th> : null}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {grup.items.map((s) => (
+                                            <tr key={s.id_jadwal}>
+                                                <td>{s.sesi} ({String(s.jam_mulai).slice(0, 5)}–{String(s.jam_selesai).slice(0, 5)})</td>
+                                                <td>{s.paket}</td>
+                                                <td className="num">{s.terisi}/{s.kuota}</td>
+                                                <td>
+                                                    <span className={`jdwa__badge jdwa__badge--${s.sisa_kuota === 0 ? 'penuh' : 'tersedia'}`}>
+                                                        {statusSesi(s.sisa_kuota)}
+                                                    </span>
+                                                </td>
+                                                {isLive ? (
+                                                    <td>
+                                                        <div className="jdwa__row-aksi">
+                                                            <Button variant="secondary" size="sm" type="button" onClick={() => bukaEdit(s)}>
+                                                                Ubah
+                                                            </Button>
+                                                            <Button variant="danger" size="sm" type="button" disabled={saving} onClick={() => hapusSesi(s)}>
+                                                                Hapus
+                                                            </Button>
+                                                        </div>
+                                                    </td>
+                                                ) : null}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </details>
+                ))}
+            </div>
+        )}
+
+        {totalHalaman > 1 ? (
+            <nav className="jdwa__pager" aria-label="Navigasi halaman tanggal">
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    disabled={halamanAman <= 1}
+                    onClick={() => setHalaman((h) => Math.max(1, h - 1))}
+                >
+                    Sebelumnya
+                </Button>
+                <span className="jdwa__pager-info">
+                    Halaman {halamanAman} dari {totalHalaman}
+                </span>
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    disabled={halamanAman >= totalHalaman}
+                    onClick={() => setHalaman((h) => Math.min(totalHalaman, h + 1))}
+                >
+                    Berikutnya
+                </Button>
+            </nav>
+        ) : null}
 
         <div className="jdwa__cards">
             <section className="jdwa__card" aria-labelledby="jdwa-kalender">
-                <h3 className="jdwa__card-title" id="jdwa-kalender">{judulKalender}</h3>
+                <h3 className="jdwa__card-title" id="jdwa-kalender">{judulKalender} (klik tanggal untuk filter)</h3>
                 <ul className="jdwa__cal">
-                    {Array.from({ length: jumlahHari }, (_, i) => i + 1).map((d) => hariAda.includes(d)
-                        ? <li key={d} className="jdwa__cal-day jdwa__cal-day--on" aria-label={`${d} ${BULAN[Number(bulan.slice(5, 7)) - 1]}, ada sesi`}>{d}</li>
-                        : <li key={d} className="jdwa__cal-day">{d}</li>)}
+                    {Array.from({ length: jumlahHari }, (_, i) => i + 1).map((d) => {
+                        const ada = hariAda.includes(d);
+                        const iso = `${bulan}-${String(d).padStart(2, '0')}`;
+                        const terpilih = filterTanggal === iso;
+                        return ada ? (
+                            <li key={d}>
+                                <button
+                                    type="button"
+                                    className={`jdwa__cal-day jdwa__cal-day--on${terpilih ? ' jdwa__cal-day--selected' : ''}`}
+                                    aria-pressed={terpilih}
+                                    aria-label={`${d} ${BULAN[Number(bulan.slice(5, 7)) - 1]}, ada sesi`}
+                                    onClick={() => klikTanggalKalender(d)}
+                                >
+                                    {d}
+                                </button>
+                            </li>
+                        ) : (
+                            <li key={d} className="jdwa__cal-day">{d}</li>
+                        );
+                    })}
                 </ul>
             </section>
 
@@ -373,9 +729,7 @@ export default function Jadwal({ paketList, jadwalList }) {
                     </div>
                 </dl>
                 <p className="jdwa__rule-note">
-                    {isLive
-                        ? 'Kuota tidak dapat diturunkan di bawah jumlah peserta terdaftar, dan jadwal dengan pemesanan tidak dapat dihapus.'
-                        : 'Aturan penutupan sesi otomatis dan batas penambahan kuota manual belum ditetapkan proposal [ISI].'}
+                    Kuota tidak dapat diturunkan di bawah jumlah peserta terdaftar, dan sesi yang sudah memiliki pemesanan tidak akan terhapus saat Anda menutup tanggal.
                 </p>
             </section>
         </div>

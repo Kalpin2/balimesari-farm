@@ -16,6 +16,7 @@ import JADWAL from '../mock/jadwal';
  */
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const BULAN = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -35,10 +36,10 @@ export const LANGKAH = [
 
 const INTRO_LANGKAH = {
     1: 'Pilih paket yang ingin dikunjungi, lalu lanjut ke pemilihan jadwal.',
-    2: 'Tentukan tanggal, sesi, dan jumlah pengunjung.',
-    3: 'Isi data pengunjung, lalu lanjut ke pembayaran.',
-    4: 'Pembayaran Midtrans QRIS belum terhubung di prototipe ini — lihat catatan di panel.',
-    5: 'E-tiket terbit setelah pembayaran diverifikasi admin.',
+    2: 'Pilih tanggal kunjungan, lalu pilih sesi dan jumlah pengunjung.',
+    3: 'Isi data pengunjung, lalu lanjut ke pembayaran Midtrans.',
+    4: 'Selesaikan pembayaran instan melalui Midtrans Snap.',
+    5: 'E-tiket terbit otomatis setelah pembayaran berhasil.',
 };
 
 function formatRupiah(nilai) {
@@ -329,6 +330,13 @@ export default function Reservasi({
     const [langkah, setLangkah] = useState(initialLangkah);
     const [idPaket, setIdPaket] = useState(initPaket);
     const [idJadwal, setIdJadwal] = useState(initJadwal);
+    const [tanggalPilihan, setTanggalPilihan] = useState(() => {
+        if (initJadwal) {
+            const j = sumberJadwal.find((x) => Number(x.id_jadwal) === Number(initJadwal));
+            if (j) return String(j.tanggal).slice(0, 10);
+        }
+        return '';
+    });
     const [jumlah, setJumlah] = useState(
         isLive && prefill?.jumlah
             ? String(prefill.jumlah)
@@ -345,6 +353,38 @@ export default function Reservasi({
 
     const paketAktif = sumberPaket.find((p) => Number(p.id_paket) === Number(idPaket)) || null;
     const daftarJadwal = idPaket ? jadwalPaket(idPaket, sumberJadwal) : [];
+
+    // Kelompokkan jadwal berdasarkan tanggal (urut naik) untuk pemilih 2 langkah.
+    const daftarTanggal = [];
+    const petaTanggal = new Map();
+    for (const j of daftarJadwal) {
+        const key = String(j.tanggal).slice(0, 10);
+        if (!petaTanggal.has(key)) {
+            const d = parseTanggal(key);
+            const item = {
+                tanggal: key,
+                hariPendek: d ? HARI_PENDEK[d.getDay()] : '',
+                tglAngka: d ? String(d.getDate()) : key.slice(8, 10),
+                bulanPendek: d ? BULAN_PENDEK[d.getMonth()] : '',
+                sesi: [],
+                adaKuota: false,
+            };
+            petaTanggal.set(key, item);
+            daftarTanggal.push(item);
+        }
+        const entry = petaTanggal.get(key);
+        entry.sesi.push(j);
+        if (Number(j.sisa_kuota) > 0) {
+            entry.adaKuota = true;
+        }
+    }
+
+    const tanggalDefault = (daftarTanggal.find((t) => t.adaKuota) || daftarTanggal[0])?.tanggal || '';
+    const tanggalAktif = tanggalPilihan && petaTanggal.has(tanggalPilihan)
+        ? tanggalPilihan
+        : tanggalDefault;
+    const sesiTanggalAktif = tanggalAktif ? (petaTanggal.get(tanggalAktif)?.sesi || []) : [];
+
     const jadwalAktif = daftarJadwal.find((j) => Number(j.id_jadwal) === Number(idJadwal)) || null;
     const hasilJumlah = jadwalAktif
         ? validasiJumlah(jumlah, jadwalAktif.sisa_kuota)
@@ -355,14 +395,19 @@ export default function Reservasi({
     function pilihPaket(idBaru) {
         const idNum = Number(idBaru) || null;
         setIdPaket(idNum);
-        if (demo?.enabled && idNum) {
-            const firstAvail = jadwalPaket(idNum, sumberJadwal).find((j) => Number(j.sisa_kuota) > 0);
-            setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
-            setJumlah(demo.reservasi?.jumlah || '2');
-        } else {
-            setIdJadwal(null);
-            setJumlah('1');
-        }
+        const jadwalBaru = idNum ? jadwalPaket(idNum, sumberJadwal) : [];
+        const firstAvail = jadwalBaru.find((j) => Number(j.sisa_kuota) > 0) || null;
+        setTanggalPilihan(firstAvail ? String(firstAvail.tanggal).slice(0, 10) : (jadwalBaru[0] ? String(jadwalBaru[0].tanggal).slice(0, 10) : ''));
+        setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
+        setJumlah(demo?.enabled ? (demo.reservasi?.jumlah || '2') : '1');
+    }
+
+    function pilihTanggal(tgl) {
+        setTanggalPilihan(tgl);
+        const sesiHari = petaTanggal.get(tgl)?.sesi || [];
+        const firstAvail = sesiHari.find((j) => Number(j.sisa_kuota) > 0) || null;
+        setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
+        setJumlah('1');
     }
 
     function pilihJadwal(idBaru) {
@@ -544,42 +589,80 @@ export default function Reservasi({
                                         ))}
                                     </FormField>
 
-                                    <fieldset className="rsv__sesi-fieldset">
-                                        <legend className="rsv__sub">Daftar sesi tersedia</legend>
-                                        {daftarJadwal.length === 0 ? (
-                                            <p className="rsv__pesan">
-                                                {idPaket
-                                                    ? 'Belum ada sesi jadwal mendatang untuk paket ini.'
-                                                    : 'Pilih paket wisata untuk melihat daftar sesi.'}
-                                            </p>
-                                        ) : (
-                                            <div className="rsv__sesi-list">
-                                                {daftarJadwal.map((j) => {
-                                                    const penuh = j.sisa_kuota === 0;
-                                                    const terpilih = Number(idJadwal) === Number(j.id_jadwal);
-                                                    return (
-                                                        <label
-                                                            key={j.id_jadwal}
-                                                            className={`rsv__sesi-opsi${terpilih ? ' rsv__sesi-opsi--on' : ''}${penuh ? ' rsv__sesi-opsi--penuh' : ''}`}
-                                                        >
-                                                            <input
-                                                                type="radio"
-                                                                name="rsv-jadwal"
-                                                                value={j.id_jadwal}
-                                                                checked={terpilih}
-                                                                disabled={penuh}
-                                                                onChange={() => pilihJadwal(j.id_jadwal)}
-                                                            />
-                                                            <span className="rsv__sesi-teks">{teksSesi(j)}</span>
-                                                            {penuh ? (
-                                                                <span className="rsv__sesi-penuh">Penuh</span>
-                                                            ) : null}
-                                                        </label>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                    </fieldset>
+                                    {daftarJadwal.length === 0 ? (
+                                        <p className="rsv__pesan">
+                                            {idPaket
+                                                ? 'Belum ada sesi jadwal mendatang untuk paket ini.'
+                                                : 'Pilih paket wisata untuk melihat daftar sesi.'}
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <fieldset className="rsv__sesi-fieldset">
+                                                <legend className="rsv__sub">1. Pilih tanggal kunjungan</legend>
+                                                <div className="rsv__date-pills" role="group" aria-label="Pilih tanggal kunjungan">
+                                                    {daftarTanggal.map((t) => {
+                                                        const aktif = t.tanggal === tanggalAktif;
+                                                        return (
+                                                            <button
+                                                                key={t.tanggal}
+                                                                type="button"
+                                                                className={`rsv__date-pill${aktif ? ' rsv__date-pill--on' : ''}${!t.adaKuota ? ' rsv__date-pill--full' : ''}`}
+                                                                aria-pressed={aktif}
+                                                                onClick={() => pilihTanggal(t.tanggal)}
+                                                            >
+                                                                <span className="rsv__date-day">{t.hariPendek}</span>
+                                                                <span className="rsv__date-num">{t.tglAngka}</span>
+                                                                <span className="rsv__date-mon">{t.bulanPendek}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </fieldset>
+
+                                            <fieldset className="rsv__sesi-fieldset">
+                                                <legend className="rsv__sub">
+                                                    2. Pilih sesi · {tanggalPanjang(tanggalAktif)}
+                                                </legend>
+                                                <div className="rsv__sesi-grid">
+                                                    {sesiTanggalAktif.map((j) => {
+                                                        const penuh = Number(j.sisa_kuota) === 0;
+                                                        const terpilih = Number(idJadwal) === Number(j.id_jadwal);
+                                                        return (
+                                                            <label
+                                                                key={j.id_jadwal}
+                                                                className={`rsv__sesi-card${terpilih ? ' rsv__sesi-card--on' : ''}${penuh ? ' rsv__sesi-card--penuh' : ''}`}
+                                                            >
+                                                                <input
+                                                                    type="radio"
+                                                                    name="rsv-jadwal"
+                                                                    value={j.id_jadwal}
+                                                                    checked={terpilih}
+                                                                    disabled={penuh}
+                                                                    onChange={() => pilihJadwal(j.id_jadwal)}
+                                                                    className="sr-only"
+                                                                />
+                                                                <span className="rsv__sesi-card-top">
+                                                                    <span className="rsv__sesi-card-nama">
+                                                                        {labelSesi(j.jam_mulai)}
+                                                                    </span>
+                                                                    {penuh ? (
+                                                                        <span className="rsv__sesi-penuh">Penuh</span>
+                                                                    ) : (
+                                                                        <span className="rsv__sesi-sisa">
+                                                                            Sisa {j.sisa_kuota}/{j.kuota}
+                                                                        </span>
+                                                                    )}
+                                                                </span>
+                                                                <span className="rsv__sesi-card-jam">
+                                                                    {jamRapat(j.jam_mulai, j.jam_selesai)} WITA
+                                                                </span>
+                                                            </label>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </fieldset>
+                                        </>
+                                    )}
 
                                     <FormField
                                         id="rsv-jumlah"

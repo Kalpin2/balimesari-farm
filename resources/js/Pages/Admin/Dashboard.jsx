@@ -68,7 +68,10 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
         ? [
             { label: 'Pemesanan hari ini', nilai: String(stats.pemesananHariIni), ket: tanggalID(stats.tanggal) },
             { label: 'Sisa kuota hari ini', nilai: `${stats.sisaKuotaHariIni} dari ${stats.totalKuotaHariIni}`, ket: `Semua jadwal ${tanggalID(stats.tanggal)}` },
-            { label: 'Menunggu verifikasi', nilai: String(stats.menungguVerifikasi), ket: 'Pemesanan berstatus menunggu' },
+            { label: 'Menunggu pembayaran', nilai: String(stats.menungguVerifikasi), ket: 'Pemesanan belum lunas' },
+            ...(stats.pengajuanRefund !== undefined
+                ? [{ label: 'Pengajuan refund', nilai: String(stats.pengajuanRefund), ket: 'Menunggu persetujuan admin' }]
+                : []),
         ]
         : KARTU_MOCK;
 
@@ -99,7 +102,7 @@ export default function Dashboard({ stats, pemesananTerbaru }) {
                         <h2 id="dsh-terbaru" className="dsh__h2">Pemesanan terbaru</h2>
                         {isLive ? (
                             <Button variant="secondary" href="/admin/pembayaran">
-                                Kelola pembayaran
+                                Reservasi &amp; Pembayaran
                             </Button>
                         ) : (
                             <Button variant="secondary" disabled>
