@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Mail\PembayaranLunasEtiketMail;
 use App\Mail\ReservasiDibuatMail;
 use App\Mail\StatusRefundMail;
+use App\Mail\TiketDigunakanMail;
 use App\Models\Admin;
 use App\Models\Jadwal;
 use App\Models\PaketWisata;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\Pengunjung;
+use App\Models\Tiket;
 use App\Services\MidtransClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -244,5 +246,102 @@ class EmailNotificationTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(1, Pemesanan::count());
+    }
+
+    public function test_checkin_via_scan_and_manual_button_send_tiket_digunakan_email_once(): void
+    {
+        Mail::fake();
+        [, $jadwal] = $this->createSchedule();
+
+        $admin = Admin::create([
+            'nama' => 'Admin Gate',
+            'username' => 'admin_gate_mail',
+            'password' => 'rahasia123',
+            'role' => 'admin',
+        ]);
+
+        $pengunjung1 = Pengunjung::create([
+            'nama' => 'Wayan Scan',
+            'no_hp' => '081244445555',
+            'email' => 'wayan.scan@contoh.id',
+            'instansi' => null,
+        ]);
+
+        $pemesanan1 = Pemesanan::create([
+            'id_pengunjung' => $pengunjung1->id_pengunjung,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 2,
+            'total_biaya' => 70000,
+            'status' => 'lunas',
+        ]);
+
+        $tiket1 = Tiket::create([
+            'id_pemesanan' => $pemesanan1->id_pemesanan,
+            'nomor_tiket' => 'TKT-0501',
+            'kode_qr' => 'qr-token-scan-0501',
+            'status' => 'aktif',
+        ]);
+
+        // 1. Scan check-in -> sends TiketDigunakanMail once
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'qr-token-scan-0501'])
+            ->assertOk();
+
+        // 2. Double-scan (409) -> must NOT send duplicate email
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'qr-token-scan-0501'])
+            ->assertStatus(409);
+
+        Mail::assertSent(TiketDigunakanMail::class, 1);
+        Mail::assertSent(TiketDigunakanMail::class, function (TiketDigunakanMail $mail) use ($pemesanan1): bool {
+            $html = $mail->render();
+
+            return $mail->hasTo('wayan.scan@contoh.id')
+                && $mail->nomorTiket === 'TKT-0501'
+                && $mail->kodeBooking === $pemesanan1->kode_booking
+                && str_contains($html, 'Check-in Berhasil')
+                && str_contains($html, 'WITA')
+                && str_contains($html, 'tidak dapat digunakan kembali');
+        });
+
+        // 3. Manual "Tandai digunakan" -> sends TiketDigunakanMail once (idempotent if called twice)
+        $pengunjung2 = Pengunjung::create([
+            'nama' => 'Made Manual',
+            'no_hp' => '081266667777',
+            'email' => 'made.manual@contoh.id',
+            'instansi' => null,
+        ]);
+
+        $pemesanan2 = Pemesanan::create([
+            'id_pengunjung' => $pengunjung2->id_pengunjung,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 3,
+            'total_biaya' => 105000,
+            'status' => 'lunas',
+        ]);
+
+        $tiket2 = Tiket::create([
+            'id_pemesanan' => $pemesanan2->id_pemesanan,
+            'nomor_tiket' => 'TKT-0502',
+            'kode_qr' => 'qr-token-manual-0502',
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->patch("/admin/tiket/{$tiket2->id_tiket}/status", ['status' => 'digunakan'])
+            ->assertRedirect('/admin/tiket');
+
+        $this->actingAs($admin, 'admin')
+            ->patch("/admin/tiket/{$tiket2->id_tiket}/status", ['status' => 'digunakan'])
+            ->assertRedirect('/admin/tiket');
+
+        Mail::assertSent(TiketDigunakanMail::class, 2);
+        Mail::assertSent(TiketDigunakanMail::class, function (TiketDigunakanMail $mail): bool {
+            return $mail->hasTo('made.manual@contoh.id')
+                && $mail->nomorTiket === 'TKT-0502'
+                && $mail->jumlahPengunjung === 3;
+        });
     }
 }

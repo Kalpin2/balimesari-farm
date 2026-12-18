@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\LogNotifikasi;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use App\Services\EmailNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ use Inertia\Response;
 
 class AdminTiketController extends Controller
 {
+    public function __construct(private readonly EmailNotificationService $emailNotifications) {}
     public function index(): Response
     {
         $tiketList = Tiket::query()
@@ -63,8 +65,10 @@ class AdminTiketController extends Controller
 
         $targetStatus = $validated['status'];
         $adminId = $request->user('admin')?->id_admin;
+        $checkedInTiket = null;
+        $checkinTime = null;
 
-        DB::transaction(function () use ($tiket, $targetStatus, $adminId): void {
+        DB::transaction(function () use ($tiket, $targetStatus, $adminId, &$checkedInTiket, &$checkinTime): void {
             $locked = Tiket::query()
                 ->where('id_tiket', $tiket->id_tiket)
                 ->lockForUpdate()
@@ -116,16 +120,26 @@ class AdminTiketController extends Controller
                     'isi_pesan' => "Tiket {$locked->nomor_tiket} ({$pemesanan->kode_booking}) dibatalkan admin dan kuota sesi dikembalikan.",
                     'waktu_kirim' => now(),
                 ]);
-            } elseif ($targetStatus === 'digunakan' && $pemesanan) {
-                LogNotifikasi::create([
-                    'id_pemesanan' => $pemesanan->id_pemesanan,
-                    'id_admin' => $adminId,
-                    'jenis' => 'checkin_tiket',
-                    'isi_pesan' => "Tiket {$locked->nomor_tiket} ({$pemesanan->kode_booking}) telah check-in di pintu masuk.",
-                    'waktu_kirim' => now(),
-                ]);
+            } elseif ($targetStatus === 'digunakan') {
+                $checkinTime = now();
+
+                if ($pemesanan) {
+                    LogNotifikasi::create([
+                        'id_pemesanan' => $pemesanan->id_pemesanan,
+                        'id_admin' => $adminId,
+                        'jenis' => 'checkin_tiket',
+                        'isi_pesan' => "Tiket {$locked->nomor_tiket} ({$pemesanan->kode_booking}) telah check-in di pintu masuk.",
+                        'waktu_kirim' => $checkinTime,
+                    ]);
+                }
+
+                $checkedInTiket = $locked;
             }
         });
+
+        if ($checkedInTiket instanceof Tiket) {
+            $this->emailNotifications->kirimTiketDigunakan($checkedInTiket, $checkinTime);
+        }
 
         return redirect()
             ->route('admin.tiket')
@@ -146,8 +160,10 @@ class AdminTiketController extends Controller
         $raw = trim($validated['qr_payload']);
         $upper = strtoupper($raw);
         $adminId = $request->user('admin')?->id_admin;
+        $checkedInTiket = null;
+        $checkinTime = null;
 
-        $result = DB::transaction(function () use ($raw, $upper, $adminId): array {
+        $result = DB::transaction(function () use ($raw, $upper, $adminId, &$checkedInTiket, &$checkinTime): array {
             $tiket = Tiket::query()
                 ->where('kode_qr', $raw)
                 ->lockForUpdate()
@@ -223,6 +239,7 @@ class AdminTiketController extends Controller
 
             $tiket->update(['status' => 'digunakan']);
             $detail['status'] = 'digunakan';
+            $checkinTime = now();
 
             if ($pemesanan) {
                 LogNotifikasi::create([
@@ -230,9 +247,11 @@ class AdminTiketController extends Controller
                     'id_admin' => $adminId,
                     'jenis' => 'checkin_tiket',
                     'isi_pesan' => "Tiket {$tiket->nomor_tiket} ({$pemesanan->kode_booking}) check-in otomatis via scanner.",
-                    'waktu_kirim' => now(),
+                    'waktu_kirim' => $checkinTime,
                 ]);
             }
+
+            $checkedInTiket = $tiket;
 
             return [
                 'http' => 200,
@@ -243,6 +262,10 @@ class AdminTiketController extends Controller
                 ],
             ];
         });
+
+        if ($checkedInTiket instanceof Tiket) {
+            $this->emailNotifications->kirimTiketDigunakan($checkedInTiket, $checkinTime);
+        }
 
         return response()->json($result['payload'], $result['http']);
     }
