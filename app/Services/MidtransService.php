@@ -303,13 +303,134 @@ class MidtransService
     }
 
     /**
-     * 5. Admin-only refund for paid Midtrans transactions.
+     * 5a. User-initiated digital refund request (does NOT call Midtrans or cancel ticket/quota).
+     *
+     * @return array<string, mixed>
+     */
+    public function requestRefund(Pemesanan $pemesanan, string $reason): array
+    {
+        $cleanReason = trim($reason);
+        if (mb_strlen($cleanReason) < 5) {
+            throw new MidtransApiException('Alasan pengajuan refund minimal 5 karakter.', 422);
+        }
+
+        $result = DB::transaction(function () use ($pemesanan, $cleanReason): array {
+            $lockedPemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedPembayaran = Pembayaran::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedPembayaran || $lockedPembayaran->status !== 'paid') {
+                throw new MidtransApiException(
+                    'Pengajuan refund hanya dapat dilakukan untuk pembayaran Midtrans berstatus paid (lunas).',
+                    422
+                );
+            }
+
+            $tiketDigunakan = Tiket::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->where('status', 'digunakan')
+                ->exists();
+
+            if ($tiketDigunakan) {
+                throw new MidtransApiException(
+                    'E-tiket sudah digunakan (check-in) sehingga tidak dapat mengajukan refund.',
+                    422
+                );
+            }
+
+            $lockedPembayaran->update([
+                'status' => 'refund_requested',
+                'refund_reason' => $cleanReason,
+                'refund_requested_at' => now(),
+                'refund_rejected_reason' => null,
+            ]);
+
+            LogNotifikasi::create([
+                'id_pemesanan' => $lockedPemesanan->id_pemesanan,
+                'id_admin' => null,
+                'jenis' => 'pengajuan_refund',
+                'isi_pesan' => "Pengunjung mengajukan refund untuk {$lockedPemesanan->kode_booking}. Alasan: {$cleanReason}",
+                'waktu_kirim' => now(),
+            ]);
+
+            return [$lockedPemesanan, $lockedPembayaran];
+        });
+
+        return [
+            ...$this->formatPaymentState($result[0], $result[1], true),
+            'message' => 'Pengajuan refund berhasil dikirim dan sedang ditinjau oleh admin.',
+        ];
+    }
+
+    /**
+     * 5b. Admin-only rejection of a pending user refund request (restores status to paid).
+     *
+     * @return array<string, mixed>
+     */
+    public function rejectRefundRequest(
+        Pemesanan $pemesanan,
+        string $rejectionReason,
+        ?int $adminId = null
+    ): array {
+        $cleanReason = trim($rejectionReason);
+        if ($cleanReason === '') {
+            throw new MidtransApiException('Alasan penolakan refund wajib diisi.', 422);
+        }
+
+        $result = DB::transaction(function () use ($pemesanan, $cleanReason, $adminId): array {
+            $lockedPemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedPembayaran = Pembayaran::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedPembayaran || $lockedPembayaran->status !== 'refund_requested') {
+                throw new MidtransApiException(
+                    'Hanya transaksi berstatus pengajuan refund (refund_requested) yang dapat ditolak.',
+                    422
+                );
+            }
+
+            $lockedPembayaran->update([
+                'status' => 'paid',
+                'refund_rejected_reason' => $cleanReason,
+            ]);
+
+            LogNotifikasi::create([
+                'id_pemesanan' => $lockedPemesanan->id_pemesanan,
+                'id_admin' => $adminId,
+                'jenis' => 'penolakan_refund',
+                'isi_pesan' => "Pengajuan refund {$lockedPemesanan->kode_booking} ditolak admin. Alasan: {$cleanReason}",
+                'waktu_kirim' => now(),
+            ]);
+
+            return [$lockedPemesanan, $lockedPembayaran];
+        });
+
+        return [
+            ...$this->formatPaymentState($result[0], $result[1], true),
+            'message' => 'Pengajuan refund ditolak. Status pembayaran kembali ke lunas dan e-tiket tetap aktif.',
+        ];
+    }
+
+    /**
+     * 5c. Admin-only refund for paid or refund_requested Midtrans transactions.
      *
      * @return array<string, mixed>
      */
     public function refundReservation(
         Pemesanan $pemesanan,
-        string $reason,
+        ?string $reason = null,
         ?float $amount = null,
         ?int $adminId = null
     ): array {
@@ -324,8 +445,16 @@ class MidtransService
             throw new MidtransApiException('Transaksi ini sudah di-refund sebelumnya.', 422);
         }
 
-        if ($pembayaran->status !== 'paid') {
-            throw new MidtransApiException('Hanya transaksi Midtrans berstatus paid (lunas) yang dapat di-refund.', 422);
+        if (! in_array($pembayaran->status, ['paid', 'refund_requested'], true)) {
+            throw new MidtransApiException('Hanya transaksi Midtrans berstatus paid atau refund_requested yang dapat di-refund.', 422);
+        }
+
+        $effectiveReason = trim((string) ($reason ?? ''));
+        if ($effectiveReason === '') {
+            $effectiveReason = trim((string) ($pembayaran->refund_reason ?? ''));
+        }
+        if ($effectiveReason === '') {
+            throw new MidtransApiException('Alasan refund wajib diisi.', 422);
         }
 
         $maxAmount = (int) round((float) $pembayaran->jumlah_bayar);
@@ -346,7 +475,7 @@ class MidtransService
             $this->client->refundTransaction($pembayaran->midtrans_order_id, [
                 'refund_key' => $refundKey,
                 'amount' => $refundAmount,
-                'reason' => $reason,
+                'reason' => $effectiveReason,
             ]);
         } catch (Throwable $e) {
             $rawMessage = $this->extractErrorMessage($e);
@@ -364,7 +493,7 @@ class MidtransService
             throw new MidtransApiException($friendlyMessage, 422, $e);
         }
 
-        $result = DB::transaction(function () use ($pemesanan, $pembayaran, $reason, $refundAmount, $adminId): array {
+        $result = DB::transaction(function () use ($pemesanan, $pembayaran, $effectiveReason, $refundAmount, $adminId): array {
             $lockedPembayaran = Pembayaran::query()
                 ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
@@ -382,7 +511,8 @@ class MidtransService
             $lockedPembayaran->update([
                 'status' => 'refunded',
                 'refunded_at' => now(),
-                'refund_reason' => $reason,
+                'refund_reason' => $effectiveReason,
+                'refund_rejected_reason' => null,
             ]);
 
             Tiket::query()
@@ -399,7 +529,7 @@ class MidtransService
                 'id_pemesanan' => $lockedPemesanan->id_pemesanan,
                 'id_admin' => $adminId,
                 'jenis' => 'refund_pembayaran',
-                'isi_pesan' => "Refund sebesar Rp ".number_format($refundAmount, 0, ',', '.')." untuk {$lockedPemesanan->kode_booking} berhasil diproses. Alasan: {$reason}",
+                'isi_pesan' => "Refund sebesar Rp ".number_format($refundAmount, 0, ',', '.')." untuk {$lockedPemesanan->kode_booking} berhasil diproses. Alasan: {$effectiveReason}",
                 'waktu_kirim' => now(),
             ]);
 
@@ -450,8 +580,8 @@ class MidtransService
                 return $locked;
             }
 
-            // Idempotency guard: once paid, ignore duplicate paid or non-refund notifications.
-            if ($locked->status === 'paid' && $mappedStatus !== 'refunded') {
+            // Idempotency guard: once paid or refund_requested, ignore duplicate paid or non-refund notifications.
+            if (in_array($locked->status, ['paid', 'refund_requested'], true) && $mappedStatus !== 'refunded') {
                 return $locked;
             }
 
@@ -613,6 +743,8 @@ class MidtransService
             'paid_at' => $pembayaran?->paid_at?->toIso8601String(),
             'refunded_at' => $pembayaran?->refunded_at?->toIso8601String(),
             'refund_reason' => $pembayaran?->refund_reason,
+            'refund_requested_at' => $pembayaran?->refund_requested_at?->toIso8601String(),
+            'refund_rejected_reason' => $pembayaran?->refund_rejected_reason,
         ];
     }
 

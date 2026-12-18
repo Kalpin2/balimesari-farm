@@ -246,9 +246,9 @@ class PublicPagesTest extends TestCase
         $this->seed(JadwalSeeder::class);
         $countSecond = Jadwal::count();
 
-        $this->assertSame(6, $countFirst);
+        $this->assertSame(4 * 14 * 2, $countFirst);
         $this->assertSame($countFirst, $countSecond);
         $this->assertSame(0, Jadwal::whereDate('tanggal', '<', now()->toDateString())->count());
-        $this->assertGreaterThanOrEqual(1, Jadwal::where('sisa_kuota', 0)->count());
+        $this->assertSame($countFirst, Jadwal::where('sisa_kuota', '>', 0)->count());
     }
 }

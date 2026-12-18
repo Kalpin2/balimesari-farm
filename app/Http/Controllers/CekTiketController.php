@@ -119,6 +119,9 @@ class CekTiketController extends Controller
                     'waktu_bayar' => ($pembayaran->paid_at ?? $pembayaran->waktu_bayar)?->toIso8601String(),
                     'paid_at' => $pembayaran->paid_at?->toIso8601String(),
                     'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
+                    'refund_reason' => $pembayaran->refund_reason,
+                    'refund_requested_at' => $pembayaran->refund_requested_at?->toIso8601String(),
+                    'refund_rejected_reason' => $pembayaran->refund_rejected_reason,
                     'status' => $pembayaran->status,
                 ] : null,
                 'tiket' => $tiket ? [

@@ -5,7 +5,9 @@ import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
 import Button from '../Components/Button';
+import Icon from '../Components/Icon';
 import QrCode from '../Components/QrCode';
+import { apiPostJson } from '../utils/midtransSnap';
 import { PEMESANAN, PENGUNJUNG } from '../mock/pemesanan';
 import PAKET from '../mock/paket';
 import JADWAL from '../mock/jadwal';
@@ -152,7 +154,13 @@ function formatTotalRp(nilai) {
     return `Rp${angka.toLocaleString('id-ID')}`;
 }
 
-export function Hasil({ hasil, isLive = false, bmf = null }) {
+export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onRefundRequested = null }) {
+    const [refundModalOpen, setRefundModalOpen] = useState(false);
+    const [refundReason, setRefundReason] = useState('');
+    const [refundLoading, setRefundLoading] = useState(false);
+    const [refundError, setRefundError] = useState(null);
+    const [refundSuccess, setRefundSuccess] = useState(null);
+
     if (!hasil) return null;
 
     if (!hasil.ok) {
@@ -170,6 +178,44 @@ export function Hasil({ hasil, isLive = false, bmf = null }) {
     const kode = pemesanan.kode || kodeBooking(pemesanan.id_pemesanan);
     const status = pemesanan.status;
     const statusTeks = labelStatus(status);
+    const payStatus = pembayaran?.status || null;
+    const isPaidMidtrans = isLive && payStatus === 'paid';
+    const isRefundRequested = isLive && payStatus === 'refund_requested';
+    const isTicketUsed = tiket?.status === 'digunakan';
+    const canRequestRefund = isPaidMidtrans && !isTicketUsed;
+    const hasRejectedRefund = isPaidMidtrans && Boolean(pembayaran?.refund_rejected_reason);
+
+    async function kirimPengajuanRefund(e) {
+        e.preventDefault();
+        if (refundLoading) return;
+
+        const cleanReason = refundReason.trim();
+        if (cleanReason.length < 5) {
+            setRefundError('Alasan pengajuan refund minimal 5 karakter.');
+            return;
+        }
+
+        setRefundLoading(true);
+        setRefundError(null);
+
+        try {
+            const res = await apiPostJson(`/api/reservations/${pemesanan.id_pemesanan}/request-refund`, {
+                reason: cleanReason,
+                email: emailLookup || undefined,
+            });
+            setRefundModalOpen(false);
+            setRefundReason('');
+            setRefundSuccess(res.message || 'Pengajuan refund berhasil dikirim dan sedang ditinjau admin.');
+            if (typeof onRefundRequested === 'function') {
+                onRefundRequested(res);
+            }
+        } catch (err) {
+            setRefundError(err.message || 'Gagal mengajukan refund.');
+        } finally {
+            setRefundLoading(false);
+        }
+    }
+
     const riwayat = Array.isArray(hasil.riwayat)
         ? hasil.riwayat
         : riwayatPemesan(pemesanan.id_pengunjung, pemesanan.id_pemesanan);
@@ -193,8 +239,48 @@ export function Hasil({ hasil, isLive = false, bmf = null }) {
                     <h2 id="cek2-detail-judul" className="cek2__label">Detail pemesanan</h2>
                     <div className="cek2__panel-head">
                         <p className="cek2__kode">{kode}</p>
-                        <span className={`cek2__badge cek2__badge--${status}`}>{statusTeks}</span>
+                        <div className="cek2__badges">
+                            <span className={`cek2__badge cek2__badge--${status}`}>{statusTeks}</span>
+                            {isRefundRequested ? (
+                                <span className="cek2__badge cek2__badge--refund-req">
+                                    Pengajuan Refund Diproses
+                                </span>
+                            ) : null}
+                        </div>
                     </div>
+
+                    {refundSuccess ? (
+                        <p className="ui-flash" role="status">
+                            <Icon name="check" size={16} />
+                            {refundSuccess}
+                        </p>
+                    ) : null}
+
+                    {isRefundRequested ? (
+                        <div className="cek2__refund-info cek2__refund-info--pending" role="status">
+                            <p className="cek2__refund-title">Pengajuan Refund Diproses</p>
+                            <p className="cek2__refund-text">
+                                Pengajuan refund Anda sedang ditinjau oleh admin. E-tiket tetap aktif selama menunggu keputusan.
+                            </p>
+                            {pembayaran?.refund_reason ? (
+                                <p className="cek2__refund-reason">
+                                    <strong>Alasan diajukan:</strong> {pembayaran.refund_reason}
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
+
+                    {hasRejectedRefund ? (
+                        <div className="cek2__refund-info cek2__refund-info--rejected" role="status">
+                            <p className="cek2__refund-title">Pengajuan Refund Sebelumnya Ditolak</p>
+                            <p className="cek2__refund-text">
+                                <strong>Alasan admin:</strong> {pembayaran.refund_rejected_reason}
+                            </p>
+                            <p className="cek2__refund-reason">
+                                E-tiket Anda tetap aktif dan dapat digunakan untuk kunjungan sesuai jadwal.
+                            </p>
+                        </div>
+                    ) : null}
 
                     <dl className="cek2__dl">
                         <div className="cek2__dl-item">
@@ -233,6 +319,19 @@ export function Hasil({ hasil, isLive = false, bmf = null }) {
                                 ) : status === 'menunggu' ? (
                                     <Button variant="primary" href={`/pembayaran/${encodeURIComponent(kode)}`}>
                                         Lanjutkan pembayaran
+                                    </Button>
+                                ) : null}
+                                {canRequestRefund ? (
+                                    <Button
+                                        variant="danger"
+                                        type="button"
+                                        onClick={() => {
+                                            setRefundReason('');
+                                            setRefundError(null);
+                                            setRefundModalOpen(true);
+                                        }}
+                                    >
+                                        Ajukan Refund
                                     </Button>
                                 ) : null}
                             </>
@@ -386,6 +485,61 @@ export function Hasil({ hasil, isLive = false, bmf = null }) {
                     </table>
                 </div>
             </section>
+
+            {refundModalOpen ? (
+                <div
+                    className="pby__modal-backdrop"
+                    role="presentation"
+                    onClick={() => !refundLoading && setRefundModalOpen(false)}
+                >
+                    <div
+                        className="pby__modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cek2-refund-title"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h2 id="cek2-refund-title" className="pby__modal-title">
+                            Ajukan Refund · {kode}
+                        </h2>
+                        <p className="pby__modal-desc">
+                            Tuliskan alasan pengajuan refund Anda. Admin akan meninjau permohonan ini terlebih dahulu sebelum dana dikembalikan melalui Midtrans.
+                        </p>
+
+                        {refundError ? (
+                            <p className="ui-flash ui-flash--error" role="alert">
+                                <Icon name="alert" size={16} />
+                                {refundError}
+                            </p>
+                        ) : null}
+
+                        <form onSubmit={kirimPengajuanRefund} className="pby__modal-form">
+                            <FormField
+                                id="cek2-refund-reason"
+                                name="reason"
+                                label="Alasan pengajuan refund (wajib, min. 5 karakter)"
+                                placeholder="Contoh: Rencana kunjungan keluarga berubah karena jadwal mendadak."
+                                required
+                                value={refundReason}
+                                onChange={(e) => setRefundReason(e.target.value)}
+                            />
+                            <div className="pby__aksi">
+                                <Button type="submit" variant="danger" disabled={refundLoading}>
+                                    {refundLoading ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Refund'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={refundLoading}
+                                    onClick={() => setRefundModalOpen(false)}
+                                >
+                                    Batal
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            ) : null}
         </section>
     );
 }
@@ -407,9 +561,10 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
     const [kode, setKode] = useState(defaultKode);
     const [email, setEmail] = useState(demo?.enabled ? demoEmailByKode(defaultKode) : '');
     const [hasilLokal, setHasilLokal] = useState(null);
+    const [hasilOverride, setHasilOverride] = useState(null);
     const [memuat, setMemuat] = useState(false);
 
-    const hasilAktif = isLive ? hasilServer : hasilLokal;
+    const hasilAktif = isLive ? (hasilOverride || hasilServer) : hasilLokal;
 
     function kirim(e) {
         e.preventDefault();
@@ -419,12 +574,27 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
         }
 
         if (memuat) return;
+        setHasilOverride(null);
         router.visit('/cek', {
             method: 'post',
             data: { kode, email },
             preserveScroll: true,
             onStart: () => setMemuat(true),
             onFinish: () => setMemuat(false),
+        });
+    }
+
+    function handleRefundRequested(res) {
+        if (!hasilAktif?.ok) return;
+        setHasilOverride({
+            ...hasilAktif,
+            pembayaran: {
+                ...(hasilAktif.pembayaran || {}),
+                status: res.status || 'refund_requested',
+                refund_reason: res.refund_reason ?? hasilAktif.pembayaran?.refund_reason,
+                refund_requested_at: res.refund_requested_at ?? null,
+                refund_rejected_reason: null,
+            },
         });
     }
 
@@ -489,7 +659,13 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                         ) : null}
                     </form>
 
-                    <Hasil hasil={hasilAktif} isLive={isLive} bmf={bmf} />
+                    <Hasil
+                        hasil={hasilAktif}
+                        isLive={isLive}
+                        bmf={bmf}
+                        emailLookup={email}
+                        onRefundRequested={handleRefundRequested}
+                    />
                 </div>
             </main>
             <Footer />

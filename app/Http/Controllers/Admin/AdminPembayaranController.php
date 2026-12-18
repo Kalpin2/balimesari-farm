@@ -47,6 +47,8 @@ class AdminPembayaranController extends Controller
                     'paid_at' => $bayar->paid_at?->toIso8601String(),
                     'refunded_at' => $bayar->refunded_at?->toIso8601String(),
                     'refund_reason' => $bayar->refund_reason,
+                    'refund_requested_at' => $bayar->refund_requested_at?->toIso8601String(),
+                    'refund_rejected_reason' => $bayar->refund_rejected_reason,
                     'status' => $bayar->status,
                     'reservation_status' => $pemesanan?->status,
                     'has_bukti' => (bool) $bayar->bukti_bayar,

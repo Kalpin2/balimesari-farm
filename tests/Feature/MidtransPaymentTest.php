@@ -476,4 +476,195 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame(20, (int) $jadwal->sisa_kuota);
         $this->assertSame(1, LogNotifikasi::where('jenis', 'refund_pembayaran')->count());
     }
+
+    public function test_user_can_request_refund_when_paid_and_ticket_unused_and_blocked_otherwise(): void
+    {
+        [, $jadwal, $pengunjung, $pemesanan] = $this->seedReservation(jumlah: 2, harga: 40000);
+        $pemesanan->update(['status' => 'lunas']);
+
+        $pembayaran = Pembayaran::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 80000,
+            'snap_token' => 'snap-req-1',
+            'midtrans_order_id' => 'BMF-REQ-001',
+            'midtrans_transaction_id' => 'txn-req-1',
+            'payment_type' => 'qris',
+            'paid_at' => now(),
+            'waktu_bayar' => now(),
+            'refund_rejected_reason' => 'Alasan lama',
+            'status' => 'paid',
+        ]);
+
+        $tiket = Tiket::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'nomor_tiket' => 'TKT-0101',
+            'kode_qr' => 'qr-req-1',
+            'status' => 'aktif',
+        ]);
+
+        // Ensure Midtrans API is NOT called during user refund request
+        $mock = Mockery::mock(MidtransClient::class);
+        $mock->shouldNotReceive('refundTransaction');
+        $this->app->instance(MidtransClient::class, $mock);
+
+        // Unauthorized stranger -> 403
+        $this->postJson("/api/reservations/{$pemesanan->id_pemesanan}/request-refund", [
+            'reason' => 'Ingin membatalkan kunjungan',
+        ])->assertForbidden();
+
+        // Authorized owner -> 200 & status becomes refund_requested (ticket & quota untouched)
+        $this->postJson("/api/reservations/{$pemesanan->id_pemesanan}/request-refund", [
+            'email' => $pengunjung->email,
+            'reason' => 'Jadwal keluarga mendadak berubah',
+        ])->assertOk()
+            ->assertJsonPath('status', 'refund_requested')
+            ->assertJsonPath('refund_reason', 'Jadwal keluarga mendadak berubah')
+            ->assertJsonPath('refund_rejected_reason', null);
+
+        $pembayaran->refresh();
+        $pemesanan->refresh();
+        $tiket->refresh();
+        $jadwal->refresh();
+
+        $this->assertSame('refund_requested', $pembayaran->status);
+        $this->assertSame('Jadwal keluarga mendadak berubah', $pembayaran->refund_reason);
+        $this->assertNotNull($pembayaran->refund_requested_at);
+        $this->assertNull($pembayaran->refund_rejected_reason);
+        $this->assertSame('lunas', $pemesanan->status);
+        $this->assertSame('aktif', $tiket->status);
+        $this->assertSame(18, (int) $jadwal->sisa_kuota);
+
+        // Submitting again while already refund_requested -> 422
+        $this->postJson("/api/reservations/{$pemesanan->id_pemesanan}/request-refund", [
+            'email' => $pengunjung->email,
+            'reason' => 'Ajukan ulang lagi',
+        ])->assertStatus(422);
+
+        // Used ticket cannot request refund even if status is paid -> 422
+        $pembayaran->update(['status' => 'paid']);
+        $tiket->update(['status' => 'digunakan']);
+
+        $this->postJson("/api/reservations/{$pemesanan->id_pemesanan}/request-refund", [
+            'email' => $pengunjung->email,
+            'reason' => 'Sudah check-in tapi minta refund',
+        ])->assertStatus(422);
+    }
+
+    public function test_admin_can_approve_refund_requested_using_default_user_reason(): void
+    {
+        [$admin, $jadwal, , $pemesanan] = $this->seedReservation(jumlah: 3, harga: 30000);
+        $orderId = 'BMF-APPROVE-REQ-1';
+        $pemesanan->update(['status' => 'lunas']);
+
+        $pembayaran = Pembayaran::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 90000,
+            'snap_token' => 'snap-app-1',
+            'midtrans_order_id' => $orderId,
+            'midtrans_transaction_id' => 'txn-app-1',
+            'payment_type' => 'gopay',
+            'paid_at' => now(),
+            'waktu_bayar' => now(),
+            'refund_reason' => 'Anak sakit mendadak',
+            'refund_requested_at' => now(),
+            'status' => 'refund_requested',
+        ]);
+
+        $tiket = Tiket::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'nomor_tiket' => 'TKT-0102',
+            'kode_qr' => 'qr-app-1',
+            'status' => 'aktif',
+        ]);
+
+        $mock = Mockery::mock(MidtransClient::class);
+        $mock->shouldReceive('refundTransaction')
+            ->once()
+            ->withArgs(function (string $id, array $params) use ($orderId): bool {
+                return $id === $orderId
+                    && ($params['amount'] ?? null) === 90000
+                    && ($params['reason'] ?? null) === 'Anak sakit mendadak'
+                    && ! empty($params['refund_key']);
+            })
+            ->andReturn(['status_code' => '200', 'transaction_status' => 'refund']);
+        $this->app->instance(MidtransClient::class, $mock);
+
+        // Admin approves without overriding reason -> defaults to user's refund_reason
+        $this->actingAs($admin, 'admin')
+            ->postJson("/api/admin/reservations/{$pemesanan->id_pemesanan}/refund", [])
+            ->assertOk()
+            ->assertJsonPath('status', 'refunded')
+            ->assertJsonPath('reservation_status', 'batal')
+            ->assertJsonPath('refund_reason', 'Anak sakit mendadak');
+
+        $this->assertSame('refunded', $pembayaran->fresh()->status);
+        $this->assertNotNull($pembayaran->fresh()->refunded_at);
+        $this->assertSame('batal', $pemesanan->fresh()->status);
+        $this->assertSame('batal', $tiket->fresh()->status);
+        $this->assertSame(20, (int) $jadwal->fresh()->sisa_kuota);
+    }
+
+    public function test_admin_can_reject_refund_requested_and_keeps_ticket_active(): void
+    {
+        [$admin, $jadwal, , $pemesanan] = $this->seedReservation(jumlah: 2, harga: 35000);
+        $pemesanan->update(['status' => 'lunas']);
+
+        $pembayaran = Pembayaran::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 70000,
+            'snap_token' => 'snap-rej-1',
+            'midtrans_order_id' => 'BMF-REJ-REQ-1',
+            'midtrans_transaction_id' => 'txn-rej-1',
+            'payment_type' => 'qris',
+            'paid_at' => now(),
+            'waktu_bayar' => now(),
+            'refund_reason' => 'Berubah pikiran',
+            'refund_requested_at' => now(),
+            'status' => 'refund_requested',
+        ]);
+
+        $tiket = Tiket::create([
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'nomor_tiket' => 'TKT-0103',
+            'kode_qr' => 'qr-rej-1',
+            'status' => 'aktif',
+        ]);
+
+        // Unauthenticated -> 401
+        $this->postJson("/api/admin/reservations/{$pemesanan->id_pemesanan}/reject-refund", [
+            'rejection_reason' => 'Sudah lewat batas H-1',
+        ])->assertUnauthorized();
+
+        // Admin rejects refund request -> status returns to paid, ticket stays aktif
+        $this->actingAs($admin, 'admin')
+            ->postJson("/api/admin/reservations/{$pemesanan->id_pemesanan}/reject-refund", [
+                'rejection_reason' => 'Sudah lewat batas H-1 kunjungan',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'paid')
+            ->assertJsonPath('reservation_status', 'lunas')
+            ->assertJsonPath('refund_rejected_reason', 'Sudah lewat batas H-1 kunjungan');
+
+        $pembayaran->refresh();
+        $pemesanan->refresh();
+        $tiket->refresh();
+        $jadwal->refresh();
+
+        $this->assertSame('paid', $pembayaran->status);
+        $this->assertSame('Sudah lewat batas H-1 kunjungan', $pembayaran->refund_rejected_reason);
+        $this->assertSame('lunas', $pemesanan->status);
+        $this->assertSame('aktif', $tiket->status);
+        $this->assertSame(18, (int) $jadwal->sisa_kuota);
+        $this->assertSame(1, LogNotifikasi::where('jenis', 'penolakan_refund')->count());
+
+        // Rejecting again when status is no longer refund_requested -> 422
+        $this->actingAs($admin, 'admin')
+            ->postJson("/api/admin/reservations/{$pemesanan->id_pemesanan}/reject-refund", [
+                'rejection_reason' => 'Tolak dua kali',
+            ])
+            ->assertStatus(422);
+    }
 }

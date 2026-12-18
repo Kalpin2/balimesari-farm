@@ -27,6 +27,8 @@ class Pembayaran extends Model
         'paid_at',
         'refunded_at',
         'refund_reason',
+        'refund_requested_at',
+        'refund_rejected_reason',
         'status',
     ];
 
@@ -37,6 +39,7 @@ class Pembayaran extends Model
             'waktu_bayar' => 'datetime',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
+            'refund_requested_at' => 'datetime',
         ];
     }
 
@@ -53,6 +56,11 @@ class Pembayaran extends Model
     public function isPending(): bool
     {
         return in_array($this->status, ['pending', 'menunggu'], true);
+    }
+
+    public function isRefundRequested(): bool
+    {
+        return $this->status === 'refund_requested';
     }
 
     public function pemesanan()
