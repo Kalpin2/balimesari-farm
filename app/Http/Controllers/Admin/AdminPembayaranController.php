@@ -8,6 +8,7 @@ use App\Models\LogNotifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use App\Services\EmailNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminPembayaranController extends Controller
 {
+    public function __construct(private readonly EmailNotificationService $emailNotifications) {}
     public function index(): Response
     {
         $pembayaranList = Pemesanan::query()
@@ -101,8 +103,9 @@ class AdminPembayaranController extends Controller
     public function verify(Request $request, Pembayaran $pembayaran): RedirectResponse
     {
         $adminId = $request->user('admin')?->id_admin;
+        $verifiedEvent = null;
 
-        DB::transaction(function () use ($pembayaran, $adminId): void {
+        DB::transaction(function () use ($pembayaran, $adminId, &$verifiedEvent): void {
             $locked = Pembayaran::query()
                 ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
@@ -133,7 +136,7 @@ class AdminPembayaranController extends Controller
             $pemesanan->update(['status' => 'lunas']);
 
             $nomorTiket = sprintf('TKT-%04d', (int) $pemesanan->id_pemesanan);
-            Tiket::firstOrCreate(
+            $tiket = Tiket::firstOrCreate(
                 ['id_pemesanan' => $pemesanan->id_pemesanan],
                 [
                     'nomor_tiket' => $nomorTiket,
@@ -149,7 +152,13 @@ class AdminPembayaranController extends Controller
                 'isi_pesan' => "Pembayaran {$pemesanan->kode_booking} terverifikasi dan e-tiket {$nomorTiket} diterbitkan.",
                 'waktu_kirim' => now(),
             ]);
+
+            $verifiedEvent = ['pemesanan' => $pemesanan, 'tiket' => $tiket];
         });
+
+        if ($verifiedEvent !== null) {
+            $this->emailNotifications->sendPembayaranLunasEtiket($verifiedEvent['pemesanan'], $verifiedEvent['tiket']);
+        }
 
         return redirect()
             ->route('admin.pembayaran')

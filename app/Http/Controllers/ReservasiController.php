@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\PaketWisata;
 use App\Models\Pemesanan;
 use App\Models\Pengunjung;
+use App\Services\EmailNotificationService;
 use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ use Inertia\Response;
 
 class ReservasiController extends Controller
 {
-    public function __construct(private readonly SeoService $seo) {}
+    public function __construct(
+        private readonly SeoService $seo,
+        private readonly EmailNotificationService $emailNotifications
+    ) {}
 
     public function create(Request $request): Response
     {
@@ -121,18 +125,24 @@ class ReservasiController extends Controller
                 ->with('success', "Reservasi {$existingKode} sudah tercatat.");
         }
 
-        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl): string {
+        $createdPemesanan = null;
+        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl, &$createdPemesanan): string {
             $cachedKode = Cache::get($idemCacheKey);
             if (is_string($cachedKode) && $cachedKode !== '') {
                 return $cachedKode;
             }
 
             $pemesanan = $this->createReservationTransaction($validated);
+            $createdPemesanan = $pemesanan;
             $kode = $pemesanan->kode_booking;
             Cache::put($idemCacheKey, $kode, $ttl);
 
             return $kode;
         });
+
+        if ($createdPemesanan instanceof Pemesanan) {
+            $this->emailNotifications->sendReservasiDibuat($createdPemesanan);
+        }
 
         $this->rememberVerifiedBooking($request, $kodeBooking);
 
