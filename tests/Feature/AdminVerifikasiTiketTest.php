@@ -176,4 +176,110 @@ class AdminVerifikasiTiketTest extends TestCase
             ->assertRedirect('/admin/tiket')
             ->assertSessionHasErrors('status');
     }
+
+    public function test_admin_scan_endpoint_handles_qr_hash_ticket_number_booking_code_and_errors(): void
+    {
+        [$admin, $jadwal, $pemesanan1] = $this->seedScenario();
+        $pemesanan1->update(['status' => 'lunas']);
+
+        $tiket1 = Tiket::create([
+            'id_pemesanan' => $pemesanan1->id_pemesanan,
+            'nomor_tiket' => 'TKT-0001',
+            'kode_qr' => 'hash-qr-unik-0001',
+            'status' => 'aktif',
+        ]);
+
+        // 0. Unauthenticated guest -> 401
+        $this->postJson('/admin/tiket/scan', ['qr_payload' => 'hash-qr-unik-0001'])
+            ->assertUnauthorized();
+
+        // 1. Success via QR hash token -> 200
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'hash-qr-unik-0001'])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('tiket.nomor_tiket', 'TKT-0001')
+            ->assertJsonPath('tiket.status', 'digunakan')
+            ->assertJsonPath('tiket.pemesan', 'Dewi Lestari');
+
+        $this->assertSame('digunakan', $tiket1->fresh()->status);
+
+        // 2. Double-scan on already used ticket -> 409
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'hash-qr-unik-0001'])
+            ->assertStatus(409)
+            ->assertJsonPath('status', 'digunakan')
+            ->assertJsonPath('tiket.pemesan', 'Dewi Lestari');
+
+        // 3. Success via ticket number (case-insensitive) -> 200
+        $pemesanan2 = Pemesanan::create([
+            'id_pengunjung' => $pemesanan1->id_pengunjung,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 2,
+            'total_biaya' => 70000,
+            'status' => 'lunas',
+        ]);
+        $tiket2 = Tiket::create([
+            'id_pemesanan' => $pemesanan2->id_pemesanan,
+            'nomor_tiket' => 'TKT-0002',
+            'kode_qr' => 'hash-qr-unik-0002',
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'tkt-0002'])
+            ->assertOk()
+            ->assertJsonPath('tiket.nomor_tiket', 'TKT-0002');
+        $this->assertSame('digunakan', $tiket2->fresh()->status);
+
+        // 4. Success via booking code (BMF-XXX) -> 200
+        $pemesanan3 = Pemesanan::create([
+            'id_pengunjung' => $pemesanan1->id_pengunjung,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 1,
+            'total_biaya' => 35000,
+            'status' => 'lunas',
+        ]);
+        $tiket3 = Tiket::create([
+            'id_pemesanan' => $pemesanan3->id_pemesanan,
+            'nomor_tiket' => 'TKT-0003',
+            'kode_qr' => 'hash-qr-unik-0003',
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => $pemesanan3->kode_booking])
+            ->assertOk()
+            ->assertJsonPath('tiket.nomor_tiket', 'TKT-0003');
+        $this->assertSame('digunakan', $tiket3->fresh()->status);
+
+        // 5. Cancelled ticket -> 422
+        $pemesanan4 = Pemesanan::create([
+            'id_pengunjung' => $pemesanan1->id_pengunjung,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 1,
+            'total_biaya' => 35000,
+            'status' => 'batal',
+        ]);
+        Tiket::create([
+            'id_pemesanan' => $pemesanan4->id_pemesanan,
+            'nomor_tiket' => 'TKT-0004',
+            'kode_qr' => 'hash-qr-batal-0004',
+            'status' => 'batal',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'hash-qr-batal-0004'])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'batal');
+
+        // 6. Unknown payload -> 404
+        $this->actingAs($admin, 'admin')
+            ->postJson('/admin/tiket/scan', ['qr_payload' => 'TKT-9999-TIDAK-ADA'])
+            ->assertStatus(404)
+            ->assertJsonPath('status', 'not_found');
+    }
 }

@@ -128,6 +128,8 @@ Route::delete('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'destroy'
 
 Route::get('/admin/tiket', [AdminTiketController::class, 'index'])
     ->middleware('auth:admin')->name('admin.tiket');
+Route::post('/admin/tiket/scan', [AdminTiketController::class, 'scan'])
+    ->middleware('auth:admin')->name('admin.tiket.scan');
 Route::patch('/admin/tiket/{tiket}/status', [AdminTiketController::class, 'updateStatus'])
     ->middleware('auth:admin')->name('admin.tiket.status');
 
