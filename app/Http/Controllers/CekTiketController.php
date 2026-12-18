@@ -113,7 +113,12 @@ class CekTiketController extends Controller
                 ] : null,
                 'pembayaran' => $pembayaran ? [
                     'metode' => $pembayaran->metode,
-                    'waktu_bayar' => $pembayaran->waktu_bayar?->toIso8601String(),
+                    'is_midtrans' => $pembayaran->isMidtrans(),
+                    'payment_type' => $pembayaran->payment_type,
+                    'midtrans_transaction_id' => $pembayaran->midtrans_transaction_id,
+                    'waktu_bayar' => ($pembayaran->paid_at ?? $pembayaran->waktu_bayar)?->toIso8601String(),
+                    'paid_at' => $pembayaran->paid_at?->toIso8601String(),
+                    'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
                     'status' => $pembayaran->status,
                 ] : null,
                 'tiket' => $tiket ? [

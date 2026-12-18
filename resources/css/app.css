@@ -5671,3 +5671,80 @@ td.num {
 .demo-bar__links a:hover {
     opacity: 0.85;
 }
+
+/* ==========================================================================
+   Midtrans Integration (Admin Read-Only Info, Refund Badge & Modal)
+   ========================================================================== */
+.pby__badge--refunded {
+    background: var(--neutral-bg);
+    color: var(--neutral-ink);
+    border-color: var(--neutral-border);
+}
+
+.pby__midtrans-box {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+}
+
+.pby__midtrans-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.pby__midtrans-head .pby__label {
+    margin: 0;
+}
+
+.pby__mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    word-break: break-all;
+}
+
+.pby__modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: oklch(15% 0.02 150 / 0.58);
+    backdrop-filter: blur(4px);
+}
+
+.pby__modal {
+    width: 100%;
+    max-width: 480px;
+    padding: 1.5rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+    animation: bmf-dialog-in 0.16s ease-out;
+}
+
+.pby__modal-title {
+    margin: 0 0 0.5rem;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text);
+}
+
+.pby__modal-desc {
+    margin: 0 0 1rem;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-body);
+    color: var(--text-muted);
+}
+
+.pby__modal-form {
+    display: grid;
+    gap: 0.9rem;
+}

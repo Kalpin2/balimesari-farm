@@ -38,9 +38,17 @@ class AdminPembayaranController extends Controller
                     'jumlah_pengunjung' => (int) ($pemesanan?->jumlah_pengunjung ?? 0),
                     'catatan' => $pemesanan?->catatan,
                     'metode' => $bayar->metode,
+                    'is_midtrans' => $bayar->isMidtrans(),
+                    'payment_type' => $bayar->payment_type,
+                    'midtrans_order_id' => $bayar->midtrans_order_id,
+                    'midtrans_transaction_id' => $bayar->midtrans_transaction_id,
                     'jumlah_bayar' => (float) $bayar->jumlah_bayar,
-                    'waktu_bayar' => $bayar->waktu_bayar?->toIso8601String(),
+                    'waktu_bayar' => ($bayar->paid_at ?? $bayar->waktu_bayar)?->toIso8601String(),
+                    'paid_at' => $bayar->paid_at?->toIso8601String(),
+                    'refunded_at' => $bayar->refunded_at?->toIso8601String(),
+                    'refund_reason' => $bayar->refund_reason,
                     'status' => $bayar->status,
+                    'reservation_status' => $pemesanan?->status,
                     'has_bukti' => (bool) $bayar->bukti_bayar,
                     'bukti_url' => $bayar->bukti_bayar
                         ? route('admin.pembayaran.bukti', ['pembayaran' => $bayar->id_pembayaran])
@@ -85,6 +93,12 @@ class AdminPembayaranController extends Controller
                 ->where('id_pemesanan', $locked->id_pemesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($locked->isMidtrans()) {
+                throw ValidationException::withMessages([
+                    'pembayaran' => 'Transaksi Midtrans diverifikasi otomatis oleh sistem Midtrans dan tidak dapat diverifikasi manual.',
+                ]);
+            }
 
             if ($locked->status === 'verified') {
                 return;
@@ -142,6 +156,12 @@ class AdminPembayaranController extends Controller
                 ->where('id_pemesanan', $locked->id_pemesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($locked->isMidtrans()) {
+                throw ValidationException::withMessages([
+                    'pembayaran' => 'Transaksi Midtrans dikelola otomatis oleh Midtrans. Gunakan fitur Refund untuk transaksi yang sudah lunas.',
+                ]);
+            }
 
             if ($locked->status === 'ditolak') {
                 return;
