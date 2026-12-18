@@ -14,7 +14,10 @@ use Throwable;
 
 class MidtransService
 {
-    public function __construct(private readonly MidtransClient $client) {}
+    public function __construct(
+        private readonly MidtransClient $client,
+        private readonly EmailNotificationService $emailNotifications
+    ) {}
 
     /**
      * Verify Midtrans webhook SHA-512 signature key.
@@ -417,6 +420,8 @@ class MidtransService
             return [$lockedPemesanan, $lockedPembayaran];
         });
 
+        $this->emailNotifications->sendStatusRefund($result[0], 'rejected', $cleanReason);
+
         return [
             ...$this->formatPaymentState($result[0], $result[1], true),
             'message' => 'Pengajuan refund ditolak. Status pembayaran kembali ke lunas dan e-tiket tetap aktif.',
@@ -493,7 +498,8 @@ class MidtransService
             throw new MidtransApiException($friendlyMessage, 422, $e);
         }
 
-        $result = DB::transaction(function () use ($pemesanan, $pembayaran, $effectiveReason, $refundAmount, $adminId): array {
+        $didTransitionToRefunded = false;
+        $result = DB::transaction(function () use ($pemesanan, $pembayaran, $effectiveReason, $refundAmount, $adminId, &$didTransitionToRefunded): array {
             $lockedPembayaran = Pembayaran::query()
                 ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
@@ -507,6 +513,8 @@ class MidtransService
             if ($lockedPembayaran->status === 'refunded') {
                 return [$lockedPemesanan, $lockedPembayaran];
             }
+
+            $didTransitionToRefunded = true;
 
             $lockedPembayaran->update([
                 'status' => 'refunded',
@@ -536,6 +544,10 @@ class MidtransService
             return [$lockedPemesanan, $lockedPembayaran];
         });
 
+        if ($didTransitionToRefunded) {
+            $this->emailNotifications->sendStatusRefund($result[0], 'approved', $effectiveReason);
+        }
+
         return [
             ...$this->formatPaymentState($result[0], $result[1], true),
             'message' => 'Refund transaksi berhasil diproses.',
@@ -564,7 +576,10 @@ class MidtransService
             ? (string) $payload['transaction_id']
             : null;
 
-        return DB::transaction(function () use ($pembayaran, $mappedStatus, $paymentType, $transactionId): Pembayaran {
+        $paidEvent = null;
+        $refundEvent = null;
+
+        $updated = DB::transaction(function () use ($pembayaran, $mappedStatus, $paymentType, $transactionId, &$paidEvent, &$refundEvent): Pembayaran {
             $locked = Pembayaran::query()
                 ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
@@ -616,7 +631,7 @@ class MidtransService
                 $pemesanan->update(['status' => 'lunas']);
 
                 $nomorTiket = sprintf('TKT-%04d', (int) $pemesanan->id_pemesanan);
-                Tiket::firstOrCreate(
+                $tiket = Tiket::firstOrCreate(
                     ['id_pemesanan' => $pemesanan->id_pemesanan],
                     [
                         'nomor_tiket' => $nomorTiket,
@@ -632,6 +647,8 @@ class MidtransService
                     'isi_pesan' => "Pembayaran Midtrans {$pemesanan->kode_booking} terverifikasi otomatis dan e-tiket {$nomorTiket} diterbitkan.",
                     'waktu_kirim' => $now,
                 ]);
+
+                $paidEvent = ['pemesanan' => $pemesanan, 'tiket' => $tiket];
 
                 return $locked;
             }
@@ -685,11 +702,21 @@ class MidtransService
                     'waktu_kirim' => now(),
                 ]);
 
+                $refundEvent = ['pemesanan' => $pemesanan, 'reason' => (string) ($locked->refund_reason ?? '')];
+
                 return $locked;
             }
 
             return $locked;
         });
+
+        if ($paidEvent !== null) {
+            $this->emailNotifications->sendPembayaranLunasEtiket($paidEvent['pemesanan'], $paidEvent['tiket']);
+        } elseif ($refundEvent !== null) {
+            $this->emailNotifications->sendStatusRefund($refundEvent['pemesanan'], 'approved', $refundEvent['reason']);
+        }
+
+        return $updated;
     }
 
     private function restoreQuota(Pemesanan $pemesanan): void
