@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\LogNotifikasi;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -129,5 +130,120 @@ class AdminTiketController extends Controller
         return redirect()
             ->route('admin.tiket')
             ->with('success', "Status tiket {$tiket->nomor_tiket} diperbarui menjadi {$targetStatus}.");
+    }
+
+    /**
+     * Auto check-in via QR hash token, ticket number (TKT-XXXX), or booking code (BMF-XXX).
+     */
+    public function scan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'qr_payload' => ['required', 'string', 'max:255'],
+        ], [
+            'qr_payload.required' => 'Kode QR atau nomor tiket wajib diisi.',
+        ]);
+
+        $raw = trim($validated['qr_payload']);
+        $upper = strtoupper($raw);
+        $adminId = $request->user('admin')?->id_admin;
+
+        $result = DB::transaction(function () use ($raw, $upper, $adminId): array {
+            $tiket = Tiket::query()
+                ->where('kode_qr', $raw)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tiket) {
+                $tiket = Tiket::query()
+                    ->whereRaw('UPPER(nomor_tiket) = ?', [$upper])
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if (! $tiket) {
+                $idPemesanan = Pemesanan::parseKodeBooking($upper);
+                if ($idPemesanan !== null) {
+                    $tiket = Tiket::query()
+                        ->where('id_pemesanan', $idPemesanan)
+                        ->lockForUpdate()
+                        ->first();
+                }
+            }
+
+            if (! $tiket) {
+                return [
+                    'http' => 404,
+                    'payload' => [
+                        'status' => 'not_found',
+                        'message' => 'E-tiket tidak ditemukan.',
+                    ],
+                ];
+            }
+
+            $tiket->loadMissing(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata']);
+            $pemesanan = $tiket->pemesanan;
+            $pengunjung = $pemesanan?->pengunjung;
+            $jadwal = $pemesanan?->jadwal;
+            $paket = $jadwal?->paketWisata;
+
+            $detail = [
+                'id_tiket' => (int) $tiket->id_tiket,
+                'nomor_tiket' => $tiket->nomor_tiket,
+                'kode' => $pemesanan ? $pemesanan->kode_booking : '',
+                'pemesan' => $pengunjung?->nama ?? '',
+                'jumlah' => $pemesanan ? (int) $pemesanan->jumlah_pengunjung : 0,
+                'paket' => $paket?->nama_paket ?? '',
+                'tanggal' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
+                'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
+                'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                'status' => $tiket->status,
+            ];
+
+            if ($tiket->status === 'batal') {
+                return [
+                    'http' => 422,
+                    'payload' => [
+                        'status' => 'batal',
+                        'message' => 'Tiket ini sudah dibatalkan / di-refund.',
+                        'tiket' => $detail,
+                    ],
+                ];
+            }
+
+            if ($tiket->status === 'digunakan') {
+                return [
+                    'http' => 409,
+                    'payload' => [
+                        'status' => 'digunakan',
+                        'message' => 'Tiket sudah pernah digunakan sebelumnya.',
+                        'tiket' => $detail,
+                    ],
+                ];
+            }
+
+            $tiket->update(['status' => 'digunakan']);
+            $detail['status'] = 'digunakan';
+
+            if ($pemesanan) {
+                LogNotifikasi::create([
+                    'id_pemesanan' => $pemesanan->id_pemesanan,
+                    'id_admin' => $adminId,
+                    'jenis' => 'checkin_tiket',
+                    'isi_pesan' => "Tiket {$tiket->nomor_tiket} ({$pemesanan->kode_booking}) check-in otomatis via scanner.",
+                    'waktu_kirim' => now(),
+                ]);
+            }
+
+            return [
+                'http' => 200,
+                'payload' => [
+                    'status' => 'success',
+                    'message' => 'Check-in berhasil! Pengunjung dapat masuk.',
+                    'tiket' => $detail,
+                ],
+            ];
+        });
+
+        return response()->json($result['payload'], $result['http']);
     }
 }

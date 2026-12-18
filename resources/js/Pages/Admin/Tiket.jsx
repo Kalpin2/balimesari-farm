@@ -4,6 +4,7 @@ import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
 import QrCode from '../../Components/QrCode';
+import QrCheckinModal from '../../Components/QrCheckinModal';
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
@@ -138,6 +139,7 @@ export default function Tiket({ tiketList }) {
     const [kueri, setKueri] = useState('');
     const [terpilihId, setTerpilihId] = useState(() => (sumber.length ? sumber[0].id_tiket : null));
     const [memproses, setMemproses] = useState(false);
+    const [scanModalOpen, setScanModalOpen] = useState(false);
 
     const hitungan = hitungStatus(sumber);
     const daftar = saringTiket(sumber, status, kueri);
@@ -173,11 +175,19 @@ export default function Tiket({ tiketList }) {
     return (
         <AdminLayout judul="Kelola tiket">
             <div className="tkta adm-page">
-                <header>
-                    <h1 className="adm__h1">Kelola tiket &amp; check-in</h1>
-                    <p className="tkta__sub">
-                        Verifikasi e-tiket pengunjung di pintu masuk dan pantau status penggunaan.
-                    </p>
+                <header className="tkta__head">
+                    <div>
+                        <h1 className="adm__h1">Kelola tiket &amp; check-in</h1>
+                        <p className="tkta__sub">
+                            Verifikasi e-tiket pengunjung di pintu masuk dan pantau status penggunaan.
+                        </p>
+                    </div>
+                    {isLive ? (
+                        <Button variant="primary" type="button" onClick={() => setScanModalOpen(true)}>
+                            <Icon name="search" size={16} />
+                            Check-in / Scan QR
+                        </Button>
+                    ) : null}
                 </header>
 
                 <section className="adm-kpis" aria-label="Ringkasan e-tiket">
@@ -472,6 +482,12 @@ export default function Tiket({ tiketList }) {
                         )}
                     </section>
                 </div>
+
+                <QrCheckinModal
+                    open={scanModalOpen}
+                    onClose={() => setScanModalOpen(false)}
+                    onCheckedIn={() => router.reload({ only: ['tiketList'], preserveScroll: true })}
+                />
 
                 <footer className="tkta__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>

@@ -7305,3 +7305,225 @@ td.num {
 .dsh__kode-link:hover {
     text-decoration: underline;
 }
+
+/* ==========================================================================
+   Fix Admin Topbar Position (Always Pinned at Top) + QR Check-in Modal (100% BMF Tokens)
+   ========================================================================== */
+.adm__body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    min-width: 0;
+    overflow-x: visible;
+}
+
+.adm__bar {
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--surface-elevated);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__main {
+    flex: 1 0 auto;
+    min-width: 0;
+}
+
+.tkta__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.qrc-modal {
+    display: grid;
+    gap: 1rem;
+    max-height: 92dvh;
+    overflow-y: auto;
+}
+
+.qrc-modal__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.qrc-modal__sub {
+    margin: 0.15rem 0 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.qrc-modal__close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: var(--text);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    cursor: pointer;
+}
+
+.qrc-modal__close:hover {
+    border-color: var(--primary);
+}
+
+.qrc-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.25rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+}
+
+.qrc-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0.45rem 0.75rem;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: calc(var(--radius-ctrl) - 2px);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+}
+
+.qrc-tab--on {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.qrc-cam {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.qrc-cam__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.qrc-viewfinder {
+    position: relative;
+    width: 100%;
+    min-height: 240px;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qrc-reader {
+    width: 100%;
+}
+
+.qrc-viewfinder__hint {
+    position: absolute;
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.qrc-cam__fallback {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.qrc-manual {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.qrc-manual__aksi {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.qrc-result {
+    padding: 0.95rem 1.05rem;
+    border-radius: var(--radius-ctrl);
+    border: var(--border-width) solid var(--border);
+    display: grid;
+    gap: 0.45rem;
+}
+
+.qrc-result--ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok);
+}
+
+.qrc-result--warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn);
+}
+
+.qrc-result--danger {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
+
+.qrc-result__head {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 15px;
+}
+
+.qrc-result__msg {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text);
+}
+
+.qrc-result__dl {
+    margin: 0.35rem 0 0;
+    padding-top: 0.55rem;
+    border-top: var(--border-width) solid var(--border-subtle);
+    display: grid;
+    gap: 0.35rem;
+    font-size: 13px;
+}
+
+.qrc-result__dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.qrc-result__dl dt {
+    color: var(--text-muted);
+}
+
+.qrc-result__dl dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+}
