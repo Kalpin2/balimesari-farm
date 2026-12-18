@@ -27,6 +27,13 @@ export default function Footer() {
     const jamBukaTeks = bmf?.jam_buka || (isLive ? 'Sesuai sesi jadwal tersedia' : '[ISI]');
     const waTeks = bmf?.whatsapp || (isLive ? 'Informasi di loket kunjungan' : '[ISI]');
     const emailTeks = bmf?.email || (isLive ? 'Via halaman Cek Status' : '[ISI]');
+    const waDigits = bmf?.whatsapp ? String(bmf.whatsapp).replace(/\D+/g, '') : '';
+    const waHref = waDigits
+        ? `https://wa.me/${waDigits.startsWith('0') ? `62${waDigits.slice(1)}` : waDigits}`
+        : null;
+    const emailHref = bmf?.email && String(bmf.email).includes('@')
+        ? `mailto:${String(bmf.email).trim()}`
+        : null;
 
     return (
         <footer ref={footerRef} id="footer" data-8b-section="footer" className="ft">
@@ -81,8 +88,18 @@ export default function Footer() {
                             <span>{kodePosTeks}</span>
                         </address>
                         <p>Jam buka: {jamBukaTeks}</p>
-                        <p>Telepon/WhatsApp: {waTeks}</p>
-                        <p>Email: {emailTeks}</p>
+                        <p>
+                            Telepon/WhatsApp:{' '}
+                            {waHref ? (
+                                <a href={waHref} target="_blank" rel="noopener noreferrer">{waTeks}</a>
+                            ) : waTeks}
+                        </p>
+                        <p>
+                            Email:{' '}
+                            {emailHref ? (
+                                <a href={emailHref}>{emailTeks}</a>
+                            ) : emailTeks}
+                        </p>
                     </div>
                 </div>
             </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
@@ -140,6 +140,18 @@ export default function Tiket({ tiketList }) {
     const [terpilihId, setTerpilihId] = useState(() => (sumber.length ? sumber[0].id_tiket : null));
     const [memproses, setMemproses] = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
+    const [cancelModalOpen, setCancelModalOpen] = useState(false);
+
+    useEffect(() => {
+        if (!cancelModalOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !memproses) {
+                setCancelModalOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [cancelModalOpen, memproses]);
 
     const hitungan = hitungStatus(sumber);
     const daftar = saringTiket(sumber, status, kueri);
@@ -168,6 +180,7 @@ export default function Tiket({ tiketList }) {
             data: { status: targetStatus },
             preserveScroll: true,
             onStart: () => setMemproses(true),
+            onSuccess: () => setCancelModalOpen(false),
             onFinish: () => setMemproses(false),
         });
     }
@@ -184,7 +197,7 @@ export default function Tiket({ tiketList }) {
                     </div>
                     {isLive ? (
                         <Button variant="primary" type="button" onClick={() => setScanModalOpen(true)}>
-                            <Icon name="search" size={16} />
+                            <Icon name="camera" size={16} />
                             Check-in / Scan QR
                         </Button>
                     ) : null}
@@ -312,7 +325,11 @@ export default function Tiket({ tiketList }) {
                                         const d = detailTiket(t);
                                         const aktif = terpilih != null && terpilih.id_tiket === t.id_tiket;
                                         return (
-                                            <tr key={t.id_tiket} className={aktif ? 'tkta__row--on' : undefined}>
+                                            <tr
+                                                key={t.id_tiket}
+                                                className={`adm-row-click${aktif ? ' tkta__row--on' : ''}`}
+                                                onClick={() => setTerpilihId(t.id_tiket)}
+                                            >
                                                 <td>
                                                     <button
                                                         type="button"
@@ -433,12 +450,13 @@ export default function Tiket({ tiketList }) {
                                                 disabled={terpilih.status !== 'aktif' || memproses}
                                                 onClick={() => ubahStatusTiket('digunakan')}
                                             >
-                                                Tandai digunakan
+                                                {memproses ? 'Memproses...' : 'Tandai digunakan'}
                                             </Button>
                                             <Button
                                                 variant="danger"
+                                                className="adm-aksi-danger"
                                                 disabled={terpilih.status !== 'aktif' || memproses}
-                                                onClick={() => ubahStatusTiket('batal')}
+                                                onClick={() => setCancelModalOpen(true)}
                                             >
                                                 Batalkan tiket
                                             </Button>
@@ -478,6 +496,47 @@ export default function Tiket({ tiketList }) {
                         )}
                     </section>
                 </div>
+
+                {cancelModalOpen && terpilih ? (
+                    <div
+                        className="pby__modal-backdrop"
+                        role="presentation"
+                        onClick={() => !memproses && setCancelModalOpen(false)}
+                    >
+                        <div
+                            className="pby__modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="tkta-cancel-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <h2 id="tkta-cancel-title" className="pby__modal-title">
+                                Batalkan tiket {terpilih.nomor_tiket}?
+                            </h2>
+                            <p className="pby__modal-desc">
+                                Tiket atas nama <strong>{infoTerpilih?.pemesan}</strong> ({infoTerpilih?.kode}) akan ditandai batal dan tidak dapat digunakan untuk check-in di pintu masuk.
+                            </p>
+                            <div className="pby__aksi">
+                                <Button
+                                    type="button"
+                                    variant="danger"
+                                    disabled={memproses}
+                                    onClick={() => ubahStatusTiket('batal')}
+                                >
+                                    {memproses ? 'Memproses...' : 'Ya, Batalkan Tiket'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={memproses}
+                                    onClick={() => setCancelModalOpen(false)}
+                                >
+                                    Kembali
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
 
                 <QrCheckinModal
                     open={scanModalOpen}

@@ -155,6 +155,7 @@ function RevenueAreaChart({ data }) {
                             className="lpr-svg__col"
                             tabIndex={0}
                             onMouseEnter={() => setActiveIdx(idx)}
+                            onClick={() => setActiveIdx((prev) => (prev === idx ? null : idx))}
                             onFocus={() => setActiveIdx(idx)}
                             onBlur={() => setActiveIdx(null)}
                         >
@@ -397,7 +398,7 @@ export default function Dashboard({
                                             <p className="dsh-alert-row__title">Pengajuan Refund</p>
                                             <p className="dsh-alert-row__sub">Menunggu keputusan admin</p>
                                         </div>
-                                        <Link href="/admin/pembayaran" className="dsh-alert-pill dsh-alert-pill--danger">
+                                        <Link href="/admin/pembayaran?tab=refund_requested" className="dsh-alert-pill dsh-alert-pill--danger">
                                             {refundCount} ajuan
                                         </Link>
                                     </li>
@@ -476,7 +477,7 @@ export default function Dashboard({
                                             return (
                                                 <tr key={p.id_pemesanan}>
                                                     <td>
-                                                        <Link href="/admin/pembayaran" className="dsh__kode-link">
+                                                        <Link href={`/admin/pembayaran?q=${encodeURIComponent(p.kode)}`} className="dsh__kode-link">
                                                             {p.kode}
                                                         </Link>
                                                     </td>

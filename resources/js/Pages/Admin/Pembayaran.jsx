@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
@@ -118,8 +118,15 @@ export default function Pembayaran({ pembayaranList }) {
     const isLive = Array.isArray(pembayaranList);
     const sumber = isLive ? pembayaranList : PEMBAYARAN;
 
-    const [tab, setTab] = useState('menunggu');
-    const [kueri, setKueri] = useState('');
+    const [tab, setTab] = useState(() => {
+        if (typeof window === 'undefined') return 'menunggu';
+        const qTab = new URLSearchParams(window.location.search).get('tab');
+        return TABS.some((t) => t.key === qTab) ? qTab : 'menunggu';
+    });
+    const [kueri, setKueri] = useState(() => {
+        if (typeof window === 'undefined') return '';
+        return new URLSearchParams(window.location.search).get('q') || '';
+    });
     const rowKey = (b) => b.id_pemesanan ?? b.id_pembayaran;
     const [terpilihId, setTerpilihId] = useState(() => {
         const awal = saringStatus(sumber, 'menunggu');
@@ -140,6 +147,20 @@ export default function Pembayaran({ pembayaranList }) {
     const [rejectRefundModalOpen, setRejectRefundModalOpen] = useState(false);
     const [rejectRefundReason, setRejectRefundReason] = useState('');
     const [rejectRefundSubmitting, setRejectRefundSubmitting] = useState(false);
+    const [rejectManualModalOpen, setRejectManualModalOpen] = useState(false);
+
+    // Close active modal via Escape when not submitting
+    useEffect(() => {
+        if (!refundModalOpen && !rejectRefundModalOpen && !rejectManualModalOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key !== 'Escape') return;
+            if (rejectManualModalOpen && !memproses) setRejectManualModalOpen(false);
+            else if (refundModalOpen && !refundSubmitting) setRefundModalOpen(false);
+            else if (rejectRefundModalOpen && !rejectRefundSubmitting) setRejectRefundModalOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [refundModalOpen, refundSubmitting, rejectRefundModalOpen, rejectRefundSubmitting, rejectManualModalOpen, memproses]);
 
     const kueriBersih = kueri.trim().toLowerCase();
     const sumberTersaring = kueriBersih
@@ -193,7 +214,10 @@ export default function Pembayaran({ pembayaranList }) {
                 : {},
             preserveScroll: true,
             onStart: () => setMemproses(true),
-            onSuccess: () => setAlasanTolak(''),
+            onSuccess: () => {
+                setAlasanTolak('');
+                setRejectManualModalOpen(false);
+            },
             onFinish: () => setMemproses(false),
         });
     }
@@ -441,7 +465,11 @@ export default function Pembayaran({ pembayaranList }) {
                                             ? (b.payment_type ? `Midtrans (${formatPaymentType(b.payment_type)})` : 'Midtrans')
                                             : b.metode;
                                         return (
-                                            <tr key={rowKey(b)} className={aktif ? 'pby__row--on' : undefined}>
+                                            <tr
+                                                key={rowKey(b)}
+                                                className={`adm-row-click${aktif ? ' pby__row--on' : ''}`}
+                                                onClick={() => pilihItem(rowKey(b))}
+                                            >
                                                 <td>
                                                     <button
                                                         type="button"
@@ -700,12 +728,13 @@ export default function Pembayaran({ pembayaranList }) {
                                                             disabled={terpilih.status !== 'menunggu' || memproses}
                                                             onClick={() => jalankanAksi('verify')}
                                                         >
-                                                            Verifikasi
+                                                            {memproses ? 'Memproses...' : 'Verifikasi'}
                                                         </Button>
                                                         <Button
                                                             variant="danger"
+                                                            className="adm-aksi-danger"
                                                             disabled={terpilih.status !== 'menunggu' || memproses}
-                                                            onClick={() => jalankanAksi('reject')}
+                                                            onClick={() => setRejectManualModalOpen(true)}
                                                         >
                                                             Tolak
                                                         </Button>
@@ -861,6 +890,50 @@ export default function Pembayaran({ pembayaranList }) {
                                     </Button>
                                 </div>
                             </form>
+                        </div>
+                    </div>
+                ) : null}
+
+                {rejectManualModalOpen && terpilih ? (
+                    <div
+                        className="pby__modal-backdrop"
+                        role="presentation"
+                        onClick={() => !memproses && setRejectManualModalOpen(false)}
+                    >
+                        <div
+                            className="pby__modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="pby-reject-manual-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <h2 id="pby-reject-manual-title" className="pby__modal-title">
+                                Tolak pembayaran {terpilih.kode}?
+                            </h2>
+                            <p className="pby__modal-desc">
+                                Bukti transfer atas nama <strong>{infoTerpilih?.nama}</strong> akan ditolak dan kuota sesi dikembalikan.
+                                {alasanTolak.trim()
+                                    ? ` Alasan: "${alasanTolak.trim()}".`
+                                    : ' Alasan default: "Bukti pembayaran ditolak admin."'}
+                            </p>
+                            <div className="pby__aksi">
+                                <Button
+                                    type="button"
+                                    variant="danger"
+                                    disabled={memproses}
+                                    onClick={() => jalankanAksi('reject')}
+                                >
+                                    {memproses ? 'Memproses...' : 'Ya, Tolak Pembayaran'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={memproses}
+                                    onClick={() => setRejectManualModalOpen(false)}
+                                >
+                                    Batal
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 ) : null}

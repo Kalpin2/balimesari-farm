@@ -254,6 +254,7 @@ function InteractiveReportChart({ series, metric, isLive }) {
                             className="lpr-svg__col"
                             tabIndex={0}
                             onMouseEnter={() => setActiveIdx(idx)}
+                            onClick={() => setActiveIdx((prev) => (prev === idx ? null : idx))}
                             onFocus={() => setActiveIdx(idx)}
                             onBlur={() => setActiveIdx(null)}
                         >

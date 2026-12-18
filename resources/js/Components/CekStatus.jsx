@@ -13,7 +13,7 @@ import Photo from './Photo';
  * - Tombol submit hover crisp fill-swap (180ms).
  * - Format kode: `BMF-001`. Fungsi `periksaKode` dipisah supaya bisa diuji tanpa browser.
  */
-const POLA = /^BMF-\d{3}$/;
+const POLA = /^BMF-\d+$/;
 
 export function periksaKode(nilai) {
     const kode = String(nilai || '').trim().toUpperCase();
@@ -26,7 +26,7 @@ export function periksaKode(nilai) {
         return {
             ok: false,
             kode,
-            pesan: 'Format kode: BMF diikuti 3 angka, contoh BMF-001.',
+            pesan: 'Format kode: BMF diikuti angka, contoh BMF-001.',
         };
     }
 
@@ -107,7 +107,7 @@ export default function CekStatus() {
                                 </p>
                             ) : (
                                 <p className="ui-field__hint" id="cek-kode-hint">
-                                    Format: BMF diikuti 3 angka, contoh BMF-001.
+                                    Format: BMF diikuti angka, contoh BMF-001.
                                 </p>
                             )}
                         </div>
@@ -140,10 +140,6 @@ export default function CekStatus() {
                                 <dd>Pesanan dibatalkan, kuota dikembalikan.</dd>
                             </div>
                         </dl>
-                        <p className="cek__note">
-                            Tiga status di atas mengikuti kolom status tabel pemesanan (<code>menunggu</code>,{' '}
-                            <code>lunas</code>, <code>batal</code>).
-                        </p>
                         <p className="cek__note">
                             Verifikasi status pembayaran dan e-tiket lengkap memakai kode booking dan email pemesan di halaman cek status.
                         </p>

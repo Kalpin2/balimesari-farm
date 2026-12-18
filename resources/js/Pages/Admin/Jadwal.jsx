@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
@@ -163,6 +163,17 @@ export default function Jadwal({ paketList, jadwalList }) {
     const [bulkSesi, setBulkSesi] = useState(['pagi', 'siang']);
     const [bulkKuota, setBulkKuota] = useState('15');
     const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        if (!bukaBulk) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !saving) {
+                setBukaBulk(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [bukaBulk, saving]);
 
     // Calendar grid geometry (Monday = 0 .. Sunday = 6)
     const [tahunNum, bulanNum] = bulan.split('-').map(Number);

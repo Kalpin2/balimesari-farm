@@ -60,6 +60,15 @@ export default function useNavMotion(navRef) {
             let rafId = 0;
             let willChangeTimer = 0;
 
+            const setNavHidden = (nextHidden) => {
+                hidden = nextHidden;
+                if (nextHidden) {
+                    document.documentElement.dataset.navHidden = 'true';
+                } else {
+                    delete document.documentElement.dataset.navHidden;
+                }
+            };
+
             const setNavTransform = (value) => {
                 nav.style.willChange = 'transform';
                 nav.style.transform = value;
@@ -87,7 +96,7 @@ export default function useNavMotion(navRef) {
 
                 if (y <= 80 || openMenu) {
                     if (hidden) {
-                        hidden = false;
+                        setNavHidden(false);
                         setNavTransform('');
                     }
                     lastY = y;
@@ -95,10 +104,10 @@ export default function useNavMotion(navRef) {
                 }
 
                 if (y > lastY + 8 && !hidden) {
-                    hidden = true;
+                    setNavHidden(true);
                     setNavTransform('translate3d(0, -100%, 0)');
                 } else if (y < lastY - 8 && hidden) {
-                    hidden = false;
+                    setNavHidden(false);
                     setNavTransform('translate3d(0, 0, 0)');
                 }
 
@@ -120,6 +129,7 @@ export default function useNavMotion(navRef) {
                 window.removeEventListener('scroll', onScroll);
                 nav.style.transform = '';
                 nav.style.willChange = '';
+                delete document.documentElement.dataset.navHidden;
             };
         });
 

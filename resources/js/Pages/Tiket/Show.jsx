@@ -176,11 +176,14 @@ export default function Show({
                                 Masukkan email pemesan atau periksa status reservasi terlebih dahulu untuk membuka e-tiket.
                             </p>
                             {kode ? (
-                                <form onSubmit={verifikasiAkses}>
+                                <form onSubmit={verifikasiAkses} className="tkt__verif-form">
                                     <FormField
                                         id="tkt-email-verif"
                                         name="email"
                                         type="email"
+                                        inputMode="email"
+                                        autoComplete="email"
+                                        spellCheck={false}
                                         label="Email pemesan"
                                         required
                                         value={emailVerif}

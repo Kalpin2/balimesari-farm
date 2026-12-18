@@ -235,7 +235,7 @@ export default function Create({
                             {isLive ? 'Verifikasi nomor e-tiket & email' : 'Verifikasi nomor e-tiket [CONTOH]'}
                         </h2>
 
-                        <form className="ulsn__cek-form" onSubmit={cekNomor} noValidate>
+                        <form className={`ulsn__cek-form${isLive ? ' ulsn__cek-form--live' : ''}`} onSubmit={cekNomor} noValidate>
                             <FormField
                                 id="ulsn-nomor"
                                 name="nomor_tiket"
@@ -250,6 +250,8 @@ export default function Create({
                                 }
                                 error={errorPencarian}
                                 autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
                             />
                             {isLive ? (
                                 <FormField

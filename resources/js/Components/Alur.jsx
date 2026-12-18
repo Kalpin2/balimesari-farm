@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import useAlurScene from '../hooks/useAlurScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -30,7 +30,7 @@ const LANGKAH_MOCK = [
     },
     {
         judul: 'Isi data pengunjung',
-        isi: 'Nama, nomor HP, email, dan instansi (opsional) — sama dengan kolom tabel pengunjung. Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
+        isi: 'Masukkan nama, nomor HP/WhatsApp, email, dan instansi (opsional). Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
         foto: 'Foto: Isi Data Pengunjung (portrait kanan)',
         src: '/images/alur/03-isi-data.jpg',
         alt: 'Pengunjung mengisi data reservasi kunjungan melalui ponsel di taman',
@@ -64,6 +64,7 @@ const LANGKAH_LIVE = [
     LANGKAH_MOCK[2],
     {
         ...LANGKAH_MOCK[3],
+        judul: 'Selesaikan pembayaran',
         isi: 'Setelah kode booking terbit, selesaikan pembayaran instan via Midtrans Snap (QRIS, Virtual Account, GoPay, ShopeePay, atau Kartu). Status terverifikasi otomatis dan e-tiket langsung terbit.',
     },
     LANGKAH_MOCK[4],
@@ -141,13 +142,13 @@ export default function Alur() {
                         {isLive ? (
                             <>
                                 Formulir pemesanan sudah siap digunakan di halaman reservasi. Lihat rincian kegiatan tiap paket di{' '}
-                                <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                                <Link href="/paket/kebun-anggur">halaman detail paket</Link>.
                             </>
                         ) : (
                             <>
                                 Formulir pemesanan sudah ada di halaman reservasi. Harga, kuota, dan kebijakan pembatalan masih
                                 menunggu data pengelola. Detail paket sudah ada di{' '}
-                                <a href="/paket/kebun-anggur">halaman detail paket</a>.
+                                <Link href="/paket/kebun-anggur">halaman detail paket</Link>.
                             </>
                         )}
                     </p>

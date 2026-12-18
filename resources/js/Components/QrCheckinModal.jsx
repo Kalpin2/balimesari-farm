@@ -46,12 +46,15 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
     const [cameraId, setCameraId] = useState('');
     const [cameraError, setCameraError] = useState(null);
     const [cameraReady, setCameraReady] = useState(false);
+    const [cameraRestartKey, setCameraRestartKey] = useState(0);
 
     const [manualInput, setManualInput] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [scanResult, setScanResult] = useState(null); // { tone: 'ok' | 'warn' | 'danger', title, message, tiket? }
 
     const scannerRef = useRef(null);
+    const submittingRef = useRef(false);
+    const submitPayloadRef = useRef(null);
     const lastScanRef = useRef({ payload: '', time: 0 });
     const manualInputRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -73,8 +76,9 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
 
     async function submitPayload(rawPayload) {
         const payload = String(rawPayload || '').trim();
-        if (!payload || submitting) return;
+        if (!payload || submittingRef.current) return;
 
+        submittingRef.current = true;
         setSubmitting(true);
         try {
             const res = await apiPostJson('/admin/tiket/scan', { qr_payload: payload });
@@ -117,9 +121,23 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                 });
             }
         } finally {
+            submittingRef.current = false;
             setSubmitting(false);
         }
     }
+    submitPayloadRef.current = submitPayload;
+
+    // Close on Escape when not actively submitting
+    useEffect(() => {
+        if (!open) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !submittingRef.current) {
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open, onClose]);
 
     // Enumerate cameras when modal opens on camera tab
     useEffect(() => {
@@ -185,17 +203,22 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                     cameraId,
                     {
                         fps: 10,
-                        qrbox: { width: 220, height: 220 },
+                        qrbox: (viewfinderWidth, viewfinderHeight) => {
+                            const size = Math.min(220, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72));
+                            const clamped = Math.max(140, size);
+                            return { width: clamped, height: clamped };
+                        },
                         aspectRatio: 1.333,
                     },
                     (decodedText) => {
+                        if (submittingRef.current) return;
                         const now = Date.now();
                         const prev = lastScanRef.current;
                         if (now - prev.time < SCAN_COOLDOWN_MS) {
                             return;
                         }
                         lastScanRef.current = { payload: decodedText, time: now };
-                        submitPayload(decodedText);
+                        submitPayloadRef.current?.(decodedText);
                     },
                     () => {
                         // Frame without QR code — ignore silently.
@@ -219,7 +242,7 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
             cancelled = true;
             stopScanner();
         };
-    }, [open, tab, cameraId]);
+    }, [open, tab, cameraId, cameraRestartKey]);
 
     async function handleUploadQrImage(e) {
         const file = e.target.files?.[0];
@@ -242,6 +265,9 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
         } finally {
             if (fileInputRef.current) {
                 fileInputRef.current.value = '';
+            }
+            if (open && tab === 'camera' && cameraId) {
+                setCameraRestartKey((k) => k + 1);
             }
         }
     }
@@ -279,7 +305,8 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         type="button"
                         className="qrc-modal__close"
                         aria-label="Tutup modal check-in"
-                        onClick={onClose}
+                        disabled={submitting}
+                        onClick={() => !submitting && onClose()}
                     >
                         <Icon name="close" size={18} />
                     </button>
@@ -308,6 +335,41 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         Input Manual
                     </button>
                 </div>
+
+                {/* Kartu Status Hasil Scan (di atas viewfinder agar langsung terlihat di HP) */}
+                {scanResult ? (
+                    <div className={`qrc-result qrc-result--${scanResult.tone}`} role="status">
+                        <div className="qrc-result__head">
+                            <Icon
+                                name={scanResult.tone === 'ok' ? 'check' : 'alert'}
+                                size={18}
+                            />
+                            <strong>{scanResult.title}</strong>
+                        </div>
+                        <p className="qrc-result__msg">{scanResult.message}</p>
+
+                        {scanResult.tiket ? (
+                            <dl className="qrc-result__dl">
+                                <div>
+                                    <dt>Nomor Tiket</dt>
+                                    <dd>{scanResult.tiket.nomor_tiket} ({scanResult.tiket.kode})</dd>
+                                </div>
+                                <div>
+                                    <dt>Pengunjung</dt>
+                                    <dd>{scanResult.tiket.pemesan} · {scanResult.tiket.jumlah} orang</dd>
+                                </div>
+                                <div>
+                                    <dt>Paket &amp; Jadwal</dt>
+                                    <dd>
+                                        {scanResult.tiket.paket}
+                                        {scanResult.tiket.tanggal ? ` · ${scanResult.tiket.tanggal}` : ''}
+                                        {scanResult.tiket.jam_mulai ? ` (${scanResult.tiket.jam_mulai}–${scanResult.tiket.jam_selesai})` : ''}
+                                    </dd>
+                                </div>
+                            </dl>
+                        ) : null}
+                    </div>
+                ) : null}
 
                 {/* Tab 1: Kamera QR */}
                 {tab === 'camera' ? (
@@ -388,41 +450,6 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         </div>
                     </form>
                 )}
-
-                {/* Kartu Status Hasil Scan */}
-                {scanResult ? (
-                    <div className={`qrc-result qrc-result--${scanResult.tone}`} role="status">
-                        <div className="qrc-result__head">
-                            <Icon
-                                name={scanResult.tone === 'ok' ? 'check' : 'alert'}
-                                size={18}
-                            />
-                            <strong>{scanResult.title}</strong>
-                        </div>
-                        <p className="qrc-result__msg">{scanResult.message}</p>
-
-                        {scanResult.tiket ? (
-                            <dl className="qrc-result__dl">
-                                <div>
-                                    <dt>Nomor Tiket</dt>
-                                    <dd>{scanResult.tiket.nomor_tiket} ({scanResult.tiket.kode})</dd>
-                                </div>
-                                <div>
-                                    <dt>Pengunjung</dt>
-                                    <dd>{scanResult.tiket.pemesan} · {scanResult.tiket.jumlah} orang</dd>
-                                </div>
-                                <div>
-                                    <dt>Paket &amp; Jadwal</dt>
-                                    <dd>
-                                        {scanResult.tiket.paket}
-                                        {scanResult.tiket.tanggal ? ` · ${scanResult.tiket.tanggal}` : ''}
-                                        {scanResult.tiket.jam_mulai ? ` (${scanResult.tiket.jam_mulai}–${scanResult.tiket.jam_selesai})` : ''}
-                                    </dd>
-                                </div>
-                            </dl>
-                        ) : null}
-                    </div>
-                ) : null}
             </div>
         </div>
     );

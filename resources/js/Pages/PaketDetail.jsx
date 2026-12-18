@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from '@inertiajs/react';
 import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
@@ -122,7 +123,7 @@ export default function PaketDetail({
                 <div className="pdt__inner">
                     <header className="pdt__head">
                         <nav className="pdt__crumb" aria-label="Breadcrumb">
-                            <span>PAKET</span>
+                            <Link href="/#paket">PAKET</Link>
                             <span aria-hidden="true">/</span>
                             <span>{labelBreadcrumb}</span>
                         </nav>
@@ -265,6 +266,7 @@ export default function PaketDetail({
 
                             <Button
                                 variant="primary"
+                                disabled={isLive && !sesiAktif}
                                 href={
                                     isLive
                                         ? `/reservasi?paket=${encodeURIComponent(paket.slug)}${sesiAktif ? `&jadwal=${encodeURIComponent(sesiAktif)}` : ''}&jumlah=${jumlah}`
@@ -272,7 +274,9 @@ export default function PaketDetail({
                                 }
                                 className="pdt__cta"
                             >
-                                Lanjut isi data ↗
+                                {isLive && !sesiAktif
+                                    ? (daftarSesi.length === 0 ? 'Sesi belum tersedia' : 'Semua sesi penuh')
+                                    : 'Lanjut isi data ↗'}
                             </Button>
 
                             <p className="pdt__catatan-cta">{isLive ? CATATAN_KUOTA_LIVE : CATATAN_KUOTA}</p>
@@ -293,6 +297,7 @@ export default function PaketDetail({
                     </div>
                     <Button
                         variant="primary"
+                        disabled={isLive && !sesiAktif}
                         href={
                             isLive
                                 ? `/reservasi?paket=${encodeURIComponent(paket.slug)}${sesiAktif ? `&jadwal=${encodeURIComponent(sesiAktif)}` : ''}&jumlah=${jumlah}`
@@ -300,7 +305,9 @@ export default function PaketDetail({
                         }
                         className="pdt__mobile-bar-cta"
                     >
-                        Lanjut isi data ↗
+                        {isLive && !sesiAktif
+                            ? (daftarSesi.length === 0 ? 'Belum tersedia' : 'Sesi penuh')
+                            : 'Lanjut isi data ↗'}
                     </Button>
                 </div>
             </main>

@@ -5,6 +5,7 @@ import Navigation from '../Components/Navigation';
 import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
 import Button from '../Components/Button';
+import Icon from '../Components/Icon';
 import PAKET from '../mock/paket';
 import JADWAL from '../mock/jadwal';
 
@@ -175,6 +176,12 @@ export function ringkasPesanan({ paket, jadwal, jumlah, isLive = false }) {
                     label: `${jumlahTampil} orang × ${formatRupiah(hargaSatuan)}`,
                     nilai: jumlahTampil > 0 ? totalLabel : '—',
                 },
+                ...(isLive
+                    ? [
+                        { label: 'Tiket masuk kebun', nilai: 'Termasuk paket' },
+                        { label: 'Biaya layanan', nilai: 'Rp0' },
+                    ]
+                    : []),
             ],
             total: jumlahTampil > 0 ? totalLabel : '—',
         };
@@ -377,6 +384,7 @@ export default function Reservasi({
     const [catatan, setCatatan] = useState(demo?.enabled ? (demo.reservasi?.catatan || '') : '');
     const [setuju, setSetuju] = useState(Boolean(demo?.enabled));
     const [sentuh, setSentuh] = useState({});
+    const [catatanJumlah, setCatatanJumlah] = useState('');
     const [sedangKirim, setSedangKirim] = useState(false);
 
     const paketAktif = sumberPaket.find((p) => Number(p.id_paket) === Number(idPaket)) || null;
@@ -426,7 +434,9 @@ export default function Reservasi({
         ? validasiJumlah(jumlah, jadwalAktif.sisa_kuota)
         : { ok: false, pesan: null };
     const hasilData = validasiData({ nama, hp, email, setuju });
-    const ringkas = ringkasPesanan({ paket: paketAktif, jadwal: jadwalAktif, jumlah });
+    const ringkas = ringkasPesanan({ paket: paketAktif, jadwal: jadwalAktif, jumlah, isLive });
+    const todayYm = todayIso.slice(0, 7);
+    const bisaBulanSebelumnya = bulanAktif > todayYm;
 
     function pilihPaket(idBaru) {
         const idNum = Number(idBaru) || null;
@@ -442,19 +452,48 @@ export default function Reservasi({
         setJumlah(demo?.enabled ? (demo.reservasi?.jumlah || '2') : '1');
     }
 
+    function sesuaikanJumlahKeSesi(sesiBaru) {
+        if (!sesiBaru) {
+            setCatatanJumlah('');
+            return;
+        }
+        const sisa = Number(sesiBaru.sisa_kuota || 0);
+        const curr = Number(jumlah);
+        if (sisa > 0 && Number.isInteger(curr) && curr > sisa) {
+            setJumlah(String(sisa));
+            setCatatanJumlah(`Jumlah disesuaikan ke sisa kuota ${sisa} orang.`);
+        } else if (!Number.isInteger(curr) || curr < 1) {
+            setJumlah('1');
+            setCatatanJumlah('');
+        } else {
+            setCatatanJumlah('');
+        }
+    }
+
     function pilihTanggal(tgl) {
         setTanggalPilihan(tgl);
         setBulanKalender(tgl.slice(0, 7));
         const sesiHari = petaTanggal.get(tgl)?.sesi || [];
         const firstAvail = sesiHari.find((j) => Number(j.sisa_kuota) > 0) || null;
         setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
-        setJumlah('1');
+        sesuaikanJumlahKeSesi(firstAvail);
     }
 
     function pilihJadwal(idBaru) {
         const idNum = Number(idBaru) || null;
         setIdJadwal(idNum);
-        setJumlah('1');
+        const sesiBaru = daftarJadwal.find((j) => Number(j.id_jadwal) === idNum) || null;
+        sesuaikanJumlahKeSesi(sesiBaru);
+    }
+
+    function ubahJumlahStepper(delta) {
+        if (!jadwalAktif) return;
+        const maks = Math.max(1, Number(jadwalAktif.sisa_kuota || 1));
+        const curr = Number(jumlah);
+        const dasar = Number.isInteger(curr) && curr >= 1 ? curr : 1;
+        const berikut = Math.min(maks, Math.max(1, dasar + delta));
+        setJumlah(String(berikut));
+        setCatatanJumlah('');
     }
 
     function tandaiSentuh(kunci) {
@@ -462,7 +501,32 @@ export default function Reservasi({
     }
 
     function kirimReservasi() {
-        if (!hasilData.ok || !jadwalAktif || !hasilJumlah.ok) return;
+        if (!jadwalAktif || !hasilJumlah.ok) {
+            tandaiSentuh('jumlah');
+            setLangkah(2);
+            return;
+        }
+
+        if (!hasilData.ok) {
+            setSentuh({ nama: true, hp: true, email: true, setuju: true });
+            const urutan = [
+                ['nama', 'rsv-nama'],
+                ['hp', 'rsv-hp'],
+                ['email', 'rsv-email'],
+                ['setuju', 'rsv-setuju'],
+            ];
+            for (const [kunci, elId] of urutan) {
+                if (hasilData.galat[kunci] && typeof document !== 'undefined') {
+                    const el = document.getElementById(elId);
+                    if (el) {
+                        el.focus({ preventScroll: true });
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    break;
+                }
+            }
+            return;
+        }
 
         if (!isLive) {
             setLangkah(4);
@@ -647,7 +711,12 @@ export default function Reservasi({
                                                             type="button"
                                                             className="rsv__cal-nav"
                                                             aria-label="Bulan sebelumnya"
-                                                            onClick={() => setBulanKalender(shiftMonthYm(bulanAktif, -1))}
+                                                            disabled={!bisaBulanSebelumnya}
+                                                            onClick={() => {
+                                                                if (bisaBulanSebelumnya) {
+                                                                    setBulanKalender(shiftMonthYm(bulanAktif, -1));
+                                                                }
+                                                            }}
                                                         >
                                                             ‹
                                                         </button>
@@ -712,6 +781,7 @@ export default function Reservasi({
                                                     <div className="rsv__cal-legend" aria-hidden="true">
                                                         <span><i className="rsv__cal-dot" /> Tersedia</span>
                                                         <span><i className="rsv__cal-dot rsv__cal-dot--warn" /> Hampir penuh</span>
+                                                        <span><i className="rsv__cal-dot rsv__cal-dot--full" /> Penuh</span>
                                                     </div>
                                                 </div>
                                             </fieldset>
@@ -761,38 +831,96 @@ export default function Reservasi({
                                         </>
                                     )}
 
-                                    <FormField
-                                        id="rsv-jumlah"
-                                        name="jumlah"
-                                        type="number"
-                                        min={1}
-                                        max={jadwalAktif ? jadwalAktif.sisa_kuota : 1}
-                                        label="Jumlah pengunjung"
-                                        value={jumlah}
-                                        onChange={(e) => setJumlah(e.target.value)}
-                                        disabled={!jadwalAktif}
-                                        hint={
-                                            jadwalAktif
-                                                ? `Maksimal ${jadwalAktif.sisa_kuota} orang untuk sesi ini.`
-                                                : 'Pilih sesi terlebih dahulu.'
-                                        }
-                                        error={
-                                            (jadwalAktif && !hasilJumlah.ok ? hasilJumlah.pesan : undefined) ||
-                                            serverErrors.jumlah_pengunjung
-                                        }
-                                    />
+                                    <div className={`ui-field${(jadwalAktif && sentuh.jumlah && !hasilJumlah.ok) || serverErrors.jumlah_pengunjung ? ' ui-field--error' : ''}`}>
+                                        <label className="ui-field__label" htmlFor="rsv-jumlah">
+                                            Jumlah pengunjung
+                                        </label>
+                                        <div className="rsv__stepper">
+                                            <button
+                                                type="button"
+                                                className="rsv__step-btn"
+                                                aria-label="Kurangi jumlah pengunjung"
+                                                disabled={!jadwalAktif || (Number(jumlah) || 1) <= 1}
+                                                onClick={() => ubahJumlahStepper(-1)}
+                                            >
+                                                −
+                                            </button>
+                                            <input
+                                                id="rsv-jumlah"
+                                                name="jumlah"
+                                                type="number"
+                                                inputMode="numeric"
+                                                min={1}
+                                                max={jadwalAktif ? jadwalAktif.sisa_kuota : 1}
+                                                className="ui-field__control rsv__step-input"
+                                                value={jumlah}
+                                                disabled={!jadwalAktif}
+                                                aria-invalid={(jadwalAktif && sentuh.jumlah && !hasilJumlah.ok) || Boolean(serverErrors.jumlah_pengunjung) || undefined}
+                                                aria-describedby={
+                                                    (jadwalAktif && sentuh.jumlah && !hasilJumlah.ok) || serverErrors.jumlah_pengunjung
+                                                        ? 'rsv-jumlah-error'
+                                                        : 'rsv-jumlah-hint'
+                                                }
+                                                onChange={(e) => {
+                                                    setJumlah(e.target.value);
+                                                    setCatatanJumlah('');
+                                                }}
+                                                onBlur={() => tandaiSentuh('jumlah')}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="rsv__step-btn"
+                                                aria-label="Tambah jumlah pengunjung"
+                                                disabled={!jadwalAktif || (Number(jumlah) || 0) >= Number(jadwalAktif?.sisa_kuota || 1)}
+                                                onClick={() => ubahJumlahStepper(1)}
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                        {catatanJumlah ? (
+                                            <p className="ui-field__hint" role="status">
+                                                {catatanJumlah}
+                                            </p>
+                                        ) : (
+                                            <p className="ui-field__hint" id="rsv-jumlah-hint">
+                                                {jadwalAktif
+                                                    ? `Maksimal ${jadwalAktif.sisa_kuota} orang untuk sesi ini.`
+                                                    : 'Pilih sesi terlebih dahulu.'}
+                                            </p>
+                                        )}
+                                        {(jadwalAktif && sentuh.jumlah && !hasilJumlah.ok) || serverErrors.jumlah_pengunjung ? (
+                                            <p className="ui-field__error" id="rsv-jumlah-error" role="alert">
+                                                <Icon name="alert" size={16} />
+                                                {(jadwalAktif && sentuh.jumlah && !hasilJumlah.ok ? hasilJumlah.pesan : undefined) ||
+                                                    serverErrors.jumlah_pengunjung}
+                                            </p>
+                                        ) : null}
+                                    </div>
 
                                     <div className="rsv__aksi">
-                                        <Button
-                                            variant="primary"
-                                            disabled={!jadwalAktif || !hasilJumlah.ok}
-                                            onClick={() => setLangkah(3)}
-                                        >
-                                            Lanjut ke data pengunjung
-                                        </Button>
-                                        <Button variant="secondary" onClick={() => setLangkah(1)}>
-                                            Kembali ke paket
-                                        </Button>
+                                        <div className="rsv__aksi-total" aria-live="polite">
+                                            <span>Total ({Number(jumlah) > 0 ? Number(jumlah) : 0} org)</span>
+                                            <strong>{ringkas.total}</strong>
+                                        </div>
+                                        <div className="rsv__aksi-btns">
+                                            <Button variant="secondary" onClick={() => setLangkah(1)}>
+                                                Kembali
+                                            </Button>
+                                            <Button
+                                                variant="primary"
+                                                disabled={!jadwalAktif}
+                                                onClick={() => {
+                                                    if (!hasilJumlah.ok) {
+                                                        tandaiSentuh('jumlah');
+                                                        document.getElementById('rsv-jumlah')?.focus();
+                                                        return;
+                                                    }
+                                                    setLangkah(3);
+                                                }}
+                                            >
+                                                Lanjut ke data pengunjung
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
                             ) : null}
@@ -802,9 +930,13 @@ export default function Reservasi({
                                     <h2 id="rsv-form-judul" className="rsv__label">Data pengunjung</h2>
 
                                     {pesanServerKuota ? (
-                                        <p className="ui-field__error" role="alert">
-                                            {pesanServerKuota}
-                                        </p>
+                                        <div className="ui-flash ui-flash--error rsv__kuota-err" role="alert">
+                                            <Icon name="alert" size={16} />
+                                            <span>{pesanServerKuota}</span>
+                                            <Button variant="secondary" size="sm" onClick={() => setLangkah(2)}>
+                                                Pilih jadwal lain
+                                            </Button>
+                                        </div>
                                     ) : null}
 
                                     <div className="rsv__fields">
@@ -813,12 +945,10 @@ export default function Reservasi({
                                             name="nama"
                                             label="Nama lengkap"
                                             required
+                                            autoComplete="name"
                                             placeholder="Nama Anda"
                                             value={nama}
-                                            onChange={(e) => {
-                                                setNama(e.target.value);
-                                                tandaiSentuh('nama');
-                                            }}
+                                            onChange={(e) => setNama(e.target.value)}
                                             onBlur={() => tandaiSentuh('nama')}
                                             error={(sentuh.nama ? hasilData.galat.nama : undefined) || serverErrors.nama}
                                         />
@@ -827,15 +957,14 @@ export default function Reservasi({
                                             id="rsv-hp"
                                             name="hp"
                                             type="tel"
+                                            inputMode="tel"
+                                            autoComplete="tel"
                                             label="Nomor HP / WhatsApp"
                                             required
                                             placeholder="0812 0000 0000"
                                             hint="Angka 10–15 digit, boleh diawali +62."
                                             value={hp}
-                                            onChange={(e) => {
-                                                setHp(e.target.value);
-                                                tandaiSentuh('hp');
-                                            }}
+                                            onChange={(e) => setHp(e.target.value)}
                                             onBlur={() => tandaiSentuh('hp')}
                                             error={(sentuh.hp ? hasilData.galat.hp : undefined) || serverErrors.no_hp}
                                         />
@@ -844,14 +973,14 @@ export default function Reservasi({
                                             id="rsv-email"
                                             name="email"
                                             type="email"
+                                            inputMode="email"
+                                            autoComplete="email"
+                                            spellCheck={false}
                                             label="Email (untuk e-tiket)"
                                             required
                                             placeholder="nama@email.com"
                                             value={email}
-                                            onChange={(e) => {
-                                                setEmail(e.target.value);
-                                                tandaiSentuh('email');
-                                            }}
+                                            onChange={(e) => setEmail(e.target.value)}
                                             onBlur={() => tandaiSentuh('email')}
                                             error={(sentuh.email ? hasilData.galat.email : undefined) || serverErrors.email}
                                         />
@@ -859,6 +988,7 @@ export default function Reservasi({
                                         <FormField
                                             id="rsv-instansi"
                                             name="instansi"
+                                            autoComplete="organization"
                                             label="Instansi / sekolah (opsional)"
                                             placeholder="—"
                                             value={instansi}
@@ -877,62 +1007,36 @@ export default function Reservasi({
                                                 className="rsv__ubah"
                                                 onClick={() => setLangkah(1)}
                                             >
-                                                Ubah di langkah 1
+                                                Ubah paket
                                             </button>
                                             <button
                                                 type="button"
                                                 className="rsv__ubah"
                                                 onClick={() => setLangkah(2)}
                                             >
-                                                Ubah di langkah 2
+                                                Ubah jadwal
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="rsv__fields">
-                                        <FormField
-                                            id="rsv-ro-tanggal"
-                                            label="Tanggal kunjungan"
-                                            disabled
-                                            value={jadwalAktif ? tanggalPendek(jadwalAktif.tanggal) : 'Jadwal belum dipilih'}
-                                            readOnly
-                                        />
-
-                                        <FormField
-                                            id="rsv-ro-sesi"
-                                            label="Sesi"
-                                            disabled
-                                            value={teksSesiRincian}
-                                            readOnly
-                                        />
-
-                                        <FormField
-                                            id="rsv-ro-jumlah"
-                                            label="Jumlah pengunjung"
-                                            disabled
-                                            value={`${Number(jumlah) || 0} orang`}
-                                            readOnly
-                                        />
-
-                                        <FormField
-                                            id="rsv-ro-paket"
-                                            label="Paket wisata"
-                                            disabled
-                                            value={paketAktif ? paketAktif.nama_paket : 'Paket belum dipilih'}
-                                            readOnly
-                                        />
-
-                                        {!isLive ? (
-                                            <FormField
-                                                id="rsv-ro-promo"
-                                                label="Kode promo (opsional)"
-                                                disabled
-                                                value="—"
-                                                hint="Kode promo belum tersedia di prototipe."
-                                                readOnly
-                                            />
-                                        ) : null}
-                                    </div>
+                                    <dl className="rsv__ro-dl">
+                                        <div>
+                                            <dt>Paket wisata</dt>
+                                            <dd>{paketAktif ? paketAktif.nama_paket : 'Paket belum dipilih'}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Tanggal</dt>
+                                            <dd>{jadwalAktif ? tanggalPendek(jadwalAktif.tanggal) : 'Belum dipilih'}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Sesi</dt>
+                                            <dd>{teksSesiRincian}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Jumlah</dt>
+                                            <dd>{`${Number(jumlah) || 0} orang`}</dd>
+                                        </div>
+                                    </dl>
 
                                     <div className="rsv__catatan-field">
                                         <FormField
@@ -985,20 +1089,22 @@ export default function Reservasi({
                                     </div>
 
                                     <div className="rsv__aksi">
-                                        <Button
-                                            variant="primary"
-                                            disabled={!hasilData.ok || !jadwalAktif || !hasilJumlah.ok || sedangKirim}
-                                            aria-describedby={!hasilData.ok ? 'rsv-lanjut-hint' : undefined}
-                                            onClick={kirimReservasi}
-                                        >
-                                            {sedangKirim ? 'Menyimpan...' : 'Lanjut ke pembayaran'}
-                                        </Button>
-                                        <span id="rsv-lanjut-hint" className="sr-only">
-                                            Lengkapi nama, nomor HP, email, dan centang persetujuan.
-                                        </span>
-                                        <Button variant="secondary" onClick={() => setLangkah(2)}>
-                                            Kembali ke jadwal
-                                        </Button>
+                                        <div className="rsv__aksi-total" aria-live="polite">
+                                            <span>Total ({Number(jumlah) > 0 ? Number(jumlah) : 0} org)</span>
+                                            <strong>{ringkas.total}</strong>
+                                        </div>
+                                        <div className="rsv__aksi-btns">
+                                            <Button variant="secondary" onClick={() => setLangkah(2)}>
+                                                Kembali
+                                            </Button>
+                                            <Button
+                                                variant="primary"
+                                                disabled={sedangKirim}
+                                                onClick={kirimReservasi}
+                                            >
+                                                {sedangKirim ? 'Menyimpan...' : 'Lanjut ke pembayaran'}
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
                             ) : null}

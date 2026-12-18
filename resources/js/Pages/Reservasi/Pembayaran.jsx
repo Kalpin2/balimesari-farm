@@ -137,6 +137,18 @@ export default function Pembayaran({
     const [mengirim, setMengirim] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const [cancelModalOpen, setCancelModalOpen] = useState(false);
+
+    useEffect(() => {
+        if (!cancelModalOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !cancelling) {
+                setCancelModalOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [cancelModalOpen, cancelling]);
 
     useEffect(() => {
         if (midtransReady && data) {
@@ -224,6 +236,7 @@ export default function Pembayaran({
                     setGalat('Pembayaran gagal diproses oleh Midtrans. Silakan coba lagi.');
                 },
                 onClose: () => {
+                    setInfoBanner('Jendela pembayaran ditutup. Pesanan masih menunggu — klik Lanjutkan Pembayaran kapan saja.');
                     syncPaymentStatus({ silent: true });
                 },
             });
@@ -236,12 +249,6 @@ export default function Pembayaran({
 
     async function batalkanPesanan() {
         if (!isLive || !data?.id_pemesanan || cancelling) return;
-        if (typeof window !== 'undefined') {
-            const ok = window.confirm(
-                `Batalkan pesanan ${data.kode}? Kuota sesi akan dikembalikan dan transaksi yang tertunda akan dibatalkan.`
-            );
-            if (!ok) return;
-        }
 
         setCancelling(true);
         setGalat(null);
@@ -251,9 +258,11 @@ export default function Pembayaran({
             const res = await apiPostJson(`/api/reservations/${data.id_pemesanan}/cancel`, {
                 email: data.email || emailVerif,
             });
+            setCancelModalOpen(false);
             setInfoBanner(res.message || 'Pesanan berhasil dibatalkan.');
             router.reload({ only: ['pesanan'], preserveScroll: true });
         } catch (err) {
+            setCancelModalOpen(false);
             setGalat(err.message || 'Gagal membatalkan pesanan.');
         } finally {
             setCancelling(false);
@@ -281,9 +290,15 @@ export default function Pembayaran({
                         <p className="pby2__eyebrow">Langkah 4 dari 5 · Pembayaran</p>
                         <h1 className="pby2__judul">Pembayaran reservasi</h1>
                         {infoBanner ? (
-                            <p className="pby2__note" role="status">{infoBanner}</p>
+                            <p className="ui-flash ui-flash--info pby2__flash" role="status">
+                                <Icon name="info" size={16} />
+                                {infoBanner}
+                            </p>
                         ) : flashSuccess ? (
-                            <p className="pby2__note" role="status">{flashSuccess}</p>
+                            <p className="ui-flash ui-flash--ok pby2__flash" role="status">
+                                <Icon name="check" size={16} />
+                                {flashSuccess}
+                            </p>
                         ) : null}
                     </header>
 
@@ -295,11 +310,14 @@ export default function Pembayaran({
                             <p className="pby2__status-teks">
                                 Masukkan email yang Anda gunakan saat membuat reservasi untuk membuka rincian pembayaran.
                             </p>
-                            <form onSubmit={verifikasiAkses}>
+                            <form onSubmit={verifikasiAkses} className="pby2__verif-form">
                                 <FormField
                                     id="pby2-email-verif"
                                     name="email"
                                     type="email"
+                                    inputMode="email"
+                                    autoComplete="email"
+                                    spellCheck={false}
                                     label="Email pemesan"
                                     required
                                     value={emailVerif}
@@ -427,6 +445,15 @@ export default function Pembayaran({
                                             e-tiket langsung terbit tanpa perlu unggah bukti transfer.
                                         </p>
 
+                                        <p className="pby2__deadline">
+                                            <Icon name="clock" size={15} />
+                                            <span>
+                                                {pembayaranServer?.expired_at
+                                                    ? `Selesaikan pembayaran sebelum ${pembayaranServer.expired_at} WITA.`
+                                                    : 'Selesaikan pembayaran mengikuti batas waktu di jendela Midtrans agar kuota sesi tetap terjaga.'}
+                                            </span>
+                                        </p>
+
                                         <div className="pby2__snap-methods" aria-label="Metode pembayaran yang didukung">
                                             {METODE_MIDTRANS_BADGES.map((label) => (
                                                 <span key={label} className="pby2__snap-chip">{label}</span>
@@ -490,9 +517,10 @@ export default function Pembayaran({
                                             {isPendingOrder ? (
                                                 <Button
                                                     type="button"
-                                                    variant="danger"
+                                                    variant="ghost"
+                                                    className="pby2__cancel-btn"
                                                     disabled={cancelling}
-                                                    onClick={batalkanPesanan}
+                                                    onClick={() => setCancelModalOpen(true)}
                                                 >
                                                     {cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'}
                                                 </Button>
@@ -508,18 +536,9 @@ export default function Pembayaran({
                                 </h2>
                                 <div className="pby2__ringkas-head">
                                     <p className="pby2__kode">{data.kode}</p>
-                                    <span className={`pby2__badge pby2__badge--${isLive ? (data.status || 'menunggu') : 'menunggu'}`}>
-                                        <Icon
-                                            name={
-                                                data.status === 'lunas'
-                                                    ? 'check'
-                                                    : data.status === 'batal'
-                                                        ? 'alert'
-                                                        : 'clock'
-                                            }
-                                            size={14}
-                                        />
-                                        {isLive ? String(data.status || 'menunggu').toUpperCase() : 'MENUNGGU'}
+                                    <span className={`pby2__badge pby2__badge--${badge.cls}`}>
+                                        <Icon name={badge.icon} size={14} />
+                                        {badge.label}
                                     </span>
                                 </div>
 
@@ -580,6 +599,47 @@ export default function Pembayaran({
                     )}
                 </div>
             </main>
+
+            {cancelModalOpen && data ? (
+                <div
+                    className="pby__modal-backdrop"
+                    role="presentation"
+                    onClick={() => !cancelling && setCancelModalOpen(false)}
+                >
+                    <div
+                        className="pby__modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="pby2-cancel-title"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h2 id="pby2-cancel-title" className="pby__modal-title">
+                            Batalkan pesanan {data.kode}?
+                        </h2>
+                        <p className="pby__modal-desc">
+                            Kuota sesi akan dikembalikan dan transaksi Midtrans yang tertunda akan dibatalkan. Anda perlu membuat reservasi baru jika ingin menjadwalkan ulang.
+                        </p>
+                        <div className="pby__aksi">
+                            <Button
+                                type="button"
+                                variant="danger"
+                                disabled={cancelling}
+                                onClick={batalkanPesanan}
+                            >
+                                {cancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan'}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={cancelling}
+                                onClick={() => setCancelModalOpen(false)}
+                            >
+                                Kembali
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
 
             <Footer />
         </>
