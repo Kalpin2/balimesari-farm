@@ -72,19 +72,56 @@ export default function Paket({ paketList }) {
         });
     }
 
+    const aktifCount = items.filter((p) => p.status_aktif).length;
+    const nonaktifCount = items.length - aktifCount;
+    const hargaTerendah = items
+        .map((p) => Number(p.harga || 0))
+        .filter((n) => n > 0)
+        .sort((a, b) => a - b)[0] || 0;
+
     return (
         <AdminLayout judul="Paket wisata">
-            <div className="pkt__head">
-                <div>
-                    <h1 className="adm__h1">Paket wisata</h1>
-                    <p className="adm__note">
-                        {isLive
-                            ? 'Kelola paket wisata aktif, deskripsi, dan tarif resmi Bali Mesari Farm.'
-                            : 'Daftar paket [CONTOH] — belum terhubung ke basis data.'}
-                    </p>
-                </div>
-                <Button onClick={() => buka()}>Tambah paket</Button>
-            </div>
+            <div className="adm-page">
+                <header className="pkt__head">
+                    <div>
+                        <h1 className="adm__h1">Paket wisata</h1>
+                        <p className="adm__note">
+                            {isLive
+                                ? 'Kelola paket wisata aktif, deskripsi, dan tarif resmi Bali Mesari Farm.'
+                                : 'Daftar paket [CONTOH] — belum terhubung ke basis data.'}
+                        </p>
+                    </div>
+                    <Button onClick={() => buka()}>+ Tambah paket</Button>
+                </header>
+
+                <section className="adm-kpis adm-kpis--3" aria-label="Ringkasan paket wisata">
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Total Paket</span>
+                            <p className="adm-kpi__val">{items.length}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Katalog agrowisata</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="package" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Paket Aktif</span>
+                            <p className="adm-kpi__val">{aktifCount}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--ok">{nonaktifCount} nonaktif</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Mulai Dari</span>
+                            <p className="adm-kpi__val">
+                                {hargaTerendah > 0 ? `Rp${Math.round(hargaTerendah).toLocaleString('id-ID')}` : '—'}
+                            </p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Tarif per orang</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="credit-card" size={18} /></span>
+                    </article>
+                </section>
 
             {isLive && flashSuccess ? (
                 <p className="ui-flash" role="status">
@@ -99,7 +136,8 @@ export default function Paket({ paketList }) {
                 </p>
             ) : null}
 
-            <div className="pkt__scroll" role="region" aria-label="Daftar paket wisata" tabIndex={0}>
+                <div className="adm-card">
+                    <div className="pkt__scroll" role="region" aria-label="Daftar paket wisata" tabIndex={0}>
                 <table className="pkt__table">
                     <caption className="sr-only">
                         {isLive ? 'Daftar paket wisata Bali Mesari Farm' : 'Daftar paket wisata [CONTOH]'}
@@ -171,9 +209,11 @@ export default function Paket({ paketList }) {
                         )}
                     </tbody>
                 </table>
-            </div>
+                    </div>
+                </div>
 
-            {!isLive ? <p className="adm__note">Contoh status: Aktif · Nonaktif [CONTOH]</p> : null}
+                {!isLive ? <p className="adm__note">Contoh status: Aktif · Nonaktif [CONTOH]</p> : null}
+            </div>
 
             <dialog
                 className="pkt__dialog"

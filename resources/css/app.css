@@ -6105,25 +6105,11 @@ td.num {
     }
 }
 
-/* 2. High-Contrast WCAG AA Snap Payment Chips (Light + Dark) */
+/* 2. High-Contrast WCAG AA Snap Payment Chips (100% BMF Design Tokens) */
 .pby2__snap-chip {
-    color: #14532d;
-    background: #dcfce7;
-    border-color: #86efac;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .pby2__snap-chip {
-        color: #bbf7d0;
-        background: rgba(34, 197, 94, 0.16);
-        border-color: rgba(74, 222, 128, 0.48);
-    }
-}
-
-:root[data-theme="dark"] .pby2__snap-chip {
-    color: #bbf7d0;
-    background: rgba(34, 197, 94, 0.16);
-    border-color: rgba(74, 222, 128, 0.48);
+    color: var(--ok);
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
 }
 
 /* 3. Clean Non-Competing Admin Topbar Breadcrumb (eliminates doubled/overlapped H1) */
@@ -6373,20 +6359,9 @@ td.num {
     font-size: 12px;
     font-weight: 700;
     border-radius: var(--radius-pill);
-    background: var(--primary-soft);
-    color: var(--primary-dark);
-}
-
-:root[data-theme="dark"] .jdw-detail-card__pill {
-    color: #bbf7d0;
-    background: rgba(34, 197, 94, 0.16);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .jdw-detail-card__pill {
-        color: #bbf7d0;
-        background: rgba(34, 197, 94, 0.16);
-    }
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: var(--border-width) solid var(--ok-border);
 }
 
 .jdw-detail-card__occ {
@@ -6426,7 +6401,7 @@ td.num {
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #16a34a, #22c55e);
+    background: var(--primary);
     transition: width 0.25s ease;
 }
 
@@ -6888,4 +6863,445 @@ td.num {
 .lpr-tooltip__row strong {
     color: var(--text);
     font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   User Monthly Calendar (Reservasi.jsx) & Unified Admin Bento System (100% BMF Tokens)
+   ========================================================================== */
+.rsv__cal {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.95rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    box-sizing: border-box;
+}
+
+.rsv__cal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.rsv__cal-month {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.rsv__cal-nav {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text);
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    cursor: pointer;
+}
+
+.rsv__cal-nav:hover {
+    border-color: var(--primary);
+}
+
+.rsv__cal-weekdays,
+.rsv__cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.rsv__cal-weekdays {
+    margin-bottom: 0.35rem;
+}
+
+.rsv__cal-wd {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    padding: 0.2rem 0;
+}
+
+.rsv__cal-blank {
+    min-height: 44px;
+}
+
+.rsv__cal-day {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.3rem 0.15rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: var(--radius-ctrl);
+    border: var(--border-width) solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: not-allowed;
+    opacity: 0.42;
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.rsv__cal-day--avail {
+    opacity: 1;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--surface-elevated);
+    border-color: var(--border);
+}
+
+.rsv__cal-day--avail:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.rsv__cal-day--full {
+    opacity: 0.55;
+    text-decoration: line-through;
+    color: var(--danger);
+}
+
+.rsv__cal-day--on {
+    opacity: 1;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+
+.rsv__cal-day--on:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: var(--on-primary);
+}
+
+.rsv__cal-day--on .rsv__cal-dot {
+    background: var(--on-primary);
+}
+
+.rsv__cal-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--ok);
+    display: inline-block;
+}
+
+.rsv__cal-dot--warn {
+    background: var(--warn);
+}
+
+.rsv__cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: var(--border-width) solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.rsv__cal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Unified Admin Design System (KPI Cards, Surfaces, Bento Grid, SVG Charts) */
+.adm-page {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.adm__item--on {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-radius: var(--radius-ctrl);
+}
+
+.adm__item--on:hover {
+    background: var(--primary-dark);
+    color: var(--on-primary);
+}
+
+.adm-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+}
+
+.adm-kpis--3 {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.adm-kpi {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.15rem 1.2rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    transition: border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-fast) var(--ease-ui);
+}
+
+.adm-kpi:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+}
+
+.adm-kpi__main {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.adm-kpi__label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.adm-kpi__val {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-kpi__trend {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-kpi__trend--ok { color: var(--ok); }
+.adm-kpi__trend--warn { color: var(--warn); }
+.adm-kpi__trend--danger { color: var(--danger); }
+.adm-kpi__trend--neutral { color: var(--text-muted); }
+
+.adm-kpi__ico {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-ctrl);
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: var(--border-width) solid var(--ok-border);
+}
+
+.adm-card {
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.adm-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.adm-card__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.adm-card__sub {
+    margin: 0.15rem 0 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.adm-card__link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.adm-card__link:hover {
+    text-decoration: underline;
+}
+
+/* Bento Grid 3-Column (50% / 25% / 25% on desktop, stacked on mobile) */
+.dsh-bento {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+    align-items: stretch;
+}
+
+@media (min-width: 1120px) {
+    .dsh-bento {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.dsh-chart-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.dsh-area__line {
+    stroke: var(--primary);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dsh-area__guide {
+    stroke: var(--border-strong);
+    stroke-dasharray: 3 3;
+    stroke-width: 1;
+}
+
+.dsh-area__dot {
+    fill: var(--surface-elevated);
+    stroke: var(--primary);
+    stroke-width: 2;
+    transition: r 0.15s ease;
+}
+
+.dsh-area__dot--on {
+    fill: var(--primary);
+    stroke: var(--surface-elevated);
+    stroke-width: 2.5;
+}
+
+.dsh-radar {
+    width: 100%;
+    max-width: 230px;
+    margin: auto;
+    display: block;
+}
+
+.dsh-radar__ring {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.dsh-radar__axis {
+    stroke: var(--border-subtle);
+    stroke-width: 1;
+}
+
+.dsh-radar__poly {
+    fill: var(--ok-bg);
+    stroke: var(--primary);
+    stroke-width: 2;
+    fill-opacity: 0.85;
+}
+
+.dsh-radar__dot {
+    fill: var(--primary);
+}
+
+.dsh-alerts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+}
+
+.dsh-alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.75rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-ctrl);
+}
+
+.dsh-alert-row--warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+}
+
+.dsh-alert-row__info {
+    min-width: 0;
+}
+
+.dsh-alert-row__title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dsh-alert-row__sub {
+    margin: 0.1rem 0 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.dsh-alert-pill {
+    flex: none;
+    padding: 0.2rem 0.55rem;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.dsh-alert-pill--ok {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: var(--border-width) solid var(--ok-border);
+}
+
+.dsh-alert-pill--danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: var(--border-width) solid var(--danger-border);
+}
+
+.dsh__kode-link {
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.dsh__kode-link:hover {
+    text-decoration: underline;
 }

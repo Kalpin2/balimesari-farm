@@ -16,7 +16,7 @@ import JADWAL from '../mock/jadwal';
  */
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const HARI_CAL = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const BULAN = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -58,6 +58,17 @@ function parseTanggal(tgl) {
 function formatJam(jam) {
     if (!jam) return '[ISI]';
     return String(jam).slice(0, 5).replace(':', '.');
+}
+
+function shiftMonthYm(ym, delta) {
+    const [y, m] = String(ym).split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function labelBulanYm(ym) {
+    const [y, m] = String(ym).split('-').map(Number);
+    return `${BULAN[(m || 1) - 1] || ''} ${y || ''}`.trim();
 }
 
 export function labelSesi(jam) {
@@ -337,6 +348,7 @@ export default function Reservasi({
         }
         return '';
     });
+    const [bulanKalender, setBulanKalender] = useState('');
     const [jumlah, setJumlah] = useState(
         isLive && prefill?.jumlah
             ? String(prefill.jumlah)
@@ -354,26 +366,26 @@ export default function Reservasi({
     const paketAktif = sumberPaket.find((p) => Number(p.id_paket) === Number(idPaket)) || null;
     const daftarJadwal = idPaket ? jadwalPaket(idPaket, sumberJadwal) : [];
 
-    // Kelompokkan jadwal berdasarkan tanggal (urut naik) untuk pemilih 2 langkah.
+    // Kelompokkan jadwal berdasarkan tanggal (urut naik) untuk Kalender Bulanan.
     const daftarTanggal = [];
     const petaTanggal = new Map();
     for (const j of daftarJadwal) {
         const key = String(j.tanggal).slice(0, 10);
         if (!petaTanggal.has(key)) {
-            const d = parseTanggal(key);
             const item = {
                 tanggal: key,
-                hariPendek: d ? HARI_PENDEK[d.getDay()] : '',
-                tglAngka: d ? String(d.getDate()) : key.slice(8, 10),
-                bulanPendek: d ? BULAN_PENDEK[d.getMonth()] : '',
                 sesi: [],
                 adaKuota: false,
+                totalKuota: 0,
+                totalSisa: 0,
             };
             petaTanggal.set(key, item);
             daftarTanggal.push(item);
         }
         const entry = petaTanggal.get(key);
         entry.sesi.push(j);
+        entry.totalKuota += Number(j.kuota || 0);
+        entry.totalSisa += Number(j.sisa_kuota || 0);
         if (Number(j.sisa_kuota) > 0) {
             entry.adaKuota = true;
         }
@@ -384,6 +396,14 @@ export default function Reservasi({
         ? tanggalPilihan
         : tanggalDefault;
     const sesiTanggalAktif = tanggalAktif ? (petaTanggal.get(tanggalAktif)?.sesi || []) : [];
+
+    const nowDate = new Date();
+    const todayIso = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+    const bulanDefault = (tanggalAktif || todayIso).slice(0, 7);
+    const bulanAktif = bulanKalender || bulanDefault;
+    const [calYear, calMonth] = bulanAktif.split('-').map(Number);
+    const calDaysCount = new Date(calYear, calMonth, 0).getDate();
+    const calLeadingBlanks = (new Date(calYear, calMonth - 1, 1).getDay() + 6) % 7;
 
     const jadwalAktif = daftarJadwal.find((j) => Number(j.id_jadwal) === Number(idJadwal)) || null;
     const hasilJumlah = jadwalAktif
@@ -397,13 +417,18 @@ export default function Reservasi({
         setIdPaket(idNum);
         const jadwalBaru = idNum ? jadwalPaket(idNum, sumberJadwal) : [];
         const firstAvail = jadwalBaru.find((j) => Number(j.sisa_kuota) > 0) || null;
-        setTanggalPilihan(firstAvail ? String(firstAvail.tanggal).slice(0, 10) : (jadwalBaru[0] ? String(jadwalBaru[0].tanggal).slice(0, 10) : ''));
+        const tglBaru = firstAvail
+            ? String(firstAvail.tanggal).slice(0, 10)
+            : (jadwalBaru[0] ? String(jadwalBaru[0].tanggal).slice(0, 10) : '');
+        setTanggalPilihan(tglBaru);
+        setBulanKalender(tglBaru ? tglBaru.slice(0, 7) : '');
         setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
         setJumlah(demo?.enabled ? (demo.reservasi?.jumlah || '2') : '1');
     }
 
     function pilihTanggal(tgl) {
         setTanggalPilihan(tgl);
+        setBulanKalender(tgl.slice(0, 7));
         const sesiHari = petaTanggal.get(tgl)?.sesi || [];
         const firstAvail = sesiHari.find((j) => Number(j.sisa_kuota) > 0) || null;
         setIdJadwal(firstAvail ? firstAvail.id_jadwal : null);
@@ -599,23 +624,78 @@ export default function Reservasi({
                                         <>
                                             <fieldset className="rsv__sesi-fieldset">
                                                 <legend className="rsv__sub">1. Pilih tanggal kunjungan</legend>
-                                                <div className="rsv__date-pills" role="group" aria-label="Pilih tanggal kunjungan">
-                                                    {daftarTanggal.map((t) => {
-                                                        const aktif = t.tanggal === tanggalAktif;
-                                                        return (
-                                                            <button
-                                                                key={t.tanggal}
-                                                                type="button"
-                                                                className={`rsv__date-pill${aktif ? ' rsv__date-pill--on' : ''}${!t.adaKuota ? ' rsv__date-pill--full' : ''}`}
-                                                                aria-pressed={aktif}
-                                                                onClick={() => pilihTanggal(t.tanggal)}
-                                                            >
-                                                                <span className="rsv__date-day">{t.hariPendek}</span>
-                                                                <span className="rsv__date-num">{t.tglAngka}</span>
-                                                                <span className="rsv__date-mon">{t.bulanPendek}</span>
-                                                            </button>
-                                                        );
-                                                    })}
+                                                <div className="rsv__cal" role="group" aria-label="Kalender tanggal kunjungan">
+                                                    <div className="rsv__cal-bar">
+                                                        <button
+                                                            type="button"
+                                                            className="rsv__cal-nav"
+                                                            aria-label="Bulan sebelumnya"
+                                                            onClick={() => setBulanKalender(shiftMonthYm(bulanAktif, -1))}
+                                                        >
+                                                            ‹
+                                                        </button>
+                                                        <span className="rsv__cal-month">{labelBulanYm(bulanAktif)}</span>
+                                                        <button
+                                                            type="button"
+                                                            className="rsv__cal-nav"
+                                                            aria-label="Bulan berikutnya"
+                                                            onClick={() => setBulanKalender(shiftMonthYm(bulanAktif, 1))}
+                                                        >
+                                                            ›
+                                                        </button>
+                                                    </div>
+
+                                                    <div className="rsv__cal-weekdays" aria-hidden="true">
+                                                        {HARI_CAL.map((h) => (
+                                                            <span key={h} className="rsv__cal-wd">{h}</span>
+                                                        ))}
+                                                    </div>
+
+                                                    <div className="rsv__cal-grid">
+                                                        {Array.from({ length: calLeadingBlanks }, (_, idx) => (
+                                                            <span key={`blank-${idx}`} className="rsv__cal-blank" aria-hidden="true" />
+                                                        ))}
+
+                                                        {Array.from({ length: calDaysCount }, (_, idx) => {
+                                                            const dayNum = idx + 1;
+                                                            const iso = `${bulanAktif}-${String(dayNum).padStart(2, '0')}`;
+                                                            const info = petaTanggal.get(iso);
+                                                            const isPast = iso < todayIso;
+                                                            const hasSession = Boolean(info);
+                                                            const isAvail = Boolean(info?.adaKuota) && !isPast;
+                                                            const isFull = hasSession && !info.adaKuota;
+                                                            const ratioUsed = info && info.totalKuota > 0
+                                                                ? (info.totalKuota - info.totalSisa) / info.totalKuota
+                                                                : 0;
+                                                            const isAlmost = isAvail && ratioUsed >= 0.7;
+                                                            const isSelected = iso === tanggalAktif;
+
+                                                            return (
+                                                                <button
+                                                                    key={iso}
+                                                                    type="button"
+                                                                    disabled={!isAvail}
+                                                                    aria-pressed={isSelected}
+                                                                    aria-label={`${dayNum} ${labelBulanYm(bulanAktif)}${isAvail ? `, sisa ${info.totalSisa} kursi` : isFull ? ', penuh' : ', tidak tersedia'}`}
+                                                                    className={`rsv__cal-day${isSelected ? ' rsv__cal-day--on' : ''}${isAvail ? ' rsv__cal-day--avail' : ''}${isAlmost ? ' rsv__cal-day--almost' : ''}${isFull ? ' rsv__cal-day--full' : ''}`}
+                                                                    onClick={() => pilihTanggal(iso)}
+                                                                >
+                                                                    <span className="rsv__cal-num">{dayNum}</span>
+                                                                    {isAvail ? (
+                                                                        <span
+                                                                            className={`rsv__cal-dot${isAlmost ? ' rsv__cal-dot--warn' : ''}`}
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    ) : null}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    <div className="rsv__cal-legend" aria-hidden="true">
+                                                        <span><i className="rsv__cal-dot" /> Tersedia</span>
+                                                        <span><i className="rsv__cal-dot rsv__cal-dot--warn" /> Hampir penuh</span>
+                                                    </div>
                                                 </div>
                                             </fieldset>
 
