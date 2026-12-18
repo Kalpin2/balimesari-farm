@@ -37,29 +37,45 @@ class PublicController extends Controller
             })
             ->values();
 
-        $jadwalList = Jadwal::mendatang()
+        $maxHomeDate = now()->addDays(60)->toDateString();
+        $activeDates = Jadwal::mendatang()
+            ->where('tanggal', '<=', $maxHomeDate)
             ->whereHas('paketWisata', fn ($query) => $query->where('status_aktif', true))
-            ->with(['paketWisata:id_paket,nama_paket'])
+            ->select('tanggal')
+            ->distinct()
             ->orderBy('tanggal')
-            ->orderBy('jam_mulai')
-            ->limit(12)
-            ->get()
-            ->map(function (Jadwal $jadwal): array {
-                $paket = $jadwal->paketWisata;
+            ->limit(7)
+            ->pluck('tanggal')
+            ->map(fn ($date): string => substr((string) $date, 0, 10))
+            ->values()
+            ->all();
 
-                return [
-                    'id_jadwal' => (int) $jadwal->id_jadwal,
-                    'id_paket' => (int) $jadwal->id_paket,
-                    'nama_paket' => $paket ? $paket->nama_paket : '',
-                    'paket_slug' => $paket ? $paket->slug : '',
-                    'tanggal' => substr((string) $jadwal->tanggal, 0, 10),
-                    'jam_mulai' => $jadwal->formattedJamMulai(),
-                    'jam_selesai' => $jadwal->formattedJamSelesai(),
-                    'kuota' => (int) $jadwal->kuota,
-                    'sisa_kuota' => (int) $jadwal->sisa_kuota,
-                ];
-            })
-            ->values();
+        $jadwalList = $activeDates === []
+            ? collect()
+            : Jadwal::query()
+                ->whereIn('tanggal', $activeDates)
+                ->whereHas('paketWisata', fn ($query) => $query->where('status_aktif', true))
+                ->with(['paketWisata:id_paket,nama_paket'])
+                ->orderBy('tanggal')
+                ->orderBy('jam_mulai')
+                ->orderBy('id_paket')
+                ->get()
+                ->map(function (Jadwal $jadwal): array {
+                    $paket = $jadwal->paketWisata;
+
+                    return [
+                        'id_jadwal' => (int) $jadwal->id_jadwal,
+                        'id_paket' => (int) $jadwal->id_paket,
+                        'nama_paket' => $paket ? $paket->nama_paket : '',
+                        'paket_slug' => $paket ? $paket->slug : '',
+                        'tanggal' => substr((string) $jadwal->tanggal, 0, 10),
+                        'jam_mulai' => $jadwal->formattedJamMulai(),
+                        'jam_selesai' => $jadwal->formattedJamSelesai(),
+                        'kuota' => (int) $jadwal->kuota,
+                        'sisa_kuota' => (int) $jadwal->sisa_kuota,
+                    ];
+                })
+                ->values();
 
         $ulasanList = LogNotifikasi::query()
             ->where('jenis', 'ulasan_pengunjung')

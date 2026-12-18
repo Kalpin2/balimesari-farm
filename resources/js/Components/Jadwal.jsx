@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import useJadwalScene from '../hooks/useJadwalScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -9,26 +9,50 @@ import { JADWAL } from '../mock/jadwal';
 /*
  * Bagian jadwal kunjungan (T7, T19 & T24):
  * - Blok warna aksen penuh (--primary) dengan split 60% kiri (judul editorial,
- *   deskripsi, daftar jadwal/kuota bergaris 1px, tombol kotak tajam) dan 40% kanan
- *   berupa satu foto vertikal tinggi penuh edge-to-edge (h-full w-full object-cover).
+ *   strip pilih tanggal 5-7 hari aktif, daftar jadwal dikelompokkan per sesi jam)
+ *   dan 40% kanan berupa foto vertikal tinggi penuh edge-to-edge.
  * - Nama hari/bulan ditulis manual (bukan Intl) agar SSR dan browser identik.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const BULAN = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function parseIsoDate(iso) {
+    return new Date(`${iso}T00:00:00`);
+}
 
 function labelTanggal(iso) {
-    // "2026-12-05" + T00:00:00 → tengah malam waktu lokal, jadi nama harinya benar
-    const d = new Date(`${iso}T00:00:00`);
+    const d = parseIsoDate(iso);
 
     return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function labelTabTanggal(iso) {
+    const d = parseIsoDate(iso);
+
+    return {
+        hari: HARI_PENDEK[d.getDay()],
+        angka: `${d.getDate()} ${BULAN_PENDEK[d.getMonth()]}`,
+    };
+}
+
+function labelWaktuSesi(jamMulai) {
+    const hour = Number.parseInt(String(jamMulai || '').slice(0, 2), 10);
+    if (Number.isNaN(hour)) return 'Sesi';
+    if (hour < 12) return 'Sesi Pagi';
+    if (hour < 15) return 'Sesi Siang';
+
+    return 'Sesi Sore';
 }
 
 function cariNamaPaket(jadwal, daftarPaket) {
     if (jadwal.nama_paket) return jadwal.nama_paket;
     const sumber = Array.isArray(daftarPaket) ? daftarPaket : PAKET;
+
     return sumber.find((p) => p.id_paket === jadwal.id_paket)?.nama_paket || '[ISI]';
 }
 
@@ -38,6 +62,52 @@ export default function Jadwal({ jadwalList, paketList }) {
 
     const isLive = Array.isArray(jadwalList);
     const items = isLive ? jadwalList : JADWAL;
+
+    const dates = useMemo(() => {
+        const seen = new Set();
+        const ordered = [];
+        for (const item of items) {
+            if (item?.tanggal && !seen.has(item.tanggal)) {
+                seen.add(item.tanggal);
+                ordered.push(item.tanggal);
+            }
+        }
+        ordered.sort();
+
+        return ordered.slice(0, 7);
+    }, [items]);
+
+    const [selectedDate, setSelectedDate] = useState(() => dates[0] ?? null);
+    const activeDate = selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null);
+
+    const sessionGroups = useMemo(() => {
+        if (!activeDate) return [];
+        const forDate = items.filter((j) => j.tanggal === activeDate);
+        const map = new Map();
+
+        for (const j of forDate) {
+            const key = `${j.jam_mulai}–${j.jam_selesai}`;
+            if (!map.has(key)) {
+                map.set(key, {
+                    key,
+                    jamMulai: j.jam_mulai,
+                    label: labelWaktuSesi(j.jam_mulai),
+                    rows: [],
+                });
+            }
+            map.get(key).rows.push(j);
+        }
+
+        const groups = Array.from(map.values()).sort((a, b) =>
+            String(a.jamMulai).localeCompare(String(b.jamMulai))
+        );
+
+        for (const g of groups) {
+            g.rows.sort((a, b) => Number(a.id_paket) - Number(b.id_paket));
+        }
+
+        return groups;
+    }, [items, activeDate]);
 
     return (
         <section
@@ -55,8 +125,8 @@ export default function Jadwal({ jadwalList, paketList }) {
                             Pilih tanggal dan sesi
                         </h2>
                         <p className="jdw__intro">
-                            Kunjungan dibagi menjadi dua sesi per hari. Sisa kuota berkurang sesuai jumlah pengunjung
-                            yang didaftarkan, jadi satu sesi bisa penuh.
+                            Pilih tanggal kunjungan di bawah untuk melihat ketersediaan paket per jam sesi. Sisa kuota
+                            berkurang otomatis sesuai jumlah pengunjung yang didaftarkan.
                         </p>
                     </header>
 
@@ -67,53 +137,92 @@ export default function Jadwal({ jadwalList, paketList }) {
                         </p>
                     ) : null}
 
-                    <ul className="jdw__list">
-                        {items.length === 0 ? (
-                            <li className="jdw__row">
+                    {dates.length === 0 ? (
+                        <ul className="jdw__list">
+                            <li className="jdw__row jdw__row--empty">
+                                <span className="jdw__line" aria-hidden="true" />
                                 <span>Belum ada jadwal kunjungan mendatang yang tersedia.</span>
                             </li>
-                        ) : (
-                            items.map((j) => {
-                                const penuh = j.sisa_kuota === 0;
-                                const paket = cariNamaPaket(j, paketList);
-                                const hrefPilih = penuh
-                                    ? undefined
-                                    : (isLive && j.paket_slug
-                                        ? `/reservasi?paket=${encodeURIComponent(j.paket_slug)}&jadwal=${j.id_jadwal}`
-                                        : '#alur');
+                        </ul>
+                    ) : (
+                        <>
+                            <div className="jdw__dates" role="tablist" aria-label="Pilih tanggal kunjungan">
+                                {dates.map((iso) => {
+                                    const isActive = iso === activeDate;
+                                    const { hari, angka } = labelTabTanggal(iso);
 
-                                return (
-                                    <li className={penuh ? 'jdw__row jdw__row--penuh' : 'jdw__row'} key={j.id_jadwal}>
-                                        <span className="jdw__line" aria-hidden="true" data-8b-motion="rule" />
-                                        <time className="jdw__date" dateTime={j.tanggal}>
-                                            {labelTanggal(j.tanggal)}
-                                        </time>
-                                        <span className="jdw__sesi">
-                                            <Icon name="clock" size={16} />
-                                            {j.jam_mulai}–{j.jam_selesai}
-                                        </span>
-                                        <span className="jdw__paket">{paket}</span>
-                                        <span className="jdw__sisa">
-                                            {penuh ? 'Penuh' : `Sisa kuota ${j.sisa_kuota} dari ${j.kuota}`}
-                                        </span>
-                                        <Button
-                                            variant="secondary"
-                                            href={hrefPilih}
-                                            disabled={penuh}
-                                            className="jdw__cta"
-                                            aria-label={
-                                                penuh
-                                                    ? `Jadwal ${paket} ${j.jam_mulai} penuh`
-                                                    : `Pilih jadwal ${paket}, ${labelTanggal(j.tanggal)}, ${j.jam_mulai}`
-                                            }
+                                    return (
+                                        <button
+                                            key={iso}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
+                                            aria-label={labelTanggal(iso)}
+                                            className={isActive ? 'jdw__date-tab jdw__date-tab--active' : 'jdw__date-tab'}
+                                            onClick={() => setSelectedDate(iso)}
                                         >
-                                            {penuh ? 'Penuh' : 'Pilih'}
-                                        </Button>
-                                    </li>
-                                );
-                            })
-                        )}
-                    </ul>
+                                            <span className="jdw__date-day">{hari}</span>
+                                            <span className="jdw__date-num">{angka}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <p className="jdw__active-label">
+                                <time dateTime={activeDate}>{labelTanggal(activeDate)}</time>
+                            </p>
+
+                            <div className="jdw__groups" role="tabpanel" aria-label={`Jadwal ${labelTanggal(activeDate)}`}>
+                                {sessionGroups.map((group) => (
+                                    <div className="jdw__group" key={group.key}>
+                                        <h3 className="jdw__group-head">
+                                            <Icon name="clock" size={15} />
+                                            <span>{group.label}</span>
+                                            <span className="jdw__group-time">{group.key}</span>
+                                        </h3>
+
+                                        <ul className="jdw__list">
+                                            {group.rows.map((j) => {
+                                                const penuh = Number(j.sisa_kuota) <= 0;
+                                                const paket = cariNamaPaket(j, paketList);
+                                                const hrefPilih = penuh
+                                                    ? undefined
+                                                    : (isLive && j.paket_slug
+                                                        ? `/reservasi?paket=${encodeURIComponent(j.paket_slug)}&jadwal=${j.id_jadwal}`
+                                                        : '#alur');
+
+                                                return (
+                                                    <li
+                                                        className={penuh ? 'jdw__row jdw__row--penuh' : 'jdw__row'}
+                                                        key={j.id_jadwal}
+                                                    >
+                                                        <span className="jdw__line" aria-hidden="true" />
+                                                        <span className="jdw__paket">{paket}</span>
+                                                        <span className="jdw__sisa">
+                                                            {penuh ? 'Penuh' : `Sisa kuota ${j.sisa_kuota} dari ${j.kuota}`}
+                                                        </span>
+                                                        <Button
+                                                            variant="secondary"
+                                                            href={hrefPilih}
+                                                            disabled={penuh}
+                                                            className="jdw__cta"
+                                                            aria-label={
+                                                                penuh
+                                                                    ? `Jadwal ${paket} ${j.jam_mulai} penuh`
+                                                                    : `Pilih jadwal ${paket}, ${labelTanggal(j.tanggal)}, ${j.jam_mulai}`
+                                                            }
+                                                        >
+                                                            {penuh ? 'Penuh' : 'Pilih'}
+                                                        </Button>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
 
                     <div className="jdw__foot">
                         <Button variant="secondary" href="/reservasi" className="jdw__main-cta">

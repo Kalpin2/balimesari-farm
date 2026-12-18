@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { clamp01, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { clamp01, easeInOutQuad, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
  * T21 & T24 — Hero Sticky Overlap + Rising Dark Arch Transition (scene:dusk):
@@ -44,13 +44,20 @@ export default function useHeroScene(sectionRef) {
                 (progress, _rect, vh) => {
                     const w = night.clientWidth || window.innerWidth || 1280;
                     const h = vh || 900;
-                    if (progress >= 0.995) {
+                    // Gentle, wide sagitta (edge drop in px) so narrow screens never stretch into a pointy dome.
+                    const baseSagitta = Math.min(84, Math.max(30, w * 0.075));
+                    const flatten = easeInOutQuad(clamp01((progress - 0.12) / 0.78));
+                    const sagitta = baseSagitta * (1 - flatten);
+
+                    if (sagitta <= 0.5 || progress >= 0.96) {
                         night.style.clipPath = 'none';
                     } else {
-                        const t = Math.max(0, progress - 0.5) / 0.5;
-                        const grow = 1 + 75 * t * t * t;
-                        const rx = w * (w < 760 ? 0.62 : 0.55) * grow;
-                        const ry = h * 0.9 * grow;
+                        const hw = w * 0.5;
+                        // Keep ry much taller than the section so side edges & bottom corners stay straight and unclipped.
+                        const ry = Math.max((night.offsetHeight || h) * 1.8, 1600);
+                        const ratio = 1 - sagitta / ry;
+                        const denom = Math.sqrt(Math.max(1e-6, 1 - ratio * ratio));
+                        const rx = hw / denom;
                         night.style.clipPath = `ellipse(${rx.toFixed(1)}px ${ry.toFixed(1)}px at 50% ${ry.toFixed(1)}px)`;
                     }
 
@@ -79,8 +86,8 @@ export default function useHeroScene(sectionRef) {
                     }
 
                     if (statement) {
-                        const yProgress = clamp01((progress - 0.2) / 0.8);
-                        const travel = Math.min(h * 0.16, 120);
+                        const yProgress = clamp01((progress - 0.18) / 0.75);
+                        const travel = Math.min(h * (w < 760 ? 0.07 : 0.11), 72);
                         const y = (1 - yProgress) * travel;
                         statement.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
                     }

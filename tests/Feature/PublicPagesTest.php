@@ -251,4 +251,48 @@ class PublicPagesTest extends TestCase
         $this->assertSame(0, Jadwal::whereDate('tanggal', '<', now()->toDateString())->count());
         $this->assertSame($countFirst, Jadwal::where('sisa_kuota', '>', 0)->count());
     }
+
+    public function test_home_jadwal_returns_up_to_seven_complete_dates_ordered_by_paket_id(): void
+    {
+        $pakets = [];
+        foreach (['Wisata Anggur', 'Wisata Sayur', 'Wisata Lele', 'Wisata Kambing'] as $nama) {
+            $pakets[] = PaketWisata::create([
+                'nama_paket' => $nama,
+                'deskripsi' => 'Uji.',
+                'harga' => 25000,
+                'status_aktif' => true,
+            ]);
+        }
+        $expectedIds = array_map(fn (PaketWisata $p) => (int) $p->id_paket, $pakets);
+
+        // Seed 9 days in scrambled package order (2 sessions/day * 4 packages = 8 rows/day).
+        for ($d = 1; $d <= 9; $d++) {
+            $tgl = now()->addDays($d)->toDateString();
+            foreach (['13:00:00', '08:00:00'] as $jam) {
+                $selesai = $jam === '08:00:00' ? '10:00:00' : '15:00:00';
+                foreach (array_reverse($pakets) as $paket) {
+                    Jadwal::create([
+                        'id_paket' => $paket->id_paket,
+                        'tanggal' => $tgl,
+                        'jam_mulai' => $jam,
+                        'jam_selesai' => $selesai,
+                        'kuota' => 15,
+                        'sisa_kuota' => 10,
+                    ]);
+                }
+            }
+        }
+
+        $res = $this->get('/')->assertOk();
+        $jadwal = collect($res->viewData('page')['props']['jadwalList'] ?? []);
+
+        // 7 complete dates * 8 rows = 56 rows (no truncated day-2 afternoon!).
+        $this->assertCount(7, $jadwal->pluck('tanggal')->unique());
+        $this->assertCount(56, $jadwal);
+
+        // Every (tanggal, jam_mulai) group has identical id_paket ordering.
+        foreach ($jadwal->groupBy(fn ($r) => $r['tanggal'].'|'.$r['jam_mulai']) as $group) {
+            $this->assertSame($expectedIds, $group->pluck('id_paket')->all());
+        }
+    }
 }
