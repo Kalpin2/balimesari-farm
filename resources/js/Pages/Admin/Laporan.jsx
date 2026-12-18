@@ -205,12 +205,12 @@ function InteractiveReportChart({ series, metric, isLive }) {
             >
                 <defs>
                     <linearGradient id="bmfBarGreen" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#34d399" />
-                        <stop offset="100%" stopColor="#15803d" />
+                        <stop offset="0%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.95 }} />
+                        <stop offset="100%" style={{ stopColor: 'var(--primary-dark)', stopOpacity: 0.85 }} />
                     </linearGradient>
                     <linearGradient id="bmfBarGold" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#facc15" />
-                        <stop offset="100%" stopColor="#ca8a04" />
+                        <stop offset="0%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.98 }} />
+                        <stop offset="100%" style={{ stopColor: 'var(--warn)', stopOpacity: 0.88 }} />
                     </linearGradient>
                 </defs>
 
@@ -424,23 +424,35 @@ export default function Laporan({ laporan }) {
                     )}
                 </div>
 
-                {/* Summary KPI Cards */}
-                <div className="lpr__kartu-grid">
-                    <div className="lpr__kartu">
-                        <p className="lpr__kartu-label">Total pemesanan</p>
-                        <p className="lpr__kartu-nilai">{total.reservasi}</p>
-                    </div>
-                    <div className="lpr__kartu">
-                        <p className="lpr__kartu-label">Total pengunjung</p>
-                        <p className="lpr__kartu-nilai">{total.pengunjung} orang</p>
-                    </div>
-                    <div className="lpr__kartu lpr__kartu--accent">
-                        <p className="lpr__kartu-label">Pendapatan bersih</p>
-                        <p className="lpr__kartu-nilai">
-                            {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
-                        </p>
-                    </div>
-                </div>
+                {/* Summary KPI Cards (Unified BMF KPI System) */}
+                <section className="adm-kpis adm-kpis--3" aria-label="Ringkasan laporan">
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Total Pemesanan</span>
+                            <p className="adm-kpi__val">{total.reservasi}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">{subtitle}</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="ticket" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Total Pengunjung</span>
+                            <p className="adm-kpi__val">{total.pengunjung} org</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--ok">Akumulasi peserta</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="user" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Pendapatan Bersih</span>
+                            <p className="adm-kpi__val">
+                                {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
+                            </p>
+                            <span className="adm-kpi__trend adm-kpi__trend--ok">Non-refund / non-batal</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="chart" size={18} /></span>
+                    </article>
+                </section>
 
                 {/* Interactive SVG Chart */}
                 <section className="lpr__grafik">

@@ -299,11 +299,50 @@ export default function Pembayaran({ pembayaranList }) {
 
     return (
         <AdminLayout judul="Reservasi & Pembayaran">
-            <div className="pby">
-                <h1 className="adm__h1">Reservasi &amp; Pembayaran</h1>
-                <p className="pby__sub">
-                    {hitungan.menunggu} menunggu · {hitungan.refund_requested} pengajuan refund · {hitungan.verified} lunas · {hitungan.refunded} refund
-                </p>
+            <div className="pby adm-page">
+                <header>
+                    <h1 className="adm__h1">Reservasi &amp; Pembayaran</h1>
+                    <p className="pby__sub">
+                        Pantau data pengunjung, status Midtrans otomatis, pengajuan refund, dan e-tiket dalam satu layar.
+                    </p>
+                </header>
+
+                <section className="adm-kpis" aria-label="Ringkasan status pembayaran">
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Menunggu Bayar</span>
+                            <p className="adm-kpi__val">{hitungan.menunggu}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Belum diselesaikan</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="clock" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Pengajuan Refund</span>
+                            <p className="adm-kpi__val">{hitungan.refund_requested}</p>
+                            <span className={`adm-kpi__trend ${hitungan.refund_requested > 0 ? 'adm-kpi__trend--warn' : 'adm-kpi__trend--neutral'}`}>
+                                {hitungan.refund_requested > 0 ? 'Perlu tindakan admin' : 'Tidak ada antrean'}
+                            </span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="alert" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Lunas / Terverifikasi</span>
+                            <p className="adm-kpi__val">{hitungan.verified}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--ok">E-tiket terbit</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Di-refund</span>
+                            <p className="adm-kpi__val">{hitungan.refunded}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">{hitungan.ditolak} batal / ditolak</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="credit-card" size={18} /></span>
+                    </article>
+                </section>
 
                 {!isLive ? (
                     <p className="pby__note">

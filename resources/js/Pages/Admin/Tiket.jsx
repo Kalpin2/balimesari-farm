@@ -172,12 +172,48 @@ export default function Tiket({ tiketList }) {
 
     return (
         <AdminLayout judul="Kelola tiket">
-            <div className="tkta">
-                <h1 className="adm__h1">Kelola tiket</h1>
-                <p className="tkta__sub">
-                    {hitungan.semua} e-tiket tercatat · {hitungan.aktif} aktif, {hitungan.digunakan} digunakan,{' '}
-                    {hitungan.batal} batal
-                </p>
+            <div className="tkta adm-page">
+                <header>
+                    <h1 className="adm__h1">Kelola tiket &amp; check-in</h1>
+                    <p className="tkta__sub">
+                        Verifikasi e-tiket pengunjung di pintu masuk dan pantau status penggunaan.
+                    </p>
+                </header>
+
+                <section className="adm-kpis" aria-label="Ringkasan e-tiket">
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Total E-Tiket</span>
+                            <p className="adm-kpi__val">{hitungan.semua}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Semua tiket terbit</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="ticket" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Tiket Aktif</span>
+                            <p className="adm-kpi__val">{hitungan.aktif}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--ok">Siap check-in</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Sudah Digunakan</span>
+                            <p className="adm-kpi__val">{hitungan.digunakan}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Sudah check-in</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="user" size={18} /></span>
+                    </article>
+                    <article className="adm-kpi">
+                        <div className="adm-kpi__main">
+                            <span className="adm-kpi__label">Tiket Batal</span>
+                            <p className="adm-kpi__val">{hitungan.batal}</p>
+                            <span className="adm-kpi__trend adm-kpi__trend--danger">Refund / dibatalkan</span>
+                        </div>
+                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="alert" size={18} /></span>
+                    </article>
+                </section>
                 {!isLive ? (
                     <p className="tkta__note">
                         [CONTOH] Daftar tiket dan kode QR di bawah membaca data dummy di resources/js/mock/tiket.js — belum
