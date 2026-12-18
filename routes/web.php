@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AdminPengunjungController;
 use App\Http\Controllers\Admin\AdminTiketController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\CekTiketController;
+use App\Http\Controllers\MidtransPaymentController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReservasiController;
@@ -64,6 +65,21 @@ Route::post('/pembayaran/{kode}/verifikasi', [PembayaranController::class, 'veri
 Route::post('/pembayaran/{kode}', [PembayaranController::class, 'store'])
     ->middleware('throttle:10,1,pembayaran-store')
     ->name('pembayaran.store');
+
+Route::prefix('api')->group(function () {
+    Route::post('/payments/snap-token', [MidtransPaymentController::class, 'snapToken'])
+        ->middleware('throttle:20,1,midtrans-snap')
+        ->name('api.payments.snap-token');
+    Route::post('/reservations/{id}/sync-payment', [MidtransPaymentController::class, 'syncPayment'])
+        ->middleware('throttle:30,1,midtrans-sync')
+        ->name('api.reservations.sync-payment');
+    Route::post('/reservations/{id}/cancel', [MidtransPaymentController::class, 'cancel'])
+        ->middleware('throttle:15,1,midtrans-cancel')
+        ->name('api.reservations.cancel');
+    Route::post('/admin/reservations/{id}/refund', [MidtransPaymentController::class, 'adminRefund'])
+        ->middleware('auth:admin')
+        ->name('api.admin.reservations.refund');
+});
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');

@@ -68,7 +68,9 @@ class PembayaranController extends Controller
             'kode' => $kodeResmi,
             'needsVerification' => false,
             'submissionToken' => (string) Str::uuid(),
+            'midtrans' => $this->publicMidtransConfig(),
             'pesanan' => [
+                'id_pemesanan' => (int) $pemesanan->id_pemesanan,
                 'kode' => $kodeResmi,
                 'status' => $pemesanan->status,
                 'pemesan' => $pemesanan->pengunjung?->nama ?? '',
@@ -81,10 +83,17 @@ class PembayaranController extends Controller
                 'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
                 'pembayaran' => $pembayaran ? [
                     'metode' => $pembayaran->metode,
+                    'is_midtrans' => $pembayaran->isMidtrans(),
                     'jumlah_bayar' => (float) $pembayaran->jumlah_bayar,
                     'status' => $pembayaran->status,
                     'waktu_bayar' => $pembayaran->waktu_bayar?->toIso8601String(),
                     'has_bukti' => (bool) $pembayaran->bukti_bayar,
+                    'payment_type' => $pembayaran->payment_type,
+                    'midtrans_order_id' => $pembayaran->midtrans_order_id,
+                    'midtrans_transaction_id' => $pembayaran->midtrans_transaction_id,
+                    'paid_at' => $pembayaran->paid_at?->toIso8601String(),
+                    'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
+                    'refund_reason' => $pembayaran->refund_reason,
                 ] : null,
             ],
         ]);
@@ -182,7 +191,7 @@ class PembayaranController extends Controller
                 ]);
             }
 
-            if ($pemesanan->status === 'lunas' || $pemesanan->status === 'batal' || $pemesanan->pembayaran?->status === 'verified') {
+            if ($pemesanan->status === 'lunas' || $pemesanan->status === 'batal' || $pemesanan->pembayaran?->isPaid()) {
                 throw ValidationException::withMessages([
                     'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, atau telah diverifikasi.',
                 ]);
@@ -227,5 +236,23 @@ class PembayaranController extends Controller
         }
 
         return $kodeResmi;
+    }
+
+    /**
+     * Public-safe Midtrans config (never exposes server_key or signature_secret_key).
+     *
+     * @return array{client_key: string, is_production: bool, snap_url: string, enabled: bool}
+     */
+    private function publicMidtransConfig(): array
+    {
+        $clientKey = (string) config('midtrans.client_key', '');
+        $serverKey = (string) config('midtrans.server_key', '');
+
+        return [
+            'client_key' => $clientKey,
+            'is_production' => (bool) config('midtrans.is_production', false),
+            'snap_url' => (string) config('midtrans.snap_url'),
+            'enabled' => $clientKey !== '' && $serverKey !== '',
+        ];
     }
 }
