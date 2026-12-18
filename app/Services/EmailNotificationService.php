@@ -15,8 +15,6 @@ use Throwable;
 
 class EmailNotificationService
 {
-    public function __construct(private readonly QrCodePngGenerator $qrGenerator) {}
-
     public function sendReservasiDibuat(Pemesanan $pemesanan): void
     {
         $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisata']);
@@ -26,7 +24,7 @@ class EmailNotificationService
         }
 
         try {
-            Mail::to($email)->send(new ReservasiDibuatMail($pemesanan));
+            Mail::to($email)->queue(new ReservasiDibuatMail($pemesanan));
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email reservasi dibuat.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
@@ -45,8 +43,7 @@ class EmailNotificationService
         }
 
         try {
-            $qrPngBinary = $this->qrGenerator->generate((string) $tiket->kode_qr);
-            Mail::to($email)->send(new PembayaranLunasEtiketMail($pemesanan, $tiket, $qrPngBinary));
+            Mail::to($email)->queue(new PembayaranLunasEtiketMail($pemesanan, $tiket));
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email e-tiket pembayaran lunas.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
@@ -66,7 +63,7 @@ class EmailNotificationService
         }
 
         try {
-            Mail::to($email)->send(new StatusRefundMail($pemesanan, $outcome, $catatan));
+            Mail::to($email)->queue(new StatusRefundMail($pemesanan, $outcome, $catatan));
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email status refund.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
@@ -87,7 +84,7 @@ class EmailNotificationService
         }
 
         try {
-            Mail::to($email)->send(new TiketDigunakanMail($tiket, $waktuCheckinAt));
+            Mail::to($email)->queue(new TiketDigunakanMail($tiket, $waktuCheckinAt));
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email konfirmasi check-in tiket.', [
                 'id_tiket' => $tiket->id_tiket,

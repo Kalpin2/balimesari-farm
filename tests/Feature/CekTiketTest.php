@@ -105,17 +105,25 @@ class CekTiketTest extends TestCase
                 ->where('dataTiket', null)
             );
 
-        // Wrong email fails verification.
-        $this->get("/tiket/{$kode}?email=oranglain@contoh.id")
+        // GET ?email= must NOT verify (S9).
+        $this->get("/tiket/{$kode}?email=putu@contoh.id")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('needsVerification', true)
-                ->where('verificationFailed', true)
                 ->where('dataTiket', null)
             );
 
-        // Matching email grants access and remembers session.
-        $this->get("/tiket/{$kode}?email=putu@contoh.id")
+        // Wrong email via POST fails verification.
+        $this->from("/tiket/{$kode}")
+            ->post("/tiket/{$kode}/verifikasi", ['email' => 'oranglain@contoh.id'])
+            ->assertRedirect("/tiket/{$kode}")
+            ->assertSessionHasErrors('email');
+
+        // Matching email via POST grants access and remembers session.
+        $this->post("/tiket/{$kode}/verifikasi", ['email' => 'putu@contoh.id'])
+            ->assertRedirect("/tiket/{$kode}");
+
+        $this->get("/tiket/{$kode}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('needsVerification', false)
@@ -129,7 +137,10 @@ class CekTiketTest extends TestCase
         [$pemesanan] = $this->seedBooking('menunggu', false);
         $kode = $pemesanan->kode_booking;
 
-        $this->get("/tiket/{$kode}?email=putu@contoh.id")
+        $this->post("/tiket/{$kode}/verifikasi", ['email' => 'putu@contoh.id'])
+            ->assertRedirect("/tiket/{$kode}");
+
+        $this->get("/tiket/{$kode}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('needsVerification', false)
@@ -137,6 +148,12 @@ class CekTiketTest extends TestCase
                 ->where('dataTiket', null)
             );
 
-        $this->get('/tiket/BMF-999')->assertNotFound();
+        // S9: Unauthenticated missing booking returns uniform verification screen (no 404 oracle).
+        $this->get('/tiket/BMF-999')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('needsVerification', true)
+                ->where('dataTiket', null)
+            );
     }
 }

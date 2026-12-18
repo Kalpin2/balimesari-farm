@@ -19,8 +19,8 @@ class AdminAuthController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'username' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:120'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
         if (! Auth::guard('admin')->attempt($credentials)) {

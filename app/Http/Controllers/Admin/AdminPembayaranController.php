@@ -24,10 +24,13 @@ class AdminPembayaranController extends Controller
     public function __construct(private readonly EmailNotificationService $emailNotifications) {}
     public function index(): Response
     {
-        $pembayaranList = Pemesanan::query()
+        $paginator = Pemesanan::query()
             ->with(['pengunjung', 'jadwal.paketWisata', 'pembayaran', 'tiket'])
             ->orderByDesc('id_pemesanan')
-            ->get()
+            ->paginate(50)
+            ->withQueryString();
+
+        $pembayaranList = $paginator->getCollection()
             ->map(function (Pemesanan $pemesanan): array {
                 $pengunjung = $pemesanan->pengunjung;
                 $jadwal = $pemesanan->jadwal;
@@ -80,6 +83,14 @@ class AdminPembayaranController extends Controller
 
         return Inertia::render('Admin/Pembayaran', [
             'pembayaranList' => $pembayaranList,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'prev_page_url' => $paginator->previousPageUrl(),
+                'next_page_url' => $paginator->nextPageUrl(),
+            ],
         ]);
     }
 
@@ -106,13 +117,13 @@ class AdminPembayaranController extends Controller
         $verifiedEvent = null;
 
         DB::transaction(function () use ($pembayaran, $adminId, &$verifiedEvent): void {
-            $locked = Pembayaran::query()
-                ->where('id_pembayaran', $pembayaran->id_pembayaran)
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pembayaran->id_pemesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $pemesanan = Pemesanan::query()
-                ->where('id_pemesanan', $locked->id_pemesanan)
+            $locked = Pembayaran::query()
+                ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -175,13 +186,13 @@ class AdminPembayaranController extends Controller
         $alasan = trim((string) ($validated['alasan'] ?? 'Bukti pembayaran tidak valid.'));
 
         DB::transaction(function () use ($pembayaran, $adminId, $alasan): void {
-            $locked = Pembayaran::query()
-                ->where('id_pembayaran', $pembayaran->id_pembayaran)
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pembayaran->id_pemesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $pemesanan = Pemesanan::query()
-                ->where('id_pemesanan', $locked->id_pemesanan)
+            $locked = Pembayaran::query()
+                ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
                 ->firstOrFail();
 

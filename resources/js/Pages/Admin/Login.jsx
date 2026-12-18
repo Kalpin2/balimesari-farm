@@ -1,3 +1,4 @@
+import '../../../css/admin.css';
 import { useForm, usePage } from '@inertiajs/react';
 import SeoHead from '../../Components/SeoHead';
 import Card from '../../Components/Card';

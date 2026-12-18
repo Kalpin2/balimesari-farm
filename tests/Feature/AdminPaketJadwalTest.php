@@ -21,7 +21,7 @@ class AdminPaketJadwalTest extends TestCase
             'nama' => 'Admin Uji',
             'username' => 'admin_uji',
             'password' => 'rahasia123',
-            'role' => 'admin',
+            'role' => 'superadmin',
         ]);
     }
 

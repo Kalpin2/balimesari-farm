@@ -79,8 +79,8 @@ class EmailNotificationTest extends TestCase
         // Double submit with same idempotency_key must NOT send duplicate email
         $this->post('/reservasi', $payload)->assertRedirect();
 
-        Mail::assertSent(ReservasiDibuatMail::class, 1);
-        Mail::assertSent(ReservasiDibuatMail::class, function (ReservasiDibuatMail $mail): bool {
+        Mail::assertQueued(ReservasiDibuatMail::class, 1);
+        Mail::assertQueued(ReservasiDibuatMail::class, function (ReservasiDibuatMail $mail): bool {
             $html = $mail->render();
 
             return $mail->hasTo('putu.email@contoh.id')
@@ -138,10 +138,11 @@ class EmailNotificationTest extends TestCase
         // Duplicate webhook -> idempotent, must NOT send second email
         $this->postJson('/api/webhooks/midtrans', $webhookPayload)->assertOk();
 
-        Mail::assertSent(PembayaranLunasEtiketMail::class, 1);
-        Mail::assertSent(PembayaranLunasEtiketMail::class, function (PembayaranLunasEtiketMail $mail) use ($pemesanan): bool {
+        Mail::assertQueued(PembayaranLunasEtiketMail::class, 1);
+        Mail::assertQueued(PembayaranLunasEtiketMail::class, function (PembayaranLunasEtiketMail $mail) use ($pemesanan): bool {
             $pngMagicHeader = "\x89PNG\r\n\x1a\n";
-            $isPng = str_starts_with($mail->qrPngBinary, $pngMagicHeader) && strlen($mail->qrPngBinary) > 100;
+            $qrPngBinary = (string) ($mail->content()->with['qrPngBinary'] ?? '');
+            $isPng = str_starts_with($qrPngBinary, $pngMagicHeader) && strlen($qrPngBinary) > 100;
 
             return $mail->hasTo('kadek.tiket@contoh.id')
                 && $isPng
@@ -160,7 +161,7 @@ class EmailNotificationTest extends TestCase
             'nama' => 'Admin Mail',
             'username' => 'admin_mail_test',
             'password' => 'rahasia123',
-            'role' => 'admin',
+            'role' => 'superadmin',
         ]);
 
         $pengunjung = Pengunjung::create([
@@ -200,7 +201,7 @@ class EmailNotificationTest extends TestCase
             ])
             ->assertOk();
 
-        Mail::assertSent(StatusRefundMail::class, function (StatusRefundMail $mail): bool {
+        Mail::assertQueued(StatusRefundMail::class, function (StatusRefundMail $mail): bool {
             return $mail->hasTo('komang.refund@contoh.id')
                 && $mail->disetujui === false
                 && $mail->catatan === 'Melewati batas pembatalan H-1';
@@ -219,8 +220,8 @@ class EmailNotificationTest extends TestCase
             ])
             ->assertOk();
 
-        Mail::assertSent(StatusRefundMail::class, 2);
-        Mail::assertSent(StatusRefundMail::class, function (StatusRefundMail $mail): bool {
+        Mail::assertQueued(StatusRefundMail::class, 2);
+        Mail::assertQueued(StatusRefundMail::class, function (StatusRefundMail $mail): bool {
             return $mail->hasTo('komang.refund@contoh.id')
                 && $mail->disetujui === true
                 && $mail->catatan === 'Force majeure hujan deras';
@@ -293,8 +294,8 @@ class EmailNotificationTest extends TestCase
             ->postJson('/admin/tiket/scan', ['qr_payload' => 'qr-token-scan-0501'])
             ->assertStatus(409);
 
-        Mail::assertSent(TiketDigunakanMail::class, 1);
-        Mail::assertSent(TiketDigunakanMail::class, function (TiketDigunakanMail $mail) use ($pemesanan1): bool {
+        Mail::assertQueued(TiketDigunakanMail::class, 1);
+        Mail::assertQueued(TiketDigunakanMail::class, function (TiketDigunakanMail $mail) use ($pemesanan1): bool {
             $html = $mail->render();
 
             return $mail->hasTo('wayan.scan@contoh.id')
@@ -337,8 +338,8 @@ class EmailNotificationTest extends TestCase
             ->patch("/admin/tiket/{$tiket2->id_tiket}/status", ['status' => 'digunakan'])
             ->assertRedirect('/admin/tiket');
 
-        Mail::assertSent(TiketDigunakanMail::class, 2);
-        Mail::assertSent(TiketDigunakanMail::class, function (TiketDigunakanMail $mail): bool {
+        Mail::assertQueued(TiketDigunakanMail::class, 2);
+        Mail::assertQueued(TiketDigunakanMail::class, function (TiketDigunakanMail $mail): bool {
             return $mail->hasTo('made.manual@contoh.id')
                 && $mail->nomorTiket === 'TKT-0502'
                 && $mail->jumlahPengunjung === 3;

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureSuperadmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Services\SeoService;
 use Illuminate\Foundation\Application;
@@ -17,7 +18,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));
+        if ($trustedProxies !== '') {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*'
+                    ? '*'
+                    : array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
+            );
+        }
+
+        $middleware->alias([
+            'superadmin' => EnsureSuperadmin::class,
+        ]);
 
         $middleware->validateCsrfTokens(except: [
             'api/webhooks/midtrans',

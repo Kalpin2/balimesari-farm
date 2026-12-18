@@ -278,9 +278,10 @@ class ReservasiTest extends TestCase
 
         $this->assertSame(1, Pengunjung::count());
         $existing->refresh();
-        $this->assertSame('Nama Terbaru', $existing->nama);
-        $this->assertSame('081199990000', $existing->no_hp);
-        $this->assertSame('Komunitas Bali', $existing->instansi);
+        // S10: Unauthenticated reservation must NOT overwrite existing visitor profile data.
+        $this->assertSame('Nama Lama', $existing->nama);
+        $this->assertSame('081100001111', $existing->no_hp);
+        $this->assertNull($existing->instansi);
         $this->assertSame(1, Pemesanan::where('id_pengunjung', $existing->id_pengunjung)->count());
     }
 

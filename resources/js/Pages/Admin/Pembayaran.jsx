@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
+import AdminPagination from '../../Components/AdminPagination';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
@@ -111,7 +112,7 @@ export function pemesanDari(idPemesanan) {
 
 const kodeBayarMock = (idPemesanan) => `PM-${String(idPemesanan).padStart(3, '0')}`;
 
-export default function Pembayaran({ pembayaranList }) {
+export default function Pembayaran({ pembayaranList, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
@@ -937,6 +938,8 @@ export default function Pembayaran({ pembayaranList }) {
                         </div>
                     </div>
                 ) : null}
+
+                <AdminPagination pagination={pagination} />
 
                 <footer className="pby__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>

@@ -61,8 +61,8 @@ export default function Paket({ paketList }) {
                                     src={p.gambar}
                                     label={p.foto || `Foto: ${p.nama_paket}`}
                                     alt={p.alt || `${p.nama_paket} di Bali Mesari Farm`}
-                                    loading="eager"
-                                    decoding="sync"
+                                    loading="lazy"
+                                    decoding="async"
                                     className="paket__ph"
                                 />
                             </figure>

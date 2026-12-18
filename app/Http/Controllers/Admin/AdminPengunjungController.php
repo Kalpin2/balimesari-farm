@@ -11,10 +11,13 @@ class AdminPengunjungController extends Controller
 {
     public function index(): Response
     {
-        $pengunjungList = Pengunjung::query()
+        $paginator = Pengunjung::query()
             ->withCount('pemesanan')
             ->orderByDesc('id_pengunjung')
-            ->get()
+            ->paginate(50)
+            ->withQueryString();
+
+        $pengunjungList = $paginator->getCollection()
             ->map(fn (Pengunjung $item): array => [
                 'id_pengunjung' => (int) $item->id_pengunjung,
                 'nama' => $item->nama,
@@ -27,6 +30,14 @@ class AdminPengunjungController extends Controller
 
         return Inertia::render('Admin/Pengunjung', [
             'pengunjungList' => $pengunjungList,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'prev_page_url' => $paginator->previousPageUrl(),
+                'next_page_url' => $paginator->nextPageUrl(),
+            ],
         ]);
     }
 }

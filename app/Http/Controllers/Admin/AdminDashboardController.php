@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,16 +23,20 @@ class AdminDashboardController extends Controller
         $bulanIni = $now->format('Y-m');
         $bulanLalu = $now->copy()->subMonthNoOverflow()->format('Y-m');
 
+        $todayStart = $now->copy()->startOfDay()->toDateTimeString();
+        $todayEnd = $now->copy()->endOfDay()->toDateTimeString();
+
         $pemesananHariIni = Pemesanan::query()
-            ->whereDate('tanggal_pemesanan', $today)
+            ->whereBetween('tanggal_pemesanan', [$todayStart, $todayEnd])
             ->count();
 
-        $jadwalHariIni = Jadwal::query()
-            ->whereDate('tanggal', $today)
-            ->get();
+        $kuotaHariIni = Jadwal::query()
+            ->where('tanggal', $today)
+            ->selectRaw('COALESCE(SUM(sisa_kuota), 0) as sisa, COALESCE(SUM(kuota), 0) as total')
+            ->first();
 
-        $sisaKuotaHariIni = (int) $jadwalHariIni->sum('sisa_kuota');
-        $totalKuotaHariIni = (int) $jadwalHariIni->sum('kuota');
+        $sisaKuotaHariIni = (int) ($kuotaHariIni->sisa ?? 0);
+        $totalKuotaHariIni = (int) ($kuotaHariIni->total ?? 0);
         $terisiHariIni = max(0, $totalKuotaHariIni - $sisaKuotaHariIni);
         $okupansiHariIniPct = $totalKuotaHariIni > 0
             ? (int) round(($terisiHariIni / $totalKuotaHariIni) * 100)
@@ -68,8 +73,15 @@ class AdminDashboardController extends Controller
             $aktivitasMingguan[$dow] = ['label' => $hariLabels[$dow], 'n' => 0];
         }
 
-        $allPemesanan = Pemesanan::query()
-            ->with('pembayaran:id_pembayaran,id_pemesanan,status')
+        // P2: Aggregate 6-month trend & monthly KPIs directly in SQL (max 6 rows returned).
+        $sixMonthsStart = $now->copy()->startOfMonth()->subMonths(5)->startOfDay()->toDateTimeString();
+        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN pemesanan.total_biaya ELSE 0 END), 0)";
+
+        $monthlyRows = DB::table('pemesanan')
+            ->leftJoin('pembayaran', 'pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+            ->where('pemesanan.tanggal_pemesanan', '>=', $sixMonthsStart)
+            ->selectRaw("SUBSTR(pemesanan.tanggal_pemesanan, 1, 7) as ym, COUNT(*) as pemesanan, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
+            ->groupByRaw('SUBSTR(pemesanan.tanggal_pemesanan, 1, 7)')
             ->get();
 
         $pendapatanBulanIni = 0.0;
@@ -78,32 +90,44 @@ class AdminDashboardController extends Controller
         $pemesananBulanLalu = 0;
         $totalPengunjungBulanIni = 0;
 
-        foreach ($allPemesanan as $row) {
-            $ym = substr((string) $row->tanggal_pemesanan, 0, 7);
-            $isExcluded = in_array($row->pembayaran?->status, ['refunded', 'cancelled', 'expired', 'ditolak'], true);
-            $netRev = ($row->status === 'lunas' && ! $isExcluded) ? (float) $row->total_biaya : 0.0;
-            $qty = (int) $row->jumlah_pengunjung;
+        foreach ($monthlyRows as $row) {
+            $ym = (string) $row->ym;
+            $count = (int) $row->pemesanan;
+            $qty = (int) $row->pengunjung;
+            $rev = (float) $row->pendapatan;
 
             if ($ym === $bulanIni) {
-                $pemesananBulanIni++;
-                $totalPengunjungBulanIni += $qty;
-                $pendapatanBulanIni += $netRev;
+                $pemesananBulanIni = $count;
+                $totalPengunjungBulanIni = $qty;
+                $pendapatanBulanIni = $rev;
             } elseif ($ym === $bulanLalu) {
-                $pemesananBulanLalu++;
-                $pendapatanBulanLalu += $netRev;
+                $pemesananBulanLalu = $count;
+                $pendapatanBulanLalu = $rev;
             }
 
             if (isset($trendMap[$ym])) {
-                $trendMap[$ym]['pemesanan'] += 1;
-                $trendMap[$ym]['pengunjung'] += $qty;
-                $trendMap[$ym]['pendapatan'] += $netRev;
+                $trendMap[$ym]['pemesanan'] = $count;
+                $trendMap[$ym]['pengunjung'] = $qty;
+                $trendMap[$ym]['pendapatan'] = $rev;
             }
+        }
 
-            if ($row->tanggal_pemesanan) {
-                $dow = (int) $row->tanggal_pemesanan->dayOfWeek;
-                if (isset($aktivitasMingguan[$dow])) {
-                    $aktivitasMingguan[$dow]['n'] += 1;
-                }
+        // P2: Aggregate weekly day-of-week activity in SQL (max 7 rows returned).
+        $driver = DB::getDriverName();
+        $dowExpr = $driver === 'sqlite'
+            ? "CAST(strftime('%w', tanggal_pemesanan) AS INTEGER)"
+            : '(DAYOFWEEK(tanggal_pemesanan) - 1)';
+
+        $dowRows = DB::table('pemesanan')
+            ->whereNotNull('tanggal_pemesanan')
+            ->selectRaw("{$dowExpr} as dow, COUNT(*) as n")
+            ->groupByRaw($dowExpr)
+            ->get();
+
+        foreach ($dowRows as $row) {
+            $dow = (int) $row->dow;
+            if (isset($aktivitasMingguan[$dow])) {
+                $aktivitasMingguan[$dow]['n'] = (int) $row->n;
             }
         }
 

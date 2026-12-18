@@ -52,7 +52,13 @@ return [
     |
     */
 
-    'demo_mode' => (bool) env('APP_DEMO_MODE', false),
+    'demo_mode' => filter_var(env('APP_DEMO_MODE', false), FILTER_VALIDATE_BOOL)
+        && env('APP_ENV', 'production') !== 'production',
+
+    'demo_admin' => [
+        'username' => (string) env('SEED_ADMIN_USERNAME', ''),
+        'password' => (string) env('SEED_ADMIN_PASSWORD', ''),
+    ],
 
     /*
     |--------------------------------------------------------------------------

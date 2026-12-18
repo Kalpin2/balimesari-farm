@@ -39,7 +39,10 @@ class ReservasiController extends Controller
             ])
             ->values();
 
+        // P7: Bound upcoming calendar window to 90 days to prevent unbounded payload growth.
+        $maxDate = now()->addDays(90)->toDateString();
         $jadwalList = Jadwal::mendatang()
+            ->where('tanggal', '<=', $maxDate)
             ->whereHas('paketWisata', fn ($query) => $query->where('status_aktif', true))
             ->orderBy('tanggal')
             ->orderBy('jam_mulai')
@@ -103,7 +106,7 @@ class ReservasiController extends Controller
         $validated = $request->validated();
         $idemKey = trim((string) ($validated['idempotency_key'] ?? ''));
         $effectiveKey = $idemKey !== ''
-            ? "key:{$idemKey}"
+            ? sprintf('key:%s|%d|%s', $validated['email'], (int) $validated['id_jadwal'], $idemKey)
             : sprintf(
                 'auto:%s|%d|%d|%s',
                 $validated['email'],
@@ -115,27 +118,33 @@ class ReservasiController extends Controller
 
         $hash = hash('sha256', $effectiveKey);
         $idemCacheKey = "reservasi:idem:{$hash}";
-        $existingKode = Cache::get($idemCacheKey);
+        $sessionId = (string) $request->session()->getId();
+        $existingEntry = Cache::get($idemCacheKey);
 
-        if (is_string($existingKode) && $existingKode !== '') {
-            $this->rememberVerifiedBooking($request, $existingKode);
+        if (is_array($existingEntry) && is_string($existingEntry['kode'] ?? null) && $existingEntry['kode'] !== '') {
+            if (($existingEntry['session'] ?? null) === $sessionId && $sessionId !== '') {
+                $this->rememberVerifiedBooking($request, $existingEntry['kode']);
+            }
 
             return redirect()
-                ->route('pembayaran.kode', ['kode' => $existingKode])
-                ->with('success', "Reservasi {$existingKode} sudah tercatat.");
+                ->route('pembayaran.kode', ['kode' => $existingEntry['kode']])
+                ->with('success', "Reservasi {$existingEntry['kode']} sudah tercatat.");
         }
 
         $createdPemesanan = null;
-        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl, &$createdPemesanan): string {
-            $cachedKode = Cache::get($idemCacheKey);
-            if (is_string($cachedKode) && $cachedKode !== '') {
-                return $cachedKode;
+        $ownerSession = $sessionId;
+        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl, $sessionId, &$createdPemesanan, &$ownerSession): string {
+            $cachedEntry = Cache::get($idemCacheKey);
+            if (is_array($cachedEntry) && is_string($cachedEntry['kode'] ?? null) && $cachedEntry['kode'] !== '') {
+                $ownerSession = (string) ($cachedEntry['session'] ?? '');
+
+                return $cachedEntry['kode'];
             }
 
             $pemesanan = $this->createReservationTransaction($validated);
             $createdPemesanan = $pemesanan;
             $kode = $pemesanan->kode_booking;
-            Cache::put($idemCacheKey, $kode, $ttl);
+            Cache::put($idemCacheKey, ['kode' => $kode, 'session' => $sessionId], $ttl);
 
             return $kode;
         });
@@ -144,7 +153,9 @@ class ReservasiController extends Controller
             $this->emailNotifications->sendReservasiDibuat($createdPemesanan);
         }
 
-        $this->rememberVerifiedBooking($request, $kodeBooking);
+        if ($createdPemesanan instanceof Pemesanan || ($ownerSession === $sessionId && $sessionId !== '')) {
+            $this->rememberVerifiedBooking($request, $kodeBooking);
+        }
 
         return redirect()
             ->route('pembayaran.kode', ['kode' => $kodeBooking])
@@ -201,7 +212,8 @@ class ReservasiController extends Controller
                 ]);
             }
 
-            $pengunjung = Pengunjung::updateOrCreate(
+            // S10: Never overwrite existing visitor profile from an unauthenticated reservation.
+            $pengunjung = Pengunjung::firstOrCreate(
                 ['email' => $validated['email']],
                 [
                     'nama' => $validated['nama'],

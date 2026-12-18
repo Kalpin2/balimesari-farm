@@ -179,8 +179,9 @@ class AdminVerifikasiTiketTest extends TestCase
 
     public function test_admin_scan_endpoint_handles_qr_hash_ticket_number_booking_code_and_errors(): void
     {
-        [$admin, $jadwal, $pemesanan1] = $this->seedScenario();
+        [$admin, $jadwal, $pemesanan1, $pembayaran1] = $this->seedScenario();
         $pemesanan1->update(['status' => 'lunas']);
+        $pembayaran1->update(['status' => 'verified']);
 
         $tiket1 = Tiket::create([
             'id_pemesanan' => $pemesanan1->id_pemesanan,

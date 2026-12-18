@@ -8,6 +8,8 @@ use App\Models\LogNotifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -53,7 +55,8 @@ class MidtransService
             'pending' => 'pending',
             'expire' => 'expired',
             'cancel', 'deny' => 'cancelled',
-            'refund', 'partial_refund' => 'refunded',
+            'refund' => 'refunded',
+            'partial_refund' => 'partially_refunded',
             default => null,
         };
     }
@@ -65,13 +68,32 @@ class MidtransService
      */
     public function createSnapToken(Pemesanan $pemesanan, bool $forceNew = false): array
     {
-        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisata', 'pembayaran']);
+        try {
+            return Cache::lock("midtrans:snap:{$pemesanan->id_pemesanan}", 15)->block(10, function () use ($pemesanan, $forceNew): array {
+                return $this->createSnapTokenLocked($pemesanan, $forceNew);
+            });
+        } catch (LockTimeoutException $e) {
+            throw new MidtransApiException('Sesi pembayaran sedang diproses. Silakan coba lagi beberapa saat.', 409, $e);
+        }
+    }
 
-        if ($pemesanan->status === 'lunas' || $pemesanan->pembayaran?->isPaid()) {
+    /**
+     * @return array<string, mixed>
+     */
+    private function createSnapTokenLocked(Pemesanan $pemesanan, bool $forceNew = false): array
+    {
+        $pemesanan->refresh();
+        $pemesanan->load(['pengunjung', 'jadwal.paketWisata', 'pembayaran']);
+
+        if (
+            $pemesanan->status === 'lunas'
+            || $pemesanan->pembayaran?->isPaid()
+            || in_array($pemesanan->pembayaran?->status, ['refund_requested', 'refund_processing'], true)
+        ) {
             throw new MidtransApiException('Reservasi ini sudah lunas dan tidak memerlukan pembayaran ulang.', 422);
         }
 
-        if ($pemesanan->status === 'batal' || in_array($pemesanan->pembayaran?->status, ['cancelled', 'expired', 'refunded'], true)) {
+        if ($pemesanan->status === 'batal' || in_array($pemesanan->pembayaran?->status, ['cancelled', 'expired', 'refunded', 'ditolak'], true)) {
             throw new MidtransApiException('Reservasi ini sudah dibatalkan atau kedaluwarsa.', 422);
         }
 
@@ -144,11 +166,36 @@ class MidtransService
         }
 
         DB::transaction(function () use ($pemesanan, $snapToken, $orderId): void {
+            $lockedPemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedPembayaran = Pembayaran::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                $lockedPemesanan->status === 'lunas'
+                || $lockedPembayaran?->isPaid()
+                || in_array($lockedPembayaran?->status, ['refund_requested', 'refund_processing'], true)
+            ) {
+                throw new MidtransApiException('Reservasi ini sudah lunas dan tidak memerlukan pembayaran ulang.', 422);
+            }
+
+            if (
+                $lockedPemesanan->status === 'batal'
+                || in_array($lockedPembayaran?->status, ['cancelled', 'expired', 'refunded', 'ditolak'], true)
+            ) {
+                throw new MidtransApiException('Reservasi ini sudah dibatalkan atau kedaluwarsa.', 422);
+            }
+
             Pembayaran::updateOrCreate(
-                ['id_pemesanan' => $pemesanan->id_pemesanan],
+                ['id_pemesanan' => $lockedPemesanan->id_pemesanan],
                 [
                     'metode' => Pembayaran::METODE_MIDTRANS,
-                    'jumlah_bayar' => (float) $pemesanan->total_biaya,
+                    'jumlah_bayar' => (float) $lockedPemesanan->total_biaya,
                     'waktu_bayar' => null,
                     'bukti_bayar' => null,
                     'snap_token' => $snapToken,
@@ -184,6 +231,13 @@ class MidtransService
 
         if (! $pembayaran) {
             throw new MidtransApiException('Transaksi Midtrans tidak ditemukan.', 404);
+        }
+
+        // S13: Defense-in-depth — verify gross_amount matches expected payment amount.
+        $expectedAmount = round((float) $pembayaran->jumlah_bayar, 2);
+        $receivedAmount = round((float) $grossAmount, 2);
+        if ($grossAmount !== '' && abs($expectedAmount - $receivedAmount) > 0.01) {
+            throw new MidtransApiException('Nominal pembayaran Midtrans tidak sesuai dengan tagihan.', 422);
         }
 
         $updated = $this->applyTransactionStatus($pembayaran, $payload);
@@ -338,6 +392,7 @@ class MidtransService
             $tiketDigunakan = Tiket::query()
                 ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
                 ->where('status', 'digunakan')
+                ->lockForUpdate()
                 ->exists();
 
             if ($tiketDigunakan) {
@@ -439,56 +494,108 @@ class MidtransService
         ?float $amount = null,
         ?int $adminId = null
     ): array {
-        $pemesanan->loadMissing(['pembayaran']);
-        $pembayaran = $pemesanan->pembayaran;
+        // Phase 1 (S3): Lock, validate, and claim refund_processing BEFORE calling external Midtrans API.
+        $prepared = DB::transaction(function () use ($pemesanan, $reason, $amount): array {
+            $lockedPemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (! $pembayaran || ! $pembayaran->isMidtrans() || empty($pembayaran->midtrans_order_id)) {
-            throw new MidtransApiException('Transaksi ini bukan transaksi Midtrans dan tidak dapat di-refund melalui API Midtrans.', 422);
-        }
+            $lockedPembayaran = Pembayaran::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
 
-        if ($pembayaran->status === 'refunded') {
-            throw new MidtransApiException('Transaksi ini sudah di-refund sebelumnya.', 422);
-        }
+            if (! $lockedPembayaran || ! $lockedPembayaran->isMidtrans() || empty($lockedPembayaran->midtrans_order_id)) {
+                throw new MidtransApiException('Transaksi ini bukan transaksi Midtrans dan tidak dapat di-refund melalui API Midtrans.', 422);
+            }
 
-        if (! in_array($pembayaran->status, ['paid', 'refund_requested'], true)) {
-            throw new MidtransApiException('Hanya transaksi Midtrans berstatus paid atau refund_requested yang dapat di-refund.', 422);
-        }
+            if ($lockedPembayaran->status === 'refunded') {
+                throw new MidtransApiException('Transaksi ini sudah di-refund sebelumnya.', 422);
+            }
 
-        $effectiveReason = trim((string) ($reason ?? ''));
-        if ($effectiveReason === '') {
-            $effectiveReason = trim((string) ($pembayaran->refund_reason ?? ''));
-        }
-        if ($effectiveReason === '') {
-            throw new MidtransApiException('Alasan refund wajib diisi.', 422);
-        }
+            if ($lockedPembayaran->status === 'refund_processing') {
+                throw new MidtransApiException('Refund untuk transaksi ini sedang diproses.', 409);
+            }
 
-        $maxAmount = (int) round((float) $pembayaran->jumlah_bayar);
-        $refundAmount = $amount !== null ? (int) round($amount) : $maxAmount;
+            if (! in_array($lockedPembayaran->status, ['paid', 'refund_requested'], true)) {
+                throw new MidtransApiException('Hanya transaksi Midtrans berstatus paid atau refund_requested yang dapat di-refund.', 422);
+            }
 
-        if ($refundAmount <= 0 || $refundAmount > $maxAmount) {
-            throw new MidtransApiException('Nominal refund harus lebih dari 0 dan tidak melebihi total pembayaran.', 422);
-        }
+            $tiketDigunakan = Tiket::query()
+                ->where('id_pemesanan', $lockedPemesanan->id_pemesanan)
+                ->where('status', 'digunakan')
+                ->lockForUpdate()
+                ->exists();
 
-        $refundKey = sprintf(
-            'RF-%s-%s-%s',
-            $pemesanan->kode_booking,
-            now()->format('YmdHis'),
-            Str::upper(Str::random(4))
-        );
+            if ($tiketDigunakan) {
+                throw new MidtransApiException('E-tiket sudah digunakan (check-in) sehingga tidak dapat di-refund.', 422);
+            }
+
+            $effectiveReason = trim((string) ($reason ?? ''));
+            if ($effectiveReason === '') {
+                $effectiveReason = trim((string) ($lockedPembayaran->refund_reason ?? ''));
+            }
+            if ($effectiveReason === '') {
+                throw new MidtransApiException('Alasan refund wajib diisi.', 422);
+            }
+
+            $maxAmount = (int) round((float) $lockedPembayaran->jumlah_bayar);
+            $refundAmount = $amount !== null ? (int) round($amount) : $maxAmount;
+
+            if ($refundAmount <= 0 || $refundAmount > $maxAmount) {
+                throw new MidtransApiException('Nominal refund harus lebih dari 0 dan tidak melebihi total pembayaran.', 422);
+            }
+
+            $previousStatus = $lockedPembayaran->status;
+            $lockedPembayaran->update(['status' => 'refund_processing']);
+
+            $refundKey = sprintf(
+                'RF-%d-%s',
+                (int) $lockedPembayaran->id_pembayaran,
+                strtoupper(substr(hash('sha256', $lockedPembayaran->midtrans_order_id.'|'.$refundAmount), 0, 16))
+            );
+
+            return [
+                'pembayaran_id' => (int) $lockedPembayaran->id_pembayaran,
+                'pemesanan_id' => (int) $lockedPemesanan->id_pemesanan,
+                'order_id' => (string) $lockedPembayaran->midtrans_order_id,
+                'payment_type' => $lockedPembayaran->payment_type,
+                'previous_status' => $previousStatus,
+                'effective_reason' => $effectiveReason,
+                'refund_amount' => $refundAmount,
+                'refund_key' => $refundKey,
+            ];
+        });
+
+        $effectiveReason = $prepared['effective_reason'];
+        $refundAmount = $prepared['refund_amount'];
 
         try {
-            $this->client->refundTransaction($pembayaran->midtrans_order_id, [
-                'refund_key' => $refundKey,
+            $this->client->refundTransaction($prepared['order_id'], [
+                'refund_key' => $prepared['refund_key'],
                 'amount' => $refundAmount,
                 'reason' => $effectiveReason,
             ]);
         } catch (Throwable $e) {
+            // Revert refund_processing only if still in processing state (not updated by a racing webhook).
+            DB::transaction(function () use ($prepared): void {
+                $lockedPembayaran = Pembayaran::query()
+                    ->where('id_pembayaran', $prepared['pembayaran_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedPembayaran && $lockedPembayaran->status === 'refund_processing') {
+                    $lockedPembayaran->update(['status' => $prepared['previous_status']]);
+                }
+            });
+
             $rawMessage = $this->extractErrorMessage($e);
             $friendlyMessage = 'Refund via Midtrans API gagal';
             if ($this->isUnsupportedRefundException($rawMessage)) {
                 $friendlyMessage = sprintf(
                     'Metode pembayaran %s tidak mendukung direct refund melalui API Midtrans (%s). Silakan proses pengembalian dana secara manual.',
-                    $pembayaran->payment_type ?: 'ini',
+                    $prepared['payment_type'] ?: 'ini',
                     $rawMessage
                 );
             } else {
@@ -499,14 +606,14 @@ class MidtransService
         }
 
         $didTransitionToRefunded = false;
-        $result = DB::transaction(function () use ($pemesanan, $pembayaran, $effectiveReason, $refundAmount, $adminId, &$didTransitionToRefunded): array {
-            $lockedPembayaran = Pembayaran::query()
-                ->where('id_pembayaran', $pembayaran->id_pembayaran)
+        $result = DB::transaction(function () use ($prepared, $effectiveReason, $refundAmount, $adminId, &$didTransitionToRefunded): array {
+            $lockedPemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $prepared['pemesanan_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $lockedPemesanan = Pemesanan::query()
-                ->where('id_pemesanan', $pemesanan->id_pemesanan)
+            $lockedPembayaran = Pembayaran::query()
+                ->where('id_pembayaran', $prepared['pembayaran_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -579,14 +686,15 @@ class MidtransService
         $paidEvent = null;
         $refundEvent = null;
 
-        $updated = DB::transaction(function () use ($pembayaran, $mappedStatus, $paymentType, $transactionId, &$paidEvent, &$refundEvent): Pembayaran {
-            $locked = Pembayaran::query()
-                ->where('id_pembayaran', $pembayaran->id_pembayaran)
+        $updated = DB::transaction(function () use ($pembayaran, $mappedStatus, $transactionStatus, $paymentType, $transactionId, &$paidEvent, &$refundEvent): Pembayaran {
+            // Standard lock order (S8): Pemesanan -> Pembayaran -> Tiket -> Jadwal
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $pembayaran->id_pemesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $pemesanan = Pemesanan::query()
-                ->where('id_pemesanan', $locked->id_pemesanan)
+            $locked = Pembayaran::query()
+                ->where('id_pembayaran', $pembayaran->id_pembayaran)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -595,8 +703,29 @@ class MidtransService
                 return $locked;
             }
 
-            // Idempotency guard: once paid or refund_requested, ignore duplicate paid or non-refund notifications.
-            if (in_array($locked->status, ['paid', 'refund_requested'], true) && $mappedStatus !== 'refunded') {
+            // Idempotency guard: once paid, partially_refunded, refund_requested, or refund_processing, ignore non-refund notifications.
+            if (
+                in_array($locked->status, ['paid', 'partially_refunded', 'refund_requested', 'refund_processing'], true)
+                && ! in_array($mappedStatus, ['refunded', 'partially_refunded'], true)
+            ) {
+                return $locked;
+            }
+
+            // Terminal state guard (S1): never resurrect cancelled/expired/rejected/batal bookings.
+            if (
+                $mappedStatus !== 'refunded'
+                && ($pemesanan->status === 'batal' || in_array($locked->status, ['cancelled', 'expired', 'ditolak'], true))
+            ) {
+                if ($mappedStatus === 'paid') {
+                    LogNotifikasi::create([
+                        'id_pemesanan' => $pemesanan->id_pemesanan,
+                        'id_admin' => null,
+                        'jenis' => 'webhook_anomali_pembayaran',
+                        'isi_pesan' => "Peringatan: notifikasi pembayaran lunas (Midtrans {$transactionStatus}) diterima untuk {$pemesanan->kode_booking} yang sudah berstatus {$pemesanan->status}/{$locked->status}. Status dan kuota tidak diubah; tinjau untuk refund manual.",
+                        'waktu_kirim' => now(),
+                    ]);
+                }
+
                 return $locked;
             }
 
@@ -674,6 +803,21 @@ class MidtransService
                     'isi_pesan' => $mappedStatus === 'expired'
                         ? "Pembayaran Midtrans {$pemesanan->kode_booking} kedaluwarsa dan kuota sesi dikembalikan."
                         : "Pembayaran Midtrans {$pemesanan->kode_booking} dibatalkan/ditolak dan kuota sesi dikembalikan.",
+                    'waktu_kirim' => now(),
+                ]);
+
+                return $locked;
+            }
+
+            if ($mappedStatus === 'partially_refunded') {
+                // S12: Partial refund must NOT cancel the entire reservation, tickets, or quota.
+                $locked->update($updates);
+
+                LogNotifikasi::create([
+                    'id_pemesanan' => $pemesanan->id_pemesanan,
+                    'id_admin' => null,
+                    'jenis' => 'refund_parsial_pembayaran',
+                    'isi_pesan' => "Pembayaran Midtrans {$pemesanan->kode_booking} mengalami refund parsial. Status pemesanan dan tiket tetap dipertahankan untuk tinjauan admin.",
                     'waktu_kirim' => now(),
                 ]);
 

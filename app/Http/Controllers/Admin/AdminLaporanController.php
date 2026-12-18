@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pemesanan;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -29,16 +31,12 @@ class AdminLaporanController extends Controller
 
     public function index(Request $request): Response
     {
-        $all = Pemesanan::query()
-            ->with(['jadwal.paketWisata', 'pembayaran'])
-            ->orderByDesc('tanggal_pemesanan')
-            ->get();
-
-        $daftarPeriode = $all
-            ->map(fn (Pemesanan $p): string => substr((string) $p->tanggal_pemesanan, 0, 7))
-            ->filter(fn (string $ym): bool => preg_match('/^\d{4}-\d{2}$/', $ym) === 1)
-            ->unique()
-            ->sortDesc()
+        $daftarPeriode = DB::table('pemesanan')
+            ->whereNotNull('tanggal_pemesanan')
+            ->selectRaw('DISTINCT SUBSTR(tanggal_pemesanan, 1, 7) as ym')
+            ->orderByDesc('ym')
+            ->pluck('ym')
+            ->filter(fn ($ym): bool => is_string($ym) && preg_match('/^\d{4}-\d{2}$/', $ym) === 1)
             ->values()
             ->all();
 
@@ -47,11 +45,12 @@ class AdminLaporanController extends Controller
             $daftarPeriode = [$currentMonth];
         }
 
-        $daftarTahun = $all
-            ->map(fn (Pemesanan $p): string => substr((string) $p->tanggal_pemesanan, 0, 4))
-            ->filter(fn (string $y): bool => preg_match('/^\d{4}$/', $y) === 1)
-            ->unique()
-            ->sortDesc()
+        $daftarTahun = DB::table('pemesanan')
+            ->whereNotNull('tanggal_pemesanan')
+            ->selectRaw('DISTINCT SUBSTR(tanggal_pemesanan, 1, 4) as yr')
+            ->orderByDesc('yr')
+            ->pluck('yr')
+            ->filter(fn ($y): bool => is_string($y) && preg_match('/^\d{4}$/', $y) === 1)
             ->values()
             ->all();
 
@@ -73,12 +72,19 @@ class AdminLaporanController extends Controller
             ? $requestedTahun
             : $daftarTahun[0];
 
-        // Scope filtering by mode
-        $filtered = match ($mode) {
-            'bulanan' => $all->filter(fn (Pemesanan $p): bool => substr((string) $p->tanggal_pemesanan, 0, 4) === $tahunAktif),
-            'tahunan' => $all,
-            default => $all->filter(fn (Pemesanan $p): bool => substr((string) $p->tanggal_pemesanan, 0, 7) === $periodeAktif),
-        };
+        // P2: Scope filtering & aggregation directly in SQL.
+        $baseQuery = DB::table('pemesanan')
+            ->leftJoin('pembayaran', 'pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan');
+
+        if ($mode === 'bulanan') {
+            $start = Carbon::createFromFormat('Y-m-d', "{$tahunAktif}-01-01")->startOfDay()->toDateTimeString();
+            $end = Carbon::createFromFormat('Y-m-d', "{$tahunAktif}-12-31")->endOfDay()->toDateTimeString();
+            $baseQuery->whereBetween('pemesanan.tanggal_pemesanan', [$start, $end]);
+        } elseif ($mode !== 'tahunan') {
+            $startDt = Carbon::createFromFormat('Y-m-d', "{$periodeAktif}-01")->startOfDay();
+            $endDt = $startDt->copy()->endOfMonth()->endOfDay();
+            $baseQuery->whereBetween('pemesanan.tanggal_pemesanan', [$startDt->toDateTimeString(), $endDt->toDateTimeString()]);
+        }
 
         // Initialize chart buckets per mode
         if ($mode === 'bulanan') {
@@ -87,12 +93,14 @@ class AdminLaporanController extends Controller
                 $key = sprintf('%02d', $idx + 1);
                 $seriesMap[$key] = ['label' => $label, 'n' => 0, 'pengunjung' => 0, 'pendapatan' => 0.0];
             }
+            $bucketExpr = 'SUBSTR(pemesanan.tanggal_pemesanan, 6, 2)';
         } elseif ($mode === 'tahunan') {
             $yearsAsc = array_reverse($daftarTahun);
             $seriesMap = [];
             foreach ($yearsAsc as $yr) {
                 $seriesMap[$yr] = ['label' => $yr, 'n' => 0, 'pengunjung' => 0, 'pendapatan' => 0.0];
             }
+            $bucketExpr = 'SUBSTR(pemesanan.tanggal_pemesanan, 1, 4)';
         } else {
             $seriesMap = [
                 'w1' => ['label' => 'Minggu 1', 'n' => 0, 'pengunjung' => 0, 'pendapatan' => 0.0],
@@ -100,53 +108,54 @@ class AdminLaporanController extends Controller
                 'w3' => ['label' => 'Minggu 3', 'n' => 0, 'pengunjung' => 0, 'pendapatan' => 0.0],
                 'w4' => ['label' => 'Minggu 4', 'n' => 0, 'pengunjung' => 0, 'pendapatan' => 0.0],
             ];
+            $bucketExpr = "CASE WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '07' THEN 'w1' WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '14' THEN 'w2' WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '21' THEN 'w3' ELSE 'w4' END";
         }
 
-        $rekapMap = [];
+        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN pemesanan.total_biaya ELSE 0 END), 0)";
+
+        $seriesRows = (clone $baseQuery)
+            ->selectRaw("{$bucketExpr} as bucket, COUNT(*) as n, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
+            ->groupByRaw($bucketExpr)
+            ->get();
+
+        $totalReservasi = 0;
         $totalPengunjung = 0;
         $totalPendapatan = 0.0;
 
-        foreach ($filtered as $p) {
-            $jumlahOrang = (int) $p->jumlah_pengunjung;
-            $totalPengunjung += $jumlahOrang;
-            $pendapatanBaris = $this->netRevenue($p);
-            $totalPendapatan += $pendapatanBaris;
+        foreach ($seriesRows as $row) {
+            $key = (string) $row->bucket;
+            $n = (int) $row->n;
+            $qty = (int) $row->pengunjung;
+            $rev = (float) $row->pendapatan;
 
-            // Bucket assignment
-            if ($mode === 'bulanan') {
-                $bucketKey = substr((string) $p->tanggal_pemesanan, 5, 2);
-            } elseif ($mode === 'tahunan') {
-                $bucketKey = substr((string) $p->tanggal_pemesanan, 0, 4);
-            } else {
-                $day = (int) substr((string) $p->tanggal_pemesanan, 8, 2);
-                $bucketKey = $day <= 7 ? 'w1' : ($day <= 14 ? 'w2' : ($day <= 21 ? 'w3' : 'w4'));
+            $totalReservasi += $n;
+            $totalPengunjung += $qty;
+            $totalPendapatan += $rev;
+
+            if (isset($seriesMap[$key])) {
+                $seriesMap[$key]['n'] = $n;
+                $seriesMap[$key]['pengunjung'] = $qty;
+                $seriesMap[$key]['pendapatan'] = $rev;
             }
-
-            if (isset($seriesMap[$bucketKey])) {
-                $seriesMap[$bucketKey]['n'] += 1;
-                $seriesMap[$bucketKey]['pengunjung'] += $jumlahOrang;
-                $seriesMap[$bucketKey]['pendapatan'] += $pendapatanBaris;
-            }
-
-            $paket = $p->jadwal?->paketWisata;
-            $idPaket = $paket ? (int) $paket->id_paket : 0;
-            $namaPaket = $paket?->nama_paket ?? '[ISI]';
-
-            if (! isset($rekapMap[$idPaket])) {
-                $rekapMap[$idPaket] = [
-                    'id_paket' => $idPaket ?: null,
-                    'nama_paket' => $namaPaket,
-                    'reservasi' => 0,
-                    'pengunjung' => 0,
-                    'pendapatan' => 0.0,
-                ];
-            }
-            $rekapMap[$idPaket]['reservasi'] += 1;
-            $rekapMap[$idPaket]['pengunjung'] += $jumlahOrang;
-            $rekapMap[$idPaket]['pendapatan'] += $pendapatanBaris;
         }
 
-        usort($rekapMap, fn (array $a, array $b): int => $b['reservasi'] <=> $a['reservasi'] ?: $b['pengunjung'] <=> $a['pengunjung']);
+        $rekapPaket = (clone $baseQuery)
+            ->leftJoin('jadwal', 'jadwal.id_jadwal', '=', 'pemesanan.id_jadwal')
+            ->leftJoin('paket_wisata', 'paket_wisata.id_paket', '=', 'jadwal.id_paket')
+            ->selectRaw("COALESCE(paket_wisata.id_paket, 0) as id_paket, COALESCE(paket_wisata.nama_paket, '[ISI]') as nama_paket, COUNT(*) as reservasi, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
+            ->groupByRaw("COALESCE(paket_wisata.id_paket, 0), COALESCE(paket_wisata.nama_paket, '[ISI]')")
+            ->orderByDesc('reservasi')
+            ->orderByDesc('pengunjung')
+            ->get()
+            ->map(fn ($row): array => [
+                'id_paket' => ((int) $row->id_paket) ?: null,
+                'nama_paket' => (string) $row->nama_paket,
+                'reservasi' => (int) $row->reservasi,
+                'pengunjung' => (int) $row->pengunjung,
+                'pendapatan' => (float) $row->pendapatan,
+            ])
+            ->values()
+            ->all();
 
         $chartSeries = array_values($seriesMap);
         $exportParams = match ($mode) {
@@ -163,13 +172,13 @@ class AdminLaporanController extends Controller
                 'daftarTahun' => $daftarTahun,
                 'tahunAktif' => $tahunAktif,
                 'summary' => [
-                    'reservasi' => $filtered->count(),
+                    'reservasi' => $totalReservasi,
                     'pengunjung' => $totalPengunjung,
                     'pendapatan' => $totalPendapatan,
                 ],
                 'mingguan' => $chartSeries,
                 'chartSeries' => $chartSeries,
-                'rekapPaket' => array_values($rekapMap),
+                'rekapPaket' => $rekapPaket,
                 'exportUrl' => route('admin.laporan.export', $exportParams),
             ],
         ]);
@@ -183,26 +192,22 @@ class AdminLaporanController extends Controller
         $tahun = trim((string) $request->query('tahun', ''));
         $validTahun = preg_match('/^\d{4}$/', $tahun) === 1 ? $tahun : null;
 
-        $rows = Pemesanan::query()
+        $query = Pemesanan::query()
             ->with(['pengunjung', 'jadwal.paketWisata'])
-            ->orderByDesc('tanggal_pemesanan')
-            ->get()
-            ->filter(function (Pemesanan $p) use ($validPeriode, $validTahun): bool {
-                if ($validPeriode !== null) {
-                    return substr((string) $p->tanggal_pemesanan, 0, 7) === $validPeriode;
-                }
-                if ($validTahun !== null) {
-                    return substr((string) $p->tanggal_pemesanan, 0, 4) === $validTahun;
-                }
+            ->orderByDesc('tanggal_pemesanan');
 
-                return true;
-            });
+        if ($validPeriode !== null) {
+            $startDt = Carbon::createFromFormat('Y-m-d', "{$validPeriode}-01")->startOfDay();
+            $query->whereBetween('tanggal_pemesanan', [$startDt->toDateTimeString(), $startDt->copy()->endOfMonth()->endOfDay()->toDateTimeString()]);
+        } elseif ($validTahun !== null) {
+            $query->whereBetween('tanggal_pemesanan', ["{$validTahun}-01-01 00:00:00", "{$validTahun}-12-31 23:59:59"]);
+        }
 
         $filename = $validPeriode
             ? "laporan-bmf-{$validPeriode}.csv"
             : ($validTahun ? "laporan-bmf-{$validTahun}.csv" : 'laporan-bmf.csv');
 
-        return response()->streamDownload(function () use ($rows): void {
+        return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
                 'Kode Booking',
@@ -216,7 +221,8 @@ class AdminLaporanController extends Controller
                 'Status',
             ]);
 
-            foreach ($rows as $row) {
+            // P2: Stream rows in bounded chunks instead of loading the entire table into RAM.
+            foreach ($query->lazyByIdDesc(200, 'id_pemesanan') as $row) {
                 $jadwal = $row->jadwal;
                 $paket = $jadwal?->paketWisata;
 
@@ -237,15 +243,5 @@ class AdminLaporanController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
-    }
-
-    private function netRevenue(Pemesanan $p): float
-    {
-        $statusBayar = $p->pembayaran?->status;
-        if (in_array($statusBayar, ['refunded', 'cancelled', 'expired', 'ditolak'], true)) {
-            return 0.0;
-        }
-
-        return $p->status === 'lunas' ? (float) $p->total_biaya : 0.0;
     }
 }

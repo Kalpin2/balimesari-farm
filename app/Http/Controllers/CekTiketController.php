@@ -127,7 +127,12 @@ class CekTiketController extends Controller
                 'tiket' => $tiket ? [
                     'id_tiket' => (int) $tiket->id_tiket,
                     'nomor_tiket' => $tiket->nomor_tiket,
-                    'kode_qr' => $tiket->kode_qr,
+                    // S15: Never expose QR token for cancelled/unpaid/refunded bookings.
+                    'kode_qr' => ($pemesanan->status === 'lunas'
+                        && $tiket->status !== 'batal'
+                        && (! $pembayaran || $pembayaran->isPaid()))
+                        ? $tiket->kode_qr
+                        : null,
                     'status' => $tiket->status,
                 ] : null,
                 'riwayat' => $riwayat,
@@ -157,14 +162,10 @@ class CekTiketController extends Controller
             $pemesanan = $tiketByNomor?->pemesanan;
         }
 
-        if (! $pemesanan) {
-            abort(404);
-        }
-
         $emailInput = strtolower(trim($validated['email']));
-        if (strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
             throw ValidationException::withMessages([
-                'email' => 'Email tidak cocok dengan data pemesanan ini.',
+                'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
             ]);
         }
 
@@ -204,27 +205,32 @@ class CekTiketController extends Controller
             $pemesanan = $tiketByNomor?->pemesanan;
         }
 
+        $isAdmin = $request->user('admin') !== null;
+
         if (! $pemesanan) {
-            abort(404);
+            if ($isAdmin) {
+                abort(404);
+            }
+
+            // S9: Uniform verification screen to prevent booking existence oracle.
+            return Inertia::render('Tiket/Show', [
+                'isLive' => true,
+                'kode' => $trimmed,
+                'needsVerification' => true,
+                'verificationFailed' => false,
+                'dataTiket' => null,
+            ]);
         }
 
         $kodeResmi = $pemesanan->kode_booking;
-        $emailQuery = strtolower(trim((string) $request->query('email', '')));
         $verified = (array) $request->session()->get('verified_bookings', []);
-        $emailCocok = $emailQuery !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery;
-
-        if ($emailCocok && ! in_array($kodeResmi, $verified, true)) {
-            $verified[] = $kodeResmi;
-            $request->session()->put('verified_bookings', $verified);
-        }
-
-        $authorized = $request->user('admin') !== null || in_array($kodeResmi, $verified, true);
+        $authorized = $isAdmin || in_array($kodeResmi, $verified, true);
         if (! $authorized) {
             return Inertia::render('Tiket/Show', [
                 'isLive' => true,
                 'kode' => $kodeResmi,
                 'needsVerification' => true,
-                'verificationFailed' => $emailQuery !== '',
+                'verificationFailed' => false,
                 'dataTiket' => null,
             ]);
         }

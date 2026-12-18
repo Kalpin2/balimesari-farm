@@ -6,6 +6,7 @@ use App\Models\LogNotifikasi;
 use App\Models\PaketWisata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class SeoService
 {
@@ -17,7 +18,8 @@ class SeoService
 
     public function absoluteUrl(Request $request, string $path = '/'): string
     {
-        $origin = rtrim($request->getSchemeAndHttpHost() ?: (string) config('app.url', 'http://localhost'), '/');
+        $configured = trim((string) config('app.url', ''));
+        $origin = rtrim($configured !== '' ? $configured : $request->getSchemeAndHttpHost(), '/');
         $cleanPath = '/'.ltrim($path, '/');
 
         return $cleanPath === '/' ? $origin.'/' : $origin.$cleanPath;
@@ -90,43 +92,75 @@ class SeoService
         ];
     }
 
+    public const REVIEW_STATS_CACHE_KEY = 'seo:verified_review_stats:v1';
+
+    public static function clearReviewStatsCache(): void
+    {
+        Cache::forget(self::REVIEW_STATS_CACHE_KEY);
+    }
+
     /**
      * @return array{ratingValue: float, reviewCount: int, bestRating: int, worstRating: int}|null
      */
     public function verifiedReviewStats(?string $paketNama = null): ?array
     {
-        $ratings = LogNotifikasi::query()
-            ->where('jenis', 'ulasan_pengunjung')
-            ->pluck('isi_pesan')
-            ->map(function (?string $raw) use ($paketNama): ?int {
-                if (! is_string($raw) || $raw === '') {
-                    return null;
-                }
-                $decoded = json_decode($raw, true);
-                if (! is_array($decoded) || empty($decoded['komentar'])) {
-                    return null;
-                }
-                if ($paketNama !== null && ($decoded['paket'] ?? null) !== $paketNama) {
-                    return null;
-                }
-                $rating = (int) ($decoded['rating'] ?? 0);
+        // P6: Cache aggregated review stats across all packages and invalidate on new review.
+        $grouped = Cache::remember(self::REVIEW_STATS_CACHE_KEY, now()->addMinutes(15), function (): array {
+            $all = [];
+            $byPaket = [];
 
-                return ($rating >= 1 && $rating <= 5) ? $rating : null;
-            })
-            ->filter(fn (?int $rating): bool => $rating !== null)
-            ->values();
+            LogNotifikasi::query()
+                ->where('jenis', 'ulasan_pengunjung')
+                ->pluck('isi_pesan')
+                ->each(function (?string $raw) use (&$all, &$byPaket): void {
+                    if (! is_string($raw) || $raw === '') {
+                        return;
+                    }
+                    $decoded = json_decode($raw, true);
+                    if (! is_array($decoded) || empty($decoded['komentar'])) {
+                        return;
+                    }
+                    $rating = (int) ($decoded['rating'] ?? 0);
+                    if ($rating < 1 || $rating > 5) {
+                        return;
+                    }
+                    $all[] = $rating;
+                    $paket = is_string($decoded['paket'] ?? null) ? $decoded['paket'] : null;
+                    if ($paket !== null) {
+                        $byPaket[$paket][] = $rating;
+                    }
+                });
 
-        $count = $ratings->count();
-        if ($count === 0) {
-            return null;
+            $summarize = static function (array $values): ?array {
+                $count = count($values);
+                if ($count === 0) {
+                    return null;
+                }
+
+                return [
+                    'ratingValue' => round(array_sum($values) / $count, 1),
+                    'reviewCount' => $count,
+                    'bestRating' => 5,
+                    'worstRating' => 1,
+                ];
+            };
+
+            $paketStats = [];
+            foreach ($byPaket as $nama => $values) {
+                $paketStats[$nama] = $summarize($values);
+            }
+
+            return [
+                '__all__' => $summarize($all),
+                'paket' => $paketStats,
+            ];
+        });
+
+        if ($paketNama === null) {
+            return $grouped['__all__'] ?? null;
         }
 
-        return [
-            'ratingValue' => round($ratings->avg(), 1),
-            'reviewCount' => $count,
-            'bestRating' => 5,
-            'worstRating' => 1,
-        ];
+        return $grouped['paket'][$paketNama] ?? null;
     }
 
     /**

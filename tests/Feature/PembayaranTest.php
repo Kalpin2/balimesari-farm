@@ -66,15 +66,23 @@ class PembayaranTest extends TestCase
                 ->where('pesanan', null)
             );
 
-        $this->get("/pembayaran/{$kode}?email=salah@contoh.id")
+        // GET ?email= must NOT verify (S9).
+        $this->get("/pembayaran/{$kode}?email=rani@contoh.id")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('needsVerification', true)
-                ->where('verificationFailed', true)
                 ->where('pesanan', null)
             );
 
-        $this->get("/pembayaran/{$kode}?email=rani@contoh.id")
+        $this->from("/pembayaran/{$kode}")
+            ->post("/pembayaran/{$kode}/verifikasi", ['email' => 'salah@contoh.id'])
+            ->assertRedirect("/pembayaran/{$kode}")
+            ->assertSessionHasErrors('email');
+
+        $this->post("/pembayaran/{$kode}/verifikasi", ['email' => 'rani@contoh.id'])
+            ->assertRedirect("/pembayaran/{$kode}");
+
+        $this->get("/pembayaran/{$kode}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('needsVerification', false)
@@ -147,8 +155,13 @@ class PembayaranTest extends TestCase
         $this->assertSame(0, Pembayaran::count());
     }
 
-    public function test_unknown_booking_code_returns_404(): void
+    public function test_unknown_booking_code_returns_uniform_verification_for_guest(): void
     {
-        $this->get('/pembayaran/BMF-999')->assertNotFound();
+        $this->get('/pembayaran/BMF-999')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('needsVerification', true)
+                ->where('pesanan', null)
+            );
     }
 }

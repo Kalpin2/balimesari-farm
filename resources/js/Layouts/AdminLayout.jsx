@@ -1,3 +1,4 @@
+import '../../css/admin.css';
 import { useEffect, useRef } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import SeoHead from '../Components/SeoHead';

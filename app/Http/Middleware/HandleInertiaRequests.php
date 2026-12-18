@@ -28,29 +28,44 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
             ],
             'bmf' => fn () => config('bmf'),
-            'demo' => fn () => config('app.demo_mode') ? [
-                'enabled' => true,
-                'cekKode' => 'BMF-001',
-                'cekEmail' => 'budi.demo@balimesarifarm.test',
-                'bayarKode' => 'BMF-002',
-                'bayarEmail' => 'sari.demo@balimesarifarm.test',
-                'ulasanKode' => 'BMF-003',
-                'ulasanEmail' => 'putu.demo@balimesarifarm.test',
-                'ulasanRating' => 5,
-                'ulasanKomentar' => 'Kebunnya asri, pemandu ramah, anak-anak senang sekali memetik anggur dan memberi makan kambing.',
-                'reservasi' => [
-                    'nama' => 'I Made Demo',
-                    'hp' => '081234567890',
-                    'email' => 'made.demo@balimesarifarm.test',
-                    'instansi' => 'Keluarga / Umum',
-                    'catatan' => 'Kunjungan keluarga, ingin ikut tur kebun anggur dan edukasi anak.',
-                    'jumlah' => '2',
-                ],
-                'admin' => [
-                    'username' => (string) env('SEED_ADMIN_USERNAME', 'superadmin'),
-                    'password' => (string) env('SEED_ADMIN_PASSWORD', 'supersebenarnya#2026'),
-                ],
-            ] : null,
+            'demo' => function () use ($request): ?array {
+                $isDemoAllowed = (bool) config('app.demo_mode')
+                    && ! app()->environment('production')
+                    && config('app.env') !== 'production';
+
+                if (! $isDemoAllowed) {
+                    return null;
+                }
+
+                $demoAdminUser = (string) config('app.demo_admin.username', '');
+                $demoAdminPass = (string) config('app.demo_admin.password', '');
+
+                return [
+                    'enabled' => true,
+                    'cekKode' => 'BMF-001',
+                    'cekEmail' => 'budi.demo@balimesarifarm.test',
+                    'bayarKode' => 'BMF-002',
+                    'bayarEmail' => 'sari.demo@balimesarifarm.test',
+                    'ulasanKode' => 'BMF-003',
+                    'ulasanEmail' => 'putu.demo@balimesarifarm.test',
+                    'ulasanRating' => 5,
+                    'ulasanKomentar' => 'Kebunnya asri, pemandu ramah, anak-anak senang sekali memetik anggur dan memberi makan kambing.',
+                    'reservasi' => [
+                        'nama' => 'I Made Demo',
+                        'hp' => '081234567890',
+                        'email' => 'made.demo@balimesarifarm.test',
+                        'instansi' => 'Keluarga / Umum',
+                        'catatan' => 'Kunjungan keluarga, ingin ikut tur kebun anggur dan edukasi anak.',
+                        'jumlah' => '2',
+                    ],
+                    'admin' => ($request->routeIs('login') && $demoAdminUser !== '' && $demoAdminPass !== '')
+                        ? [
+                            'username' => $demoAdminUser,
+                            'password' => $demoAdminPass,
+                        ]
+                        : null,
+                ];
+            },
             'seo' => fn () => $this->seo->forDefault($request),
         ];
     }

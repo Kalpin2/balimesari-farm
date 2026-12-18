@@ -46,7 +46,7 @@ class MidtransPaymentTest extends TestCase
             [
                 'nama' => 'Admin BMF',
                 'password' => 'rahasia123',
-                'role' => 'admin',
+                'role' => 'superadmin',
             ]
         );
 
@@ -136,8 +136,12 @@ class MidtransPaymentTest extends TestCase
         $this->assertNotEmpty($pembayaran->midtrans_order_id);
         $this->assertSame('pending', $pembayaran->status);
 
-        // Inertia page also never leaks server_key or signature_secret_key
-        $pageRes = $this->get("/pembayaran/{$pemesanan->kode_booking}?email={$pengunjung->email}")
+        // Inertia page also never leaks server_key or signature_secret_key (verified via POST)
+        $this->post("/pembayaran/{$pemesanan->kode_booking}/verifikasi", [
+            'email' => $pengunjung->email,
+        ])->assertRedirect("/pembayaran/{$pemesanan->kode_booking}");
+
+        $pageRes = $this->get("/pembayaran/{$pemesanan->kode_booking}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Reservasi/Pembayaran')

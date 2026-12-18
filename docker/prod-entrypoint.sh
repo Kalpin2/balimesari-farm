@@ -3,6 +3,12 @@ set -eu
 
 cd /var/www/html
 
+# 0. Blokir APP_DEMO_MODE=true pada environment production (S2)
+if [ "${APP_ENV:-production}" = "production" ] && [ "${APP_DEMO_MODE:-false}" = "true" ]; then
+    echo "[prod-entrypoint] ERROR: APP_DEMO_MODE=true tidak diperbolehkan saat APP_ENV=production." >&2
+    exit 1
+fi
+
 # 1. Pastikan direktori runtime Laravel ada dan writable
 mkdir -p storage/framework/cache/data \
          storage/framework/sessions \
@@ -102,16 +108,12 @@ needs_seed=$(php -r '
 ')
 
 if [ "$needs_seed" = "yes" ]; then
-    if [ "${APP_DEMO_MODE:-false}" = "true" ]; then
-        export SEED_ADMIN_USERNAME="${SEED_ADMIN_USERNAME:-superadmin}"
-        export SEED_ADMIN_PASSWORD="${SEED_ADMIN_PASSWORD:-supersebenarnya#2026}"
-    fi
     echo "[prod-entrypoint] Menjalankan DatabaseSeeder..."
     php artisan db:seed --force --no-interaction
 fi
 
-# 7. Jika APP_DEMO_MODE=true, seed data demo (BMF-001..004 + ulasan) secara idempotent
-if [ "${APP_DEMO_MODE:-false}" = "true" ]; then
+# 7. Jika APP_DEMO_MODE=true (hanya non-production), seed data demo secara idempotent
+if [ "${APP_ENV:-production}" != "production" ] && [ "${APP_DEMO_MODE:-false}" = "true" ]; then
     echo "[prod-entrypoint] APP_DEMO_MODE=true -> menjalankan DemoSeeder..."
     php artisan db:seed --class=DemoSeeder --force --no-interaction
 fi

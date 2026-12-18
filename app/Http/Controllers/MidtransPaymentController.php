@@ -26,7 +26,7 @@ class MidtransPaymentController extends Controller
         );
 
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         if (! $this->isAuthorizedForReservation($request, $pemesanan, $validated['email'] ?? null)) {
@@ -60,7 +60,7 @@ class MidtransPaymentController extends Controller
     {
         $pemesanan = $this->resolveReservation($id);
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         if (! $this->isAuthorizedForReservation($request, $pemesanan, $request->input('email'))) {
@@ -80,7 +80,7 @@ class MidtransPaymentController extends Controller
     {
         $pemesanan = $this->resolveReservation($id);
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         if (! $this->isAuthorizedForReservation($request, $pemesanan, $request->input('email'))) {
@@ -108,7 +108,7 @@ class MidtransPaymentController extends Controller
 
         $pemesanan = $this->resolveReservation($id);
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         if (! $this->isAuthorizedForReservation($request, $pemesanan, $validated['email'] ?? null)) {
@@ -137,7 +137,7 @@ class MidtransPaymentController extends Controller
 
         $pemesanan = $this->resolveReservation($id);
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         $reason = isset($validated['reason']) && trim((string) $validated['reason']) !== ''
@@ -170,7 +170,7 @@ class MidtransPaymentController extends Controller
 
         $pemesanan = $this->resolveReservation($id);
         if (! $pemesanan) {
-            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+            return $this->missingOrForbiddenResponse($request);
         }
 
         try {
@@ -184,6 +184,15 @@ class MidtransPaymentController extends Controller
         } catch (MidtransApiException $e) {
             return response()->json(['message' => $e->getMessage()], $e->httpStatus);
         }
+    }
+
+    private function missingOrForbiddenResponse(Request $request): JsonResponse
+    {
+        if ($request->user('admin') !== null) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
+        return response()->json(['message' => 'Anda tidak memiliki akses ke reservasi ini.'], 403);
     }
 
     private function resolveReservation(int|string|null $identifier): ?Pemesanan

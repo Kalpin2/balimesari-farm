@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AdminLayout from '../../Layouts/AdminLayout';
+import AdminPagination from '../../Components/AdminPagination';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
 import pengunjung from '../../mock/pengunjung';
@@ -15,7 +16,7 @@ export function saringPengunjung(daftar, kueri, filter) {
   });
 }
 
-export default function Pengunjung({ pengunjungList }) {
+export default function Pengunjung({ pengunjungList, pagination }) {
   const isLive = Array.isArray(pengunjungList);
   const sumber = isLive ? pengunjungList : pengunjung;
 
@@ -52,5 +53,6 @@ export default function Pengunjung({ pengunjungList }) {
         </tr>
       )}
     </tbody></table></div>
+    <AdminPagination pagination={pagination} />
   </AdminLayout>;
 }

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
+import AdminPagination from '../../Components/AdminPagination';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
 import QrCode from '../../Components/QrCode';
-import QrCheckinModal from '../../Components/QrCheckinModal';
+const QrCheckinModal = lazy(() => import('../../Components/QrCheckinModal'));
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
@@ -128,7 +129,7 @@ function formatTotalBiaya(nilai) {
     return `Rp ${ribuan}`;
 }
 
-export default function Tiket({ tiketList }) {
+export default function Tiket({ tiketList, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
@@ -538,11 +539,17 @@ export default function Tiket({ tiketList }) {
                     </div>
                 ) : null}
 
-                <QrCheckinModal
-                    open={scanModalOpen}
-                    onClose={() => setScanModalOpen(false)}
-                    onCheckedIn={() => router.reload({ only: ['tiketList'], preserveScroll: true })}
-                />
+                {scanModalOpen ? (
+                    <Suspense fallback={null}>
+                        <QrCheckinModal
+                            open={scanModalOpen}
+                            onClose={() => setScanModalOpen(false)}
+                            onCheckedIn={() => router.reload({ only: ['tiketList'], preserveScroll: true })}
+                        />
+                    </Suspense>
+                ) : null}
+
+                <AdminPagination pagination={pagination} />
 
                 <footer className="tkta__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>

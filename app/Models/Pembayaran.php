@@ -50,7 +50,7 @@ class Pembayaran extends Model
 
     public function isPaid(): bool
     {
-        return in_array($this->status, ['paid', 'verified'], true);
+        return in_array($this->status, ['paid', 'verified', 'partially_refunded'], true);
     }
 
     public function isPending(): bool

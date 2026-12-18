@@ -1,8 +1,19 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+const emptyMock = fileURLToPath(new URL('./resources/js/mock/empty.js', import.meta.url));
+
+export default defineConfig(({ command }) => ({
+    resolve: command === 'build' ? {
+        alias: [
+            {
+                find: /^(\.\.\/)+mock\/(jadwal|paket|pembayaran|pemesanan|pengunjung|tiket)(\.js)?$/,
+                replacement: emptyMock,
+            },
+        ],
+    } : undefined,
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.jsx'],
@@ -51,4 +62,4 @@ export default defineConfig({
             ],
         },
     },
-});
+}));

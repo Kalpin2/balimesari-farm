@@ -33,29 +33,33 @@ class PembayaranController extends Controller
             ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])->find($id)
             : null;
 
+        $isAdmin = $request->user('admin') !== null;
+
         if (! $pemesanan) {
-            abort(404);
+            if ($isAdmin) {
+                abort(404);
+            }
+
+            // S9: Uniform verification screen to prevent booking existence oracle.
+            return Inertia::render('Reservasi/Pembayaran', [
+                'kode' => strtoupper(trim($kode)),
+                'pesanan' => null,
+                'needsVerification' => true,
+                'verificationFailed' => false,
+                'submissionToken' => (string) Str::uuid(),
+            ]);
         }
 
         $kodeResmi = $pemesanan->kode_booking;
-        $emailQuery = strtolower(trim((string) $request->query('email', '')));
         $verifiedList = (array) $request->session()->get('verified_bookings', []);
-        $emailCocok = $emailQuery !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery;
-
-        if ($emailCocok && ! in_array($kodeResmi, $verifiedList, true)) {
-            $verifiedList[] = $kodeResmi;
-            $request->session()->put('verified_bookings', $verifiedList);
-        }
-
-        $authorized = $request->user('admin') !== null
-            || in_array($kodeResmi, $verifiedList, true);
+        $authorized = $isAdmin || in_array($kodeResmi, $verifiedList, true);
 
         if (! $authorized) {
             return Inertia::render('Reservasi/Pembayaran', [
                 'kode' => $kodeResmi,
                 'pesanan' => null,
                 'needsVerification' => true,
-                'verificationFailed' => $emailQuery !== '',
+                'verificationFailed' => false,
                 'submissionToken' => (string) Str::uuid(),
             ]);
         }
@@ -112,14 +116,11 @@ class PembayaranController extends Controller
 
         $id = Pemesanan::parseKodeBooking($kode);
         $pemesanan = $id ? Pemesanan::with('pengunjung')->find($id) : null;
-        if (! $pemesanan) {
-            abort(404);
-        }
-
         $emailInput = strtolower(trim($validated['email']));
-        if (strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+
+        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
             throw ValidationException::withMessages([
-                'email' => 'Email tidak cocok dengan data pemesanan ini.',
+                'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
             ]);
         }
 
@@ -193,9 +194,22 @@ class PembayaranController extends Controller
                 ]);
             }
 
-            if ($pemesanan->status === 'lunas' || $pemesanan->status === 'batal' || $pemesanan->pembayaran?->isPaid()) {
+            $existingBayar = $pemesanan->pembayaran;
+            if (
+                $pemesanan->status === 'lunas'
+                || $pemesanan->status === 'batal'
+                || $existingBayar?->isPaid()
+                || in_array($existingBayar?->status, ['refunded', 'refund_requested', 'refund_processing', 'expired', 'cancelled', 'ditolak'], true)
+            ) {
                 throw ValidationException::withMessages([
-                    'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, atau telah diverifikasi.',
+                    'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, kedaluwarsa, atau telah diverifikasi.',
+                ]);
+            }
+
+            // S11: Do not overwrite an active Midtrans payment with manual upload.
+            if ($existingBayar && $existingBayar->isMidtrans()) {
+                throw ValidationException::withMessages([
+                    'pembayaran' => 'Pemesanan ini sudah memiliki sesi pembayaran Midtrans. Selesaikan lewat Midtrans atau batalkan terlebih dahulu.',
                 ]);
             }
 

@@ -39,5 +39,18 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(15)->by('ulasan-lookup:'.$request->ip());
         });
+
+        RateLimiter::for('admin-login', function (Request $request) {
+            $username = strtolower(trim((string) $request->input('username', '')));
+            $limits = [
+                Limit::perMinute(5)->by('admin-login:ip:'.$request->ip()),
+            ];
+
+            if ($username !== '') {
+                $limits[] = Limit::perMinute(5)->by('admin-login:user:'.$username);
+            }
+
+            return $limits;
+        });
     }
 }

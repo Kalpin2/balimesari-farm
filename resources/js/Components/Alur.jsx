@@ -124,8 +124,8 @@ export default function Alur() {
                                             src={l.src}
                                             label={l.foto}
                                             alt={l.alt}
-                                            loading="eager"
-                                            decoding="sync"
+                                            loading="lazy"
+                                            decoding="async"
                                             className="alr__img"
                                         />
                                     </figure>

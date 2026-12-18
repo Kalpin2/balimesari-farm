@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
 use App\Models\LogNotifikasi;
+use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
 use App\Services\EmailNotificationService;
@@ -21,10 +22,13 @@ class AdminTiketController extends Controller
     public function __construct(private readonly EmailNotificationService $emailNotifications) {}
     public function index(): Response
     {
-        $tiketList = Tiket::query()
+        $paginator = Tiket::query()
             ->with(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata'])
             ->orderByDesc('id_tiket')
-            ->get()
+            ->paginate(50)
+            ->withQueryString();
+
+        $tiketList = $paginator->getCollection()
             ->map(function (Tiket $tiket): array {
                 $pemesanan = $tiket->pemesanan;
                 $pengunjung = $pemesanan?->pengunjung;
@@ -52,6 +56,14 @@ class AdminTiketController extends Controller
 
         return Inertia::render('Admin/Tiket', [
             'tiketList' => $tiketList,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'prev_page_url' => $paginator->previousPageUrl(),
+                'next_page_url' => $paginator->nextPageUrl(),
+            ],
         ]);
     }
 
@@ -69,6 +81,16 @@ class AdminTiketController extends Controller
         $checkinTime = null;
 
         DB::transaction(function () use ($tiket, $targetStatus, $adminId, &$checkedInTiket, &$checkinTime): void {
+            // Standard lock order (S8): Pemesanan -> Pembayaran -> Tiket -> Jadwal
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $tiket->id_pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            $pembayaran = $pemesanan
+                ? Pembayaran::query()->where('id_pemesanan', $pemesanan->id_pemesanan)->lockForUpdate()->first()
+                : null;
+
             $locked = Tiket::query()
                 ->where('id_tiket', $tiket->id_tiket)
                 ->lockForUpdate()
@@ -78,24 +100,36 @@ class AdminTiketController extends Controller
                 return;
             }
 
-            if ($locked->status === 'batal' && $targetStatus === 'digunakan') {
+            // S5: Terminal ticket states (batal/digunakan) cannot be re-activated or flipped.
+            if ($locked->status === 'batal') {
                 throw ValidationException::withMessages([
-                    'status' => 'Tiket yang sudah dibatalkan tidak dapat ditandai digunakan.',
+                    'status' => 'Tiket yang sudah dibatalkan tidak dapat diaktifkan kembali atau ditandai digunakan.',
                 ]);
             }
 
-            if ($locked->status === 'digunakan' && $targetStatus === 'batal') {
+            if ($locked->status === 'digunakan') {
                 throw ValidationException::withMessages([
-                    'status' => 'Tiket yang sudah digunakan untuk cek-in tidak dapat dibatalkan.',
+                    'status' => 'Tiket yang sudah digunakan untuk cek-in tidak dapat diubah statusnya.',
                 ]);
+            }
+
+            if ($targetStatus === 'digunakan') {
+                if (! $pemesanan || $pemesanan->status !== 'lunas') {
+                    throw ValidationException::withMessages([
+                        'status' => 'Tiket tidak dapat digunakan karena pemesanan belum lunas atau sudah dibatalkan.',
+                    ]);
+                }
+
+                if ($pembayaran && ! $pembayaran->isPaid()) {
+                    $msg = in_array($pembayaran->status, ['refund_requested', 'refund_processing'], true)
+                        ? 'Tiket tidak dapat digunakan karena sedang dalam proses pengajuan refund.'
+                        : 'Tiket tidak dapat digunakan karena status pembayaran tidak lunas ('.$pembayaran->status.').';
+
+                    throw ValidationException::withMessages(['status' => $msg]);
+                }
             }
 
             $locked->update(['status' => $targetStatus]);
-
-            $pemesanan = Pemesanan::query()
-                ->where('id_pemesanan', $locked->id_pemesanan)
-                ->lockForUpdate()
-                ->first();
 
             if ($targetStatus === 'batal' && $pemesanan && $pemesanan->status !== 'batal') {
                 $jadwal = Jadwal::query()
@@ -164,27 +198,43 @@ class AdminTiketController extends Controller
         $checkinTime = null;
 
         $result = DB::transaction(function () use ($raw, $upper, $adminId, &$checkedInTiket, &$checkinTime): array {
-            $tiket = Tiket::query()
-                ->where('kode_qr', $raw)
+            $candidate = Tiket::query()->where('kode_qr', $raw)->first();
+
+            if (! $candidate) {
+                $candidate = Tiket::query()->where('nomor_tiket', $upper)->first();
+            }
+
+            if (! $candidate) {
+                $idPemesanan = Pemesanan::parseKodeBooking($upper);
+                if ($idPemesanan !== null) {
+                    $candidate = Tiket::query()->where('id_pemesanan', $idPemesanan)->first();
+                }
+            }
+
+            if (! $candidate) {
+                return [
+                    'http' => 404,
+                    'payload' => [
+                        'status' => 'not_found',
+                        'message' => 'E-tiket tidak ditemukan.',
+                    ],
+                ];
+            }
+
+            // Standard lock order (S8): Pemesanan -> Pembayaran -> Tiket
+            $pemesanan = Pemesanan::query()
+                ->where('id_pemesanan', $candidate->id_pemesanan)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $tiket) {
-                $tiket = Tiket::query()
-                    ->whereRaw('UPPER(nomor_tiket) = ?', [$upper])
-                    ->lockForUpdate()
-                    ->first();
-            }
+            $pembayaran = $pemesanan
+                ? Pembayaran::query()->where('id_pemesanan', $pemesanan->id_pemesanan)->lockForUpdate()->first()
+                : null;
 
-            if (! $tiket) {
-                $idPemesanan = Pemesanan::parseKodeBooking($upper);
-                if ($idPemesanan !== null) {
-                    $tiket = Tiket::query()
-                        ->where('id_pemesanan', $idPemesanan)
-                        ->lockForUpdate()
-                        ->first();
-                }
-            }
+            $tiket = Tiket::query()
+                ->where('id_tiket', $candidate->id_tiket)
+                ->lockForUpdate()
+                ->first();
 
             if (! $tiket) {
                 return [
@@ -196,8 +246,7 @@ class AdminTiketController extends Controller
                 ];
             }
 
-            $tiket->loadMissing(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata']);
-            $pemesanan = $tiket->pemesanan;
+            $pemesanan?->loadMissing(['pengunjung', 'jadwal.paketWisata']);
             $pengunjung = $pemesanan?->pengunjung;
             $jadwal = $pemesanan?->jadwal;
             $paket = $jadwal?->paketWisata;
@@ -232,6 +281,33 @@ class AdminTiketController extends Controller
                     'payload' => [
                         'status' => 'digunakan',
                         'message' => 'Tiket sudah pernah digunakan sebelumnya.',
+                        'tiket' => $detail,
+                    ],
+                ];
+            }
+
+            // S5: Verify parent booking is lunas and payment is paid (block refund_requested/refunded/unpaid).
+            if (! $pemesanan || $pemesanan->status !== 'lunas') {
+                return [
+                    'http' => 422,
+                    'payload' => [
+                        'status' => 'tidak_valid',
+                        'message' => 'Tiket tidak dapat digunakan karena pemesanan belum lunas atau sudah dibatalkan.',
+                        'tiket' => $detail,
+                    ],
+                ];
+            }
+
+            if ($pembayaran && ! $pembayaran->isPaid()) {
+                $isRefunding = in_array($pembayaran->status, ['refund_requested', 'refund_processing'], true);
+
+                return [
+                    'http' => 422,
+                    'payload' => [
+                        'status' => $isRefunding ? 'refund_requested' : 'tidak_valid',
+                        'message' => $isRefunding
+                            ? 'Tiket ditahan karena sedang dalam proses pengajuan refund.'
+                            : 'Tiket tidak dapat digunakan karena status pembayaran tidak lunas.',
                         'tiket' => $detail,
                     ],
                 ];

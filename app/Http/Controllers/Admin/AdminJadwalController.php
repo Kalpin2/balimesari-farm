@@ -29,11 +29,14 @@ class AdminJadwalController extends Controller
             ])
             ->values();
 
-        $jadwalList = Jadwal::query()
+        $paginator = Jadwal::query()
             ->with('paketWisata:id_paket,nama_paket')
             ->orderByDesc('tanggal')
             ->orderBy('jam_mulai')
-            ->get()
+            ->paginate(60)
+            ->withQueryString();
+
+        $jadwalList = $paginator->getCollection()
             ->map(function (Jadwal $jadwal): array {
                 $kuota = (int) $jadwal->kuota;
                 $sisa = (int) $jadwal->sisa_kuota;
@@ -55,6 +58,14 @@ class AdminJadwalController extends Controller
         return Inertia::render('Admin/Jadwal', [
             'paketList' => $paketList,
             'jadwalList' => $jadwalList,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'prev_page_url' => $paginator->previousPageUrl(),
+                'next_page_url' => $paginator->nextPageUrl(),
+            ],
         ]);
     }
 
@@ -196,43 +207,42 @@ class AdminJadwalController extends Controller
         $sesiKeys = array_values(array_unique($validated['sesi']));
         $kuota = (int) $validated['kuota'];
 
-        $created = 0;
-        $skipped = 0;
+        $rowsToInsert = [];
+        for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
+            if ($allowedDays !== [] && ! in_array($cursor->dayOfWeek, $allowedDays, true)) {
+                continue;
+            }
 
-        DB::transaction(function () use ($start, $end, $allowedDays, $paketIds, $sesiKeys, $presets, $kuota, &$created, &$skipped): void {
-            for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
-                if ($allowedDays !== [] && ! in_array($cursor->dayOfWeek, $allowedDays, true)) {
-                    continue;
-                }
+            $tanggal = $cursor->toDateString();
 
-                $tanggal = $cursor->toDateString();
-
-                foreach ($paketIds as $paketId) {
-                    foreach ($sesiKeys as $sesiKey) {
-                        [$jamMulai, $jamSelesai] = $presets[$sesiKey];
-
-                        $jadwal = Jadwal::firstOrCreate(
-                            [
-                                'id_paket' => $paketId,
-                                'tanggal' => $tanggal,
-                                'jam_mulai' => $jamMulai,
-                            ],
-                            [
-                                'jam_selesai' => $jamSelesai,
-                                'kuota' => $kuota,
-                                'sisa_kuota' => $kuota,
-                            ]
-                        );
-
-                        if ($jadwal->wasRecentlyCreated) {
-                            $created++;
-                        } else {
-                            $skipped++;
-                        }
-                    }
+            foreach ($paketIds as $paketId) {
+                foreach ($sesiKeys as $sesiKey) {
+                    [$jamMulai, $jamSelesai] = $presets[$sesiKey];
+                    $rowsToInsert[] = [
+                        'id_paket' => $paketId,
+                        'tanggal' => $tanggal,
+                        'jam_mulai' => $jamMulai,
+                        'jam_selesai' => $jamSelesai,
+                        'kuota' => $kuota,
+                        'sisa_kuota' => $kuota,
+                    ];
                 }
             }
-        });
+        }
+
+        $totalCandidates = count($rowsToInsert);
+        $created = 0;
+
+        if ($totalCandidates > 0) {
+            // P3: Batch insertOrIgnore (backed by uq_jadwal_paket_tanggal_jam) instead of N*2 firstOrCreate queries.
+            DB::transaction(function () use ($rowsToInsert, &$created): void {
+                foreach (array_chunk($rowsToInsert, 250) as $chunk) {
+                    $created += Jadwal::query()->insertOrIgnore($chunk);
+                }
+            });
+        }
+
+        $skipped = max(0, $totalCandidates - $created);
 
         return redirect()
             ->route('admin.jadwal')
@@ -252,20 +262,24 @@ class AdminJadwalController extends Controller
         $protected = 0;
 
         DB::transaction(function () use ($tanggal, &$deleted, &$protected): void {
+            // P5 + P10: Exact date match + withCount to eliminate N+1 exists()/delete() queries.
             $rows = Jadwal::query()
-                ->whereDate('tanggal', $tanggal)
+                ->where('tanggal', $tanggal)
+                ->withCount('pemesanan')
                 ->lockForUpdate()
                 ->get();
 
+            $deletableIds = [];
             foreach ($rows as $row) {
-                if ($row->pemesanan()->exists()) {
+                if ((int) $row->pemesanan_count > 0) {
                     $protected++;
-
-                    continue;
+                } else {
+                    $deletableIds[] = (int) $row->id_jadwal;
                 }
+            }
 
-                $row->delete();
-                $deleted++;
+            if ($deletableIds !== []) {
+                $deleted = Jadwal::query()->whereIn('id_jadwal', $deletableIds)->delete();
             }
         });
 
@@ -295,7 +309,7 @@ class AdminJadwalController extends Controller
     ): void {
         $existing = Jadwal::query()
             ->where('id_paket', $idPaket)
-            ->whereDate('tanggal', $tanggal)
+            ->where('tanggal', $tanggal)
             ->when($ignoreId !== null, fn ($q) => $q->where('id_jadwal', '!=', $ignoreId))
             ->lockForUpdate()
             ->get();

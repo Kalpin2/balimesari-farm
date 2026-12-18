@@ -24,14 +24,10 @@ foreach ($tmpDirs as $dir) {
     }
 }
 
-// 2. Pastikan APP_KEY selalu valid & konsisten antar invocation serverless
+// 2. Pastikan APP_KEY wajib diset secara eksplisit (S2: tolak kunci deterministik)
 $appKey = getenv('APP_KEY') ?: ($_ENV['APP_KEY'] ?? '');
 if ($appKey === '') {
-    $seed = getenv('VERCEL_PROJECT_PRODUCTION_URL') ?: (getenv('VERCEL_URL') ?: 'bmf-vercel-demo-2026');
-    $appKey = 'base64:'.base64_encode(hash('sha256', 'bmf-demo-key:'.$seed, true));
-    putenv("APP_KEY={$appKey}");
-    $_ENV['APP_KEY'] = $appKey;
-    $_SERVER['APP_KEY'] = $appKey;
+    throw new RuntimeException('APP_KEY wajib diset pada environment variable sebelum menjalankan aplikasi.');
 }
 
 // 3. Sinkronkan APP_URL otomatis dari VERCEL_URL bila belum diset
@@ -71,18 +67,14 @@ if ($dbConn === 'sqlite') {
             $console->bootstrap();
             $console->call('migrate', ['--force' => true]);
 
-            if ((getenv('SEED_ADMIN_USERNAME') ?: '') === '') {
-                putenv('SEED_ADMIN_USERNAME=superadmin');
-                $_ENV['SEED_ADMIN_USERNAME'] = 'superadmin';
-            }
-            if ((getenv('SEED_ADMIN_PASSWORD') ?: '') === '') {
-                putenv('SEED_ADMIN_PASSWORD=supersebenarnya#2026');
-                $_ENV['SEED_ADMIN_PASSWORD'] = 'supersebenarnya#2026';
+            $appEnv = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'production');
+            $demoMode = filter_var(getenv('APP_DEMO_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN);
+
+            if ((getenv('SEED_ADMIN_USERNAME') ?: '') !== '' && (getenv('SEED_ADMIN_PASSWORD') ?: '') !== '') {
+                $console->call('db:seed', ['--force' => true]);
             }
 
-            $console->call('db:seed', ['--force' => true]);
-
-            if (filter_var(getenv('APP_DEMO_MODE') ?: 'true', FILTER_VALIDATE_BOOLEAN)) {
+            if ($demoMode && $appEnv !== 'production') {
                 $console->call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
             }
         }

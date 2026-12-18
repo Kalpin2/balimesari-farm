@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
+import AdminPagination from '../../Components/AdminPagination';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
@@ -95,7 +96,7 @@ function dayStatusClass(items) {
     return 'avail';
 }
 
-export default function Jadwal({ paketList, jadwalList }) {
+export default function Jadwal({ paketList, jadwalList, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
@@ -735,6 +736,8 @@ export default function Jadwal({ paketList, jadwalList }) {
                         </div>
                     </div>
                 ) : null}
+
+                <AdminPagination pagination={pagination} />
 
                 <footer className="jdwa__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>

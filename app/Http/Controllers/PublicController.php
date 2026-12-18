@@ -101,8 +101,10 @@ class PublicController extends Controller
 
         $meta = $paket->publicMeta();
 
+        // P7: Bound upcoming schedule window to 90 days.
         $jadwalList = Jadwal::where('id_paket', $paket->id_paket)
             ->mendatang()
+            ->where('tanggal', '<=', now()->addDays(90)->toDateString())
             ->orderBy('tanggal')
             ->orderBy('jam_mulai')
             ->get()

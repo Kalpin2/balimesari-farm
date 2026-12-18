@@ -6,6 +6,7 @@ use App\Http\Requests\StoreUlasanRequest;
 use App\Models\LogNotifikasi;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -133,6 +134,8 @@ class UlasanController extends Controller
                 'waktu_kirim' => now(),
             ]);
         });
+
+        SeoService::clearReviewStatsCache();
 
         $request->session()->forget('ulasan_lookup');
 

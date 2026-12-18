@@ -80,10 +80,10 @@ Route::prefix('api')->group(function () {
         ->middleware('throttle:15,1,midtrans-refund-request')
         ->name('api.reservations.request-refund');
     Route::post('/admin/reservations/{id}/refund', [MidtransPaymentController::class, 'adminRefund'])
-        ->middleware('auth:admin')
+        ->middleware(['auth:admin', 'superadmin'])
         ->name('api.admin.reservations.refund');
     Route::post('/admin/reservations/{id}/reject-refund', [MidtransPaymentController::class, 'adminRejectRefund'])
-        ->middleware('auth:admin')
+        ->middleware(['auth:admin', 'superadmin'])
         ->name('api.admin.reservations.reject-refund');
 });
 
@@ -92,7 +92,7 @@ Route::redirect('/admin', '/admin/dashboard');
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])
-        ->middleware('throttle:5,1,admin-login')
+        ->middleware('throttle:admin-login')
         ->name('login.store');
 });
 
@@ -106,11 +106,11 @@ Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
 Route::get('/admin/paket', [AdminPaketController::class, 'index'])
     ->middleware('auth:admin')->name('admin.paket');
 Route::post('/admin/paket', [AdminPaketController::class, 'store'])
-    ->middleware('auth:admin')->name('admin.paket.store');
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.paket.store');
 Route::put('/admin/paket/{paket}', [AdminPaketController::class, 'update'])
-    ->middleware('auth:admin')->name('admin.paket.update');
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.paket.update');
 Route::delete('/admin/paket/{paket}', [AdminPaketController::class, 'destroy'])
-    ->middleware('auth:admin')->name('admin.paket.destroy');
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.paket.destroy');
 
 Route::get('/admin/pengunjung', [AdminPengunjungController::class, 'index'])
     ->middleware('auth:admin')->name('admin.pengunjung');
@@ -122,7 +122,7 @@ Route::post('/admin/jadwal', [AdminJadwalController::class, 'store'])
 Route::post('/admin/jadwal/bulk', [AdminJadwalController::class, 'bulkStore'])
     ->middleware('auth:admin')->name('admin.jadwal.bulk');
 Route::delete('/admin/jadwal/tutup-tanggal', [AdminJadwalController::class, 'closeDate'])
-    ->middleware('auth:admin')->name('admin.jadwal.close-date');
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.jadwal.close-date');
 Route::put('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'update'])
     ->middleware('auth:admin')->name('admin.jadwal.update');
 Route::delete('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'destroy'])
@@ -147,4 +147,4 @@ Route::post('/admin/pembayaran/{pembayaran}/reject', [AdminPembayaranController:
 Route::get('/admin/laporan', [AdminLaporanController::class, 'index'])
     ->middleware('auth:admin')->name('admin.laporan');
 Route::get('/admin/laporan/export', [AdminLaporanController::class, 'exportCsv'])
-    ->middleware('auth:admin')->name('admin.laporan.export');
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.laporan.export');

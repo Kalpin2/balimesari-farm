@@ -35,7 +35,7 @@ class Jadwal extends Model
 
     public function scopeMendatang(Builder $query): Builder
     {
-        return $query->whereDate('tanggal', '>=', now()->toDateString());
+        return $query->where('tanggal', '>=', now()->toDateString());
     }
 
     public function formattedJamMulai(): string
