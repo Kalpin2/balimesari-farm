@@ -94,6 +94,8 @@ class PembayaranController extends Controller
                     'paid_at' => $pembayaran->paid_at?->toIso8601String(),
                     'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
                     'refund_reason' => $pembayaran->refund_reason,
+                    'refund_requested_at' => $pembayaran->refund_requested_at?->toIso8601String(),
+                    'refund_rejected_reason' => $pembayaran->refund_rejected_reason,
                 ] : null,
             ],
         ]);

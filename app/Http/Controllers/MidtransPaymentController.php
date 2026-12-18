@@ -96,13 +96,40 @@ class MidtransPaymentController extends Controller
         }
     }
 
+    public function requestRefund(Request $request, string $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'email' => ['nullable', 'email:rfc', 'max:150'],
+        ], [
+            'reason.required' => 'Alasan pengajuan refund wajib diisi.',
+            'reason.min' => 'Alasan pengajuan refund minimal 5 karakter.',
+        ]);
+
+        $pemesanan = $this->resolveReservation($id);
+        if (! $pemesanan) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
+        if (! $this->isAuthorizedForReservation($request, $pemesanan, $validated['email'] ?? null)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke reservasi ini.'], 403);
+        }
+
+        try {
+            $result = $this->midtrans->requestRefund($pemesanan, trim($validated['reason']));
+
+            return response()->json($result);
+        } catch (MidtransApiException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->httpStatus);
+        }
+    }
+
     public function adminRefund(Request $request, string $id): JsonResponse
     {
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:500'],
             'amount' => ['nullable', 'numeric', 'min:1'],
         ], [
-            'reason.required' => 'Alasan refund wajib diisi.',
             'reason.min' => 'Alasan refund minimal 3 karakter.',
             'amount.numeric' => 'Nominal refund harus berupa angka.',
             'amount.min' => 'Nominal refund minimal Rp 1.',
@@ -113,13 +140,43 @@ class MidtransPaymentController extends Controller
             return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
         }
 
+        $reason = isset($validated['reason']) && trim((string) $validated['reason']) !== ''
+            ? trim((string) $validated['reason'])
+            : null;
         $amount = isset($validated['amount']) ? (float) $validated['amount'] : null;
 
         try {
             $result = $this->midtrans->refundReservation(
                 $pemesanan,
-                trim($validated['reason']),
+                $reason,
                 $amount,
+                $request->user('admin')?->id_admin
+            );
+
+            return response()->json($result);
+        } catch (MidtransApiException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->httpStatus);
+        }
+    }
+
+    public function adminRejectRefund(Request $request, string $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'rejection_reason' => ['required', 'string', 'min:3', 'max:500'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan refund wajib diisi.',
+            'rejection_reason.min' => 'Alasan penolakan refund minimal 3 karakter.',
+        ]);
+
+        $pemesanan = $this->resolveReservation($id);
+        if (! $pemesanan) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
+        try {
+            $result = $this->midtrans->rejectRefundRequest(
+                $pemesanan,
+                trim($validated['rejection_reason']),
                 $request->user('admin')?->id_admin
             );
 

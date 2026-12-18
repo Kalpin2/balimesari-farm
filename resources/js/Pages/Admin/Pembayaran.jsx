@@ -18,6 +18,7 @@ const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'O
 
 const TABS = [
     { key: 'menunggu', id: 'pby-tab-menunggu', label: 'Menunggu' },
+    { key: 'refund_requested', id: 'pby-tab-refund-req', label: 'Pengajuan Refund' },
     { key: 'verified', id: 'pby-tab-terverifikasi', label: 'Lunas / Terverifikasi' },
     { key: 'ditolak', id: 'pby-tab-ditolak', label: 'Ditolak / Batal' },
     { key: 'refunded', id: 'pby-tab-refunded', label: 'Refund' },
@@ -28,6 +29,7 @@ const LABEL_STATUS = {
     pending: 'PENDING',
     verified: 'TERVERIFIKASI',
     paid: 'PAID',
+    refund_requested: 'PENGAJUAN REFUND',
     ditolak: 'DITOLAK',
     cancelled: 'CANCELLED',
     expired: 'EXPIRED',
@@ -40,6 +42,7 @@ export function labelStatus(status) {
 
 function badgeClass(status) {
     if (status === 'paid' || status === 'verified') return 'verified';
+    if (status === 'refund_requested') return 'refund-req';
     if (status === 'menunggu' || status === 'pending') return 'menunggu';
     if (status === 'refunded') return 'refunded';
     return 'ditolak';
@@ -47,6 +50,7 @@ function badgeClass(status) {
 
 function tabGroupForStatus(status) {
     if (status === 'menunggu' || status === 'pending') return 'menunggu';
+    if (status === 'refund_requested') return 'refund_requested';
     if (status === 'verified' || status === 'paid') return 'verified';
     if (status === 'refunded') return 'refunded';
     return 'ditolak';
@@ -90,7 +94,7 @@ export function saringStatus(daftar, tabKey) {
 }
 
 export function hitungStatus(daftar) {
-    const hasil = { menunggu: 0, verified: 0, ditolak: 0, refunded: 0 };
+    const hasil = { menunggu: 0, refund_requested: 0, verified: 0, ditolak: 0, refunded: 0 };
     for (const b of daftar) {
         const group = tabGroupForStatus(b.status);
         if (group in hasil) hasil[group] += 1;
@@ -129,6 +133,11 @@ export default function Pembayaran({ pembayaranList }) {
     const [refundAmount, setRefundAmount] = useState('');
     const [refundSubmitting, setRefundSubmitting] = useState(false);
     const [refundNotice, setRefundNotice] = useState(null); // { type: 'success' | 'error', text: string }
+
+    // Reject refund request modal state
+    const [rejectRefundModalOpen, setRejectRefundModalOpen] = useState(false);
+    const [rejectRefundReason, setRejectRefundReason] = useState('');
+    const [rejectRefundSubmitting, setRejectRefundSubmitting] = useState(false);
 
     const hitungan = hitungStatus(sumber);
     const daftar = saringStatus(sumber, tab);
@@ -173,10 +182,16 @@ export default function Pembayaran({ pembayaranList }) {
     }
 
     function bukaModalRefund() {
-        setRefundReason('');
+        setRefundReason(terpilih?.status === 'refund_requested' ? (terpilih.refund_reason || '') : '');
         setRefundAmount('');
         setRefundNotice(null);
         setRefundModalOpen(true);
+    }
+
+    function bukaModalTolakRefund() {
+        setRejectRefundReason('');
+        setRefundNotice(null);
+        setRejectRefundModalOpen(true);
     }
 
     async function kirimRefund(e) {
@@ -184,12 +199,20 @@ export default function Pembayaran({ pembayaranList }) {
         if (!terpilih || refundSubmitting) return;
 
         const cleanReason = refundReason.trim();
-        if (cleanReason.length < 3) {
+        const fallbackReason = (terpilih.refund_reason || '').trim();
+        if (cleanReason === '' && fallbackReason === '') {
             setRefundNotice({ type: 'error', text: 'Alasan refund wajib diisi (minimal 3 karakter).' });
             return;
         }
+        if (cleanReason !== '' && cleanReason.length < 3) {
+            setRefundNotice({ type: 'error', text: 'Alasan refund minimal 3 karakter.' });
+            return;
+        }
 
-        const payload = { reason: cleanReason };
+        const payload = {};
+        if (cleanReason !== '') {
+            payload.reason = cleanReason;
+        }
         const cleanAmount = refundAmount.trim();
         if (cleanAmount !== '') {
             const parsed = Number(cleanAmount);
@@ -223,12 +246,46 @@ export default function Pembayaran({ pembayaranList }) {
         }
     }
 
+    async function kirimTolakRefund(e) {
+        e.preventDefault();
+        if (!terpilih || rejectRefundSubmitting) return;
+
+        const cleanReason = rejectRefundReason.trim();
+        if (cleanReason.length < 3) {
+            setRefundNotice({ type: 'error', text: 'Alasan penolakan refund wajib diisi (minimal 3 karakter).' });
+            return;
+        }
+
+        setRejectRefundSubmitting(true);
+        setRefundNotice(null);
+
+        try {
+            const res = await apiPostJson(`/api/admin/reservations/${terpilih.id_pemesanan}/reject-refund`, {
+                rejection_reason: cleanReason,
+            });
+            setRejectRefundModalOpen(false);
+            setRejectRefundReason('');
+            setRefundNotice({
+                type: 'success',
+                text: res.message || `Pengajuan refund ${terpilih.kode} telah ditolak.`,
+            });
+            router.reload({ only: ['pembayaranList'], preserveScroll: true });
+        } catch (err) {
+            setRefundNotice({
+                type: 'error',
+                text: err.message || 'Gagal menolak pengajuan refund.',
+            });
+        } finally {
+            setRejectRefundSubmitting(false);
+        }
+    }
+
     return (
         <AdminLayout judul="Manajemen pembayaran">
             <div className="pby">
                 <h1 className="adm__h1">Manajemen pembayaran</h1>
                 <p className="pby__sub">
-                    {hitungan.menunggu} menunggu · {hitungan.verified} lunas · {hitungan.refunded} refund
+                    {hitungan.menunggu} menunggu · {hitungan.refund_requested} pengajuan refund · {hitungan.verified} lunas · {hitungan.refunded} refund
                 </p>
 
                 {!isLive ? (
@@ -454,16 +511,32 @@ export default function Pembayaran({ pembayaranList }) {
                                                     <dt>Midtrans Transaction ID</dt>
                                                     <dd className="pby__mono">{terpilih.midtrans_transaction_id || '-'}</dd>
                                                 </div>
+                                                {terpilih.refund_requested_at ? (
+                                                    <div className="pby__dl-row">
+                                                        <dt>Waktu pengajuan refund</dt>
+                                                        <dd>{waktuLengkap(terpilih.refund_requested_at)}</dd>
+                                                    </div>
+                                                ) : null}
                                                 {terpilih.refunded_at ? (
                                                     <div className="pby__dl-row">
-                                                        <dt>Waktu refund</dt>
+                                                        <dt>Waktu refund selesai</dt>
                                                         <dd>{waktuLengkap(terpilih.refunded_at)}</dd>
                                                     </div>
                                                 ) : null}
                                                 {terpilih.refund_reason ? (
                                                     <div className="pby__dl-row">
-                                                        <dt>Alasan refund</dt>
+                                                        <dt>
+                                                            {terpilih.status === 'refund_requested'
+                                                                ? 'Alasan pengajuan refund (user)'
+                                                                : 'Alasan refund'}
+                                                        </dt>
                                                         <dd>{terpilih.refund_reason}</dd>
+                                                    </div>
+                                                ) : null}
+                                                {terpilih.refund_rejected_reason ? (
+                                                    <div className="pby__dl-row">
+                                                        <dt>Alasan penolakan refund terakhir</dt>
+                                                        <dd>{terpilih.refund_rejected_reason}</dd>
                                                     </div>
                                                 ) : null}
                                             </>
@@ -478,7 +551,24 @@ export default function Pembayaran({ pembayaranList }) {
                                     </dl>
 
                                     {isMidtransSelected ? (
-                                        terpilih.status === 'paid' ? (
+                                        terpilih.status === 'refund_requested' ? (
+                                            <div className="pby__aksi">
+                                                <Button
+                                                    variant="danger"
+                                                    type="button"
+                                                    onClick={bukaModalRefund}
+                                                >
+                                                    Setujui Refund
+                                                </Button>
+                                                <Button
+                                                    variant="secondary"
+                                                    type="button"
+                                                    onClick={bukaModalTolakRefund}
+                                                >
+                                                    Tolak Refund
+                                                </Button>
+                                            </div>
+                                        ) : terpilih.status === 'paid' ? (
                                             <div className="pby__aksi">
                                                 <Button
                                                     variant="danger"
@@ -581,9 +671,16 @@ export default function Pembayaran({ pembayaranList }) {
                                 <FormField
                                     id="pby-refund-reason"
                                     name="reason"
-                                    label="Alasan refund (wajib)"
-                                    placeholder="Contoh: Permintaan pembatalan oleh pengunjung / cuaca ekstrem"
-                                    required
+                                    label={
+                                        terpilih.status === 'refund_requested'
+                                            ? 'Alasan refund (opsional — default memakai alasan user)'
+                                            : 'Alasan refund (wajib)'
+                                    }
+                                    placeholder={
+                                        terpilih.refund_reason
+                                        || 'Contoh: Permintaan pembatalan oleh pengunjung / cuaca ekstrem'
+                                    }
+                                    required={terpilih.status !== 'refund_requested'}
                                     value={refundReason}
                                     onChange={(e) => setRefundReason(e.target.value)}
                                 />
@@ -605,6 +702,62 @@ export default function Pembayaran({ pembayaranList }) {
                                         variant="secondary"
                                         disabled={refundSubmitting}
                                         onClick={() => setRefundModalOpen(false)}
+                                    >
+                                        Batal
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                ) : null}
+
+                {rejectRefundModalOpen && terpilih ? (
+                    <div
+                        className="pby__modal-backdrop"
+                        role="presentation"
+                        onClick={() => !rejectRefundSubmitting && setRejectRefundModalOpen(false)}
+                    >
+                        <div
+                            className="pby__modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="pby-reject-refund-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <h2 id="pby-reject-refund-title" className="pby__modal-title">
+                                Tolak Pengajuan Refund {terpilih.kode}
+                            </h2>
+                            <p className="pby__modal-desc">
+                                Status pembayaran akan dikembalikan menjadi <strong>PAID</strong> dan e-tiket pengunjung tetap aktif.
+                                Alasan penolakan akan ditampilkan ke pengunjung di halaman Cek Status.
+                            </p>
+
+                            {refundNotice?.type === 'error' ? (
+                                <p className="ui-flash ui-flash--error" role="alert">
+                                    <Icon name="alert" size={16} />
+                                    {refundNotice.text}
+                                </p>
+                            ) : null}
+
+                            <form onSubmit={kirimTolakRefund} className="pby__modal-form">
+                                <FormField
+                                    id="pby-reject-refund-reason"
+                                    name="rejection_reason"
+                                    label="Alasan penolakan refund (wajib)"
+                                    placeholder="Contoh: Pengajuan melewati batas waktu H-1 kunjungan."
+                                    required
+                                    value={rejectRefundReason}
+                                    onChange={(e) => setRejectRefundReason(e.target.value)}
+                                />
+                                <div className="pby__aksi">
+                                    <Button type="submit" variant="danger" disabled={rejectRefundSubmitting}>
+                                        {rejectRefundSubmitting ? 'Menolak Pengajuan...' : 'Tolak Pengajuan Refund'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        disabled={rejectRefundSubmitting}
+                                        onClick={() => setRejectRefundModalOpen(false)}
                                     >
                                         Batal
                                     </Button>

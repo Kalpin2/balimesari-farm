@@ -5748,3 +5748,49 @@ td.num {
     display: grid;
     gap: 0.9rem;
 }
+
+.pby__badge--refund-req,
+.cek2__badge--refund-req {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border-color: var(--warn-border);
+}
+
+.cek2__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.cek2__refund-info {
+    margin: 0.85rem 0 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-ctrl);
+    border: var(--border-width) solid var(--border);
+    background: var(--surface-2);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-body);
+}
+
+.cek2__refund-info--pending {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+}
+
+.cek2__refund-info--rejected {
+    border-color: var(--danger-border);
+    background: var(--danger-bg);
+}
+
+.cek2__refund-title {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.cek2__refund-text,
+.cek2__refund-reason {
+    margin: 0.2rem 0 0;
+    color: var(--text);
+}

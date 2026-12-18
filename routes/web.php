@@ -76,9 +76,15 @@ Route::prefix('api')->group(function () {
     Route::post('/reservations/{id}/cancel', [MidtransPaymentController::class, 'cancel'])
         ->middleware('throttle:15,1,midtrans-cancel')
         ->name('api.reservations.cancel');
+    Route::post('/reservations/{id}/request-refund', [MidtransPaymentController::class, 'requestRefund'])
+        ->middleware('throttle:15,1,midtrans-refund-request')
+        ->name('api.reservations.request-refund');
     Route::post('/admin/reservations/{id}/refund', [MidtransPaymentController::class, 'adminRefund'])
         ->middleware('auth:admin')
         ->name('api.admin.reservations.refund');
+    Route::post('/admin/reservations/{id}/reject-refund', [MidtransPaymentController::class, 'adminRejectRefund'])
+        ->middleware('auth:admin')
+        ->name('api.admin.reservations.reject-refund');
 });
 
 Route::middleware('guest:admin')->group(function () {
