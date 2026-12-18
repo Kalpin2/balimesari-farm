@@ -6064,3 +6064,828 @@ td.num {
     flex: 1 1 280px;
     max-width: 380px;
 }
+
+/* ==========================================================================
+   QA Bug Fixes & Visual Elevation (Reservasi, Chip Contrast, Admin Hub, Charts)
+   ========================================================================== */
+
+/* 1. Fix Reservasi Step 2 left-column overflow (fieldset min-inline-size bug) */
+.rsv__form,
+.rsv__card,
+.rsv__sesi-fieldset {
+    min-width: 0;
+    min-inline-size: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.rsv__sesi-fieldset {
+    width: 100%;
+    overflow: hidden;
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.rsv__date-pills {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.rsv__sesi-grid {
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+    .rsv__sesi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 2. High-Contrast WCAG AA Snap Payment Chips (Light + Dark) */
+.pby2__snap-chip {
+    color: #14532d;
+    background: #dcfce7;
+    border-color: #86efac;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .pby2__snap-chip {
+        color: #bbf7d0;
+        background: rgba(34, 197, 94, 0.16);
+        border-color: rgba(74, 222, 128, 0.48);
+    }
+}
+
+:root[data-theme="dark"] .pby2__snap-chip {
+    color: #bbf7d0;
+    background: rgba(34, 197, 94, 0.16);
+    border-color: rgba(74, 222, 128, 0.48);
+}
+
+/* 3. Clean Non-Competing Admin Topbar Breadcrumb (eliminates doubled/overlapped H1) */
+.adm__bar {
+    background: var(--surface-elevated);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.adm__crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.adm__crumb-cur {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* 4. Calendar-First Admin Jadwal Hub */
+.jdw-hub {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.jdw-hub__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.jdw-hub__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.jdw-hub__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .jdw-hub__grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+    }
+}
+
+.jdw-cal-card,
+.jdw-detail-card {
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+}
+
+.jdw-cal-card__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.jdw-cal-card__month {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.jdw-cal-nav {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    cursor: pointer;
+}
+
+.jdw-cal-nav:hover {
+    border-color: var(--primary);
+}
+
+.jdw-cal__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+}
+
+.jdw-cal__weekday {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.25rem 0;
+}
+
+.jdw-cal__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.jdw-cal__blank {
+    min-height: 62px;
+}
+
+.jdw-cal__cell {
+    width: 100%;
+    min-height: 62px;
+    padding: 0.45rem 0.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    border-radius: var(--radius-ctrl);
+    border: var(--border-width) solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.jdw-cal__cell:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.jdw-cal__cell--avail {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+}
+
+.jdw-cal__cell--almost {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+}
+
+.jdw-cal__cell--full {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+}
+
+.jdw-cal__cell--empty {
+    background: transparent;
+    border-style: dashed;
+    color: var(--text-muted);
+}
+
+.jdw-cal__cell--selected {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    box-shadow: var(--shadow-xs);
+}
+
+.jdw-cal__cell--today .jdw-cal__num {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.jdw-cal__num {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.jdw-cal__meta {
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+
+.jdw-cal__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.1rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: var(--border-width) solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.jdw-cal__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.jdw-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    border: 1px solid transparent;
+}
+
+.jdw-dot--avail { background: var(--ok); }
+.jdw-dot--almost { background: var(--warn); }
+.jdw-dot--full { background: var(--danger); }
+.jdw-dot--empty { background: transparent; border-color: var(--text-muted); }
+
+.jdw-detail-card {
+    display: grid;
+    gap: 1rem;
+}
+
+.jdw-detail-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.jdw-detail-card__date {
+    margin: 0.15rem 0 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.jdw-detail-card__pill {
+    padding: 0.25rem 0.65rem;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: var(--radius-pill);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+:root[data-theme="dark"] .jdw-detail-card__pill {
+    color: #bbf7d0;
+    background: rgba(34, 197, 94, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .jdw-detail-card__pill {
+        color: #bbf7d0;
+        background: rgba(34, 197, 94, 0.16);
+    }
+}
+
+.jdw-detail-card__occ {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-ctrl);
+}
+
+.jdw-detail-card__occ-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.jdw-detail-card__occ-row strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.jdw-bar {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.jdw-bar--sm {
+    height: 6px;
+}
+
+.jdw-bar__fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #16a34a, #22c55e);
+    transition: width 0.25s ease;
+}
+
+.jdw-detail-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.jdw-inline-form {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.95rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+}
+
+.jdw-inline-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.65rem;
+}
+
+.jdw-sesi-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.jdw-sesi-item {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.85rem 0.95rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-ctrl);
+}
+
+.jdw-sesi-item__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.jdw-sesi-item__paket {
+    margin: 0;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.jdw-sesi-item__jam {
+    margin: 0.1rem 0 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.jdw-sesi-item__occ {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.jdw-sesi-item__aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-top: 0.35rem;
+    border-top: var(--border-width) solid var(--border-subtle);
+}
+
+.pby__modal--wide {
+    max-width: 600px;
+}
+
+/* 5. Elevated Dark-Botanical Admin Dashboard */
+.dsh-v2 {
+    display: grid;
+    gap: 1.4rem;
+}
+
+.dsh-v2__hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.dsh-v2__hero-aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.dsh-v2__kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+}
+
+.dsh-kpi {
+    padding: 1.15rem 1.2rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-top: 3px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: 0.35rem;
+}
+
+.dsh-kpi--primary { border-top-color: var(--primary); }
+.dsh-kpi--ok { border-top-color: var(--ok); }
+.dsh-kpi--warn { border-top-color: var(--warn); }
+
+.dsh-kpi__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.dsh-kpi__label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.dsh-kpi__ico {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--primary);
+}
+
+.dsh-kpi__val {
+    margin: 0.15rem 0 0;
+    font-family: var(--font-heading);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.dsh-kpi__sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.dsh-v2__split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+}
+
+@media (min-width: 960px) {
+    .dsh-v2__split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.dsh-panel {
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.dsh-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.dsh-panel__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.dsh-panel__tag {
+    padding: 0.2rem 0.6rem;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text-muted);
+}
+
+.dsh-action-list,
+.dsh-occ-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.dsh-action-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-ctrl);
+}
+
+.dsh-action-item--alert {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+}
+
+.dsh-action-item__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.dsh-action-item__desc {
+    margin: 0.15rem 0 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.dsh-occ-item {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.65rem 0.85rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-ctrl);
+}
+
+.dsh-occ-item__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.dsh-occ-item__nums {
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
+}
+
+.dsh-occ-item__meta {
+    margin: 0 0 0.2rem;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* 6. Upgraded Laporan Period Switcher & Interactive SVG Chart */
+.lpr__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.lpr__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+}
+
+.lpr__mode-tabs {
+    display: inline-flex;
+    padding: 0.25rem;
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    gap: 0.2rem;
+}
+
+.lpr__mode-tab {
+    padding: 0.45rem 0.9rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: calc(var(--radius-ctrl) - 2px);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+}
+
+.lpr__mode-tab--on {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.lpr__year-pill {
+    padding: 0.4rem 0.85rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+}
+
+.lpr__kartu--accent {
+    border-top: 3px solid var(--primary);
+}
+
+.lpr__grafik-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.lpr__metric-toggle {
+    display: inline-flex;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    overflow: hidden;
+}
+
+.lpr__metric-btn {
+    padding: 0.35rem 0.75rem;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 0;
+    cursor: pointer;
+}
+
+.lpr__metric-btn--on {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.lpr-svg-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 0.25rem;
+}
+
+.lpr-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+.lpr-svg__grid {
+    stroke: var(--border);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+}
+
+.lpr-svg__y,
+.lpr-svg__x {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-family: var(--font-body);
+}
+
+.lpr-svg__x--on {
+    fill: var(--text);
+    font-weight: 700;
+}
+
+.lpr-svg__val {
+    fill: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lpr-svg__col {
+    cursor: pointer;
+    outline: none;
+}
+
+.lpr-svg__hover {
+    fill: transparent;
+    transition: fill 0.15s ease;
+}
+
+.lpr-svg__hover--on {
+    fill: color-mix(in oklch, var(--primary-soft) 40%, transparent);
+}
+
+.lpr-svg__bar {
+    transition: opacity 0.15s ease, transform 0.2s ease;
+}
+
+.lpr-tooltip {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    z-index: 10;
+    min-width: 175px;
+    padding: 0.65rem 0.85rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-ctrl);
+    box-shadow: var(--shadow-md);
+    pointer-events: none;
+    display: grid;
+    gap: 0.25rem;
+}
+
+.lpr-tooltip__title {
+    margin: 0 0 0.15rem;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    border-bottom: var(--border-width) solid var(--border-subtle);
+    padding-bottom: 0.25rem;
+}
+
+.lpr-tooltip__row {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.lpr-tooltip__row strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}

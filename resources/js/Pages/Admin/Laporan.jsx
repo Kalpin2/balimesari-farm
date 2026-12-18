@@ -8,10 +8,7 @@ import PAKET from '../../mock/paket';
 import JADWAL from '../../mock/jadwal';
 
 /*
- * H09 + B07 — Laporan Admin.
- * Saat menerima prop laporan dari Laravel/Inertia, menampilkan agregasi real
- * pendapatan, pemesanan, rekap per paket, dan ekspor CSV aman.
- * Tanpa prop server (uji SSR), fallback ke data mock/ untuk 100% kompatibilitas h09.
+ * H09 + B07 — Laporan Admin (Interactive SVG Chart + Mingguan / Bulanan / Tahunan).
  */
 const BULAN_PANJANG = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -21,6 +18,12 @@ const BULAN_PANJANG = [
 const BULAN_PENDEK = [
     'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+const MODE_TABS = [
+    { key: 'mingguan', label: 'Per Minggu' },
+    { key: 'bulanan', label: 'Per Bulan' },
+    { key: 'tahunan', label: 'Per Tahun' },
 ];
 
 export function periodeDari(iso) {
@@ -53,22 +56,23 @@ export function ringkas(daftar) {
     for (const p of daftar) {
         pengunjung += Number(p.jumlah_pengunjung) || 0;
     }
-    return { reservasi: daftar.length, pengunjung };
+    return { reservasi: daftar.length, pengunjung, pendapatan: 0 };
 }
 
 export function perMinggu(daftar) {
     const hasil = [
-        { label: 'Minggu 1', n: 0 },
-        { label: 'Minggu 2', n: 0 },
-        { label: 'Minggu 3', n: 0 },
-        { label: 'Minggu 4', n: 0 },
+        { label: 'Minggu 1', n: 0, pengunjung: 0, pendapatan: 0 },
+        { label: 'Minggu 2', n: 0, pengunjung: 0, pendapatan: 0 },
+        { label: 'Minggu 3', n: 0, pengunjung: 0, pendapatan: 0 },
+        { label: 'Minggu 4', n: 0, pengunjung: 0, pendapatan: 0 },
     ];
     for (const p of daftar) {
         const hari = Number(String(p.tanggal_pemesanan || '').slice(8, 10));
-        if (hari >= 1 && hari <= 7) hasil[0].n += 1;
-        else if (hari >= 8 && hari <= 14) hasil[1].n += 1;
-        else if (hari >= 15 && hari <= 21) hasil[2].n += 1;
-        else if (hari >= 22 && hari <= 31) hasil[3].n += 1;
+        const idx = hari <= 7 ? 0 : hari <= 14 ? 1 : hari <= 21 ? 2 : 3;
+        if (hari >= 1 && hari <= 31) {
+            hasil[idx].n += 1;
+            hasil[idx].pengunjung += Number(p.jumlah_pengunjung) || 0;
+        }
     }
     return hasil;
 }
@@ -89,6 +93,7 @@ export function perPaket(daftar) {
             nama_paket: namaPaket,
             reservasi: 0,
             pengunjung: 0,
+            pendapatan: 0,
         };
         entri.reservasi += 1;
         entri.pengunjung += Number(p.jumlah_pengunjung) || 0;
@@ -117,91 +122,309 @@ function formatPendapatan(nilai) {
     return `Rp${Math.round(angka).toLocaleString('id-ID')}`;
 }
 
+function formatRingkasRp(nilai) {
+    const n = Number(nilai) || 0;
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}jt`;
+    if (n >= 1_000) return `${Math.round(n / 1_000)}rb`;
+    return String(Math.round(n));
+}
+
+function niceMax(rawMax, isCurrency) {
+    if (rawMax <= 0) return isCurrency ? 100000 : 4;
+    if (!isCurrency) {
+        return Math.max(4, Math.ceil(rawMax / 4) * 4);
+    }
+    const mag = 10 ** Math.floor(Math.log10(rawMax));
+    const norm = rawMax / mag;
+    const step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+    return step * mag;
+}
+
 const DAFTAR_PERIODE = Array.from(
     new Set(PEMESANAN.map((p) => periodeDari(p.tanggal_pemesanan)).filter(Boolean)),
 ).sort((a, b) => b.localeCompare(a));
 
+function InteractiveReportChart({ series, metric, isLive }) {
+    const [activeIdx, setActiveIdx] = useState(null);
+
+    const isCurrency = metric === 'pendapatan';
+    const values = series.map((item) => (isCurrency ? Number(item.pendapatan || 0) : Number(item.n || 0)));
+    const rawMax = Math.max(0, ...values);
+    const yMax = niceMax(rawMax, isCurrency);
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => Math.round(yMax * r));
+
+    // SVG coordinate space
+    const W = 760;
+    const H = 270;
+    const padL = isCurrency ? 58 : 38;
+    const padR = 20;
+    const padT = 18;
+    const padB = 38;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const count = Math.max(1, series.length);
+    const slotW = plotW / count;
+    const barW = Math.min(48, Math.max(16, slotW * 0.52));
+
+    const hovered = activeIdx !== null ? series[activeIdx] : null;
+    const tooltipLeftPct = activeIdx !== null
+        ? Math.min(82, Math.max(18, ((padL + activeIdx * slotW + slotW / 2) / W) * 100))
+        : 50;
+
+    return (
+        <div className="lpr-svg-wrap" onMouseLeave={() => setActiveIdx(null)}>
+            {hovered ? (
+                <div
+                    className="lpr-tooltip"
+                    style={{ left: `${tooltipLeftPct}%` }}
+                    role="status"
+                >
+                    <p className="lpr-tooltip__title">{hovered.label}</p>
+                    <p className="lpr-tooltip__row">
+                        <span>Pemesanan</span>
+                        <strong>{hovered.n}</strong>
+                    </p>
+                    <p className="lpr-tooltip__row">
+                        <span>Pengunjung</span>
+                        <strong>{hovered.pengunjung ?? 0} orang</strong>
+                    </p>
+                    {isLive ? (
+                        <p className="lpr-tooltip__row">
+                            <span>Pendapatan</span>
+                            <strong>{formatPendapatan(hovered.pendapatan)}</strong>
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
+
+            <svg
+                className="lpr-svg"
+                viewBox={`0 0 ${W} ${H}`}
+                role="img"
+                aria-label={`Grafik ${isCurrency ? 'pendapatan' : 'pemesanan'}`}
+            >
+                <defs>
+                    <linearGradient id="bmfBarGreen" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#34d399" />
+                        <stop offset="100%" stopColor="#15803d" />
+                    </linearGradient>
+                    <linearGradient id="bmfBarGold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#facc15" />
+                        <stop offset="100%" stopColor="#ca8a04" />
+                    </linearGradient>
+                </defs>
+
+                {/* Horizontal Gridlines & Y-Axis Labels */}
+                {ticks.map((tick) => {
+                    const y = padT + plotH - (yMax > 0 ? (tick / yMax) * plotH : 0);
+                    return (
+                        <g key={tick}>
+                            <line
+                                x1={padL}
+                                y1={y}
+                                x2={W - padR}
+                                y2={y}
+                                className="lpr-svg__grid"
+                            />
+                            <text
+                                x={padL - 10}
+                                y={y + 4}
+                                textAnchor="end"
+                                className="lpr-svg__y"
+                            >
+                                {isCurrency ? formatRingkasRp(tick) : tick}
+                            </text>
+                        </g>
+                    );
+                })}
+
+                {/* Bars & X-Axis Labels */}
+                {series.map((item, idx) => {
+                    const val = values[idx];
+                    const h = yMax > 0 ? Math.max(val > 0 ? 4 : 0, (val / yMax) * plotH) : 0;
+                    const xCenter = padL + idx * slotW + slotW / 2;
+                    const xBar = xCenter - barW / 2;
+                    const yBar = padT + plotH - h;
+                    const isPeak = rawMax > 0 && val === rawMax;
+                    const isActive = activeIdx === idx;
+
+                    return (
+                        <g
+                            key={item.label}
+                            className="lpr-svg__col"
+                            tabIndex={0}
+                            onMouseEnter={() => setActiveIdx(idx)}
+                            onFocus={() => setActiveIdx(idx)}
+                            onBlur={() => setActiveIdx(null)}
+                        >
+                            {/* Hover hit area */}
+                            <rect
+                                x={padL + idx * slotW}
+                                y={padT}
+                                width={slotW}
+                                height={plotH}
+                                className={`lpr-svg__hover${isActive ? ' lpr-svg__hover--on' : ''}`}
+                                rx="6"
+                            />
+
+                            {/* Rounded data bar */}
+                            <rect
+                                x={xBar}
+                                y={yBar}
+                                width={barW}
+                                height={h}
+                                rx="6"
+                                fill={isPeak ? 'url(#bmfBarGold)' : 'url(#bmfBarGreen)'}
+                                opacity={activeIdx === null || isActive ? 1 : 0.6}
+                                className="lpr-svg__bar"
+                            />
+
+                            {/* Value label above bar if space */}
+                            {val > 0 ? (
+                                <text
+                                    x={xCenter}
+                                    y={Math.max(padT + 10, yBar - 6)}
+                                    textAnchor="middle"
+                                    className="lpr-svg__val"
+                                >
+                                    {isCurrency ? formatRingkasRp(val) : val}
+                                </text>
+                            ) : null}
+
+                            {/* X-Axis label */}
+                            <text
+                                x={xCenter}
+                                y={H - 12}
+                                textAnchor="middle"
+                                className={`lpr-svg__x${isActive ? ' lpr-svg__x--on' : ''}`}
+                            >
+                                {item.label}
+                            </text>
+                        </g>
+                    );
+                })}
+            </svg>
+        </div>
+    );
+}
+
 export default function Laporan({ laporan }) {
     const isLive = Boolean(laporan);
     const [periodeMock, setPeriodeMock] = useState(DAFTAR_PERIODE[0] ?? '');
+    const [metric, setMetric] = useState('pemesanan'); // 'pemesanan' | 'pendapatan'
 
+    const mode = isLive ? (laporan.mode || 'mingguan') : 'mingguan';
     const daftarPeriode = isLive ? laporan.daftarPeriode : DAFTAR_PERIODE;
     const periode = isLive ? laporan.periodeAktif : periodeMock;
+    const daftarTahun = isLive ? (laporan.daftarTahun || [String(new Date().getFullYear())]) : [];
+    const tahunAktif = isLive ? (laporan.tahunAktif || daftarTahun[0] || '') : '';
+
     const daftarMock = pemesananPeriode(PEMESANAN, periodeMock);
     const labelPeriode = bulanLabel(periode);
 
     const total = isLive ? laporan.summary : ringkas(daftarMock);
-    const mingguan = isLive ? laporan.mingguan : perMinggu(daftarMock);
-    const persen = persenBatang(mingguan);
-    const maksMinggu = Math.max(0, ...mingguan.map((m) => m.n));
+    const chartSeries = isLive ? (laporan.chartSeries || laporan.mingguan || []) : perMinggu(daftarMock);
     const rekap = isLive ? laporan.rekapPaket : perPaket(daftarMock);
-    const labelGrafik = `Pemesanan per minggu: ${mingguan.map((m) => `${m.label} ${m.n}`).join(', ')}`;
+
+    const subtitle = mode === 'bulanan'
+        ? `Tahun ${tahunAktif}`
+        : mode === 'tahunan'
+            ? 'Perbandingan antar tahun'
+            : labelPeriode.judul;
+
+    function gantiMode(nextMode) {
+        if (!isLive) return;
+        const params = { mode: nextMode };
+        if (nextMode === 'mingguan' && periode) params.periode = periode;
+        if (nextMode === 'bulanan' && tahunAktif) params.tahun = tahunAktif;
+        router.get('/admin/laporan', params, { preserveScroll: true });
+    }
 
     function pilihPeriode(val) {
         if (!isLive) {
             setPeriodeMock(val);
             return;
         }
-        router.visit(`/admin/laporan?periode=${encodeURIComponent(val)}`);
+        router.get('/admin/laporan', { mode: 'mingguan', periode: val }, { preserveScroll: true });
+    }
+
+    function pilihTahun(val) {
+        if (!isLive) return;
+        router.get('/admin/laporan', { mode: 'bulanan', tahun: val }, { preserveScroll: true });
     }
 
     return (
         <AdminLayout judul="Laporan">
             <div className="lpr">
-                <h1 className="adm__h1">Laporan</h1>
-                <p className="lpr__sub">Rekap kunjungan &amp; pendapatan · {labelPeriode.judul}</p>
+                <header className="lpr__top">
+                    <div>
+                        <h1 className="adm__h1">Laporan &amp; Analitik</h1>
+                        <p className="lpr__sub">Rekap kunjungan &amp; pendapatan bersih · {subtitle}</p>
+                    </div>
+                    {isLive ? (
+                        <a href={laporan.exportUrl} className="ui-btn ui-btn--primary">
+                            Unduh CSV
+                        </a>
+                    ) : null}
+                </header>
+
                 {!isLive ? (
                     <p className="lpr__note">
                         [CONTOH] Angka di halaman ini dihitung dari data dummy resources/js/mock/ — belum terhubung ke basis data.
                     </p>
                 ) : null}
 
-                <div className="lpr__bar">
-                    <div className="lpr__filter">
-                        <label className="sr-only" htmlFor="lpr-periode">Periode laporan</label>
-                        <select
-                            id="lpr-periode"
-                            className="lpr__select"
-                            value={periode}
-                            onChange={(e) => pilihPeriode(e.target.value)}
-                        >
-                            {daftarPeriode.map((p) => (
-                                <option key={p} value={p}>{bulanLabel(p).rentang}</option>
-                            ))}
-                        </select>
+                {/* Period Mode Switcher + Contextual Filter */}
+                <div className="lpr__controls">
+                    <div className="lpr__mode-tabs" role="tablist" aria-label="Mode periode laporan">
+                        {MODE_TABS.map((t) => (
+                            <button
+                                key={t.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={mode === t.key}
+                                className={`lpr__mode-tab${mode === t.key ? ' lpr__mode-tab--on' : ''}`}
+                                onClick={() => gantiMode(t.key)}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
                     </div>
 
-                    <div className="lpr__ekspor">
-                        {isLive ? (
-                            <a href={laporan.exportUrl} className="ui-btn ui-btn--primary">
-                                Unduh CSV
-                            </a>
-                        ) : (
-                            <>
-                                <Button
-                                    variant="secondary"
-                                    disabled
-                                    aria-disabled="true"
-                                    aria-describedby="lpr-ekspor-hint"
-                                >
-                                    Ekspor PDF
-                                </Button>
-                                <Button
-                                    variant="primary"
-                                    disabled
-                                    aria-disabled="true"
-                                    aria-describedby="lpr-ekspor-hint"
-                                >
-                                    Ekspor Excel
-                                </Button>
-                                <span id="lpr-ekspor-hint" className="sr-only">
-                                    Mode prototipe — ekspor belum tersedia.
-                                </span>
-                            </>
-                        )}
-                    </div>
+                    {mode === 'mingguan' ? (
+                        <div className="lpr__filter">
+                            <label className="sr-only" htmlFor="lpr-periode">Bulan laporan</label>
+                            <select
+                                id="lpr-periode"
+                                className="lpr__select"
+                                value={periode}
+                                onChange={(e) => pilihPeriode(e.target.value)}
+                            >
+                                {daftarPeriode.map((p) => (
+                                    <option key={p} value={p}>{bulanLabel(p).rentang}</option>
+                                ))}
+                            </select>
+                        </div>
+                    ) : mode === 'bulanan' ? (
+                        <div className="lpr__filter">
+                            <label className="sr-only" htmlFor="lpr-tahun">Tahun laporan</label>
+                            <select
+                                id="lpr-tahun"
+                                className="lpr__select"
+                                value={tahunAktif}
+                                onChange={(e) => pilihTahun(e.target.value)}
+                            >
+                                {daftarTahun.map((y) => (
+                                    <option key={y} value={y}>Tahun {y}</option>
+                                ))}
+                            </select>
+                        </div>
+                    ) : (
+                        <span className="lpr__year-pill">Semua tahun tercatat</span>
+                    )}
                 </div>
 
+                {/* Summary KPI Cards */}
                 <div className="lpr__kartu-grid">
                     <div className="lpr__kartu">
                         <p className="lpr__kartu-label">Total pemesanan</p>
@@ -209,44 +432,64 @@ export default function Laporan({ laporan }) {
                     </div>
                     <div className="lpr__kartu">
                         <p className="lpr__kartu-label">Total pengunjung</p>
-                        <p className="lpr__kartu-nilai">{total.pengunjung}</p>
+                        <p className="lpr__kartu-nilai">{total.pengunjung} orang</p>
                     </div>
-                    <div className="lpr__kartu">
-                        <p className="lpr__kartu-label">Pendapatan</p>
+                    <div className="lpr__kartu lpr__kartu--accent">
+                        <p className="lpr__kartu-label">Pendapatan bersih</p>
                         <p className="lpr__kartu-nilai">
                             {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
                         </p>
                     </div>
                 </div>
 
+                {/* Interactive SVG Chart */}
                 <section className="lpr__grafik">
-                    <h2 className="lpr__label">PEMESANAN PER MINGGU</h2>
-                    <div className="lpr__grafik-head">
-                        <p className="lpr__nilai">{total.reservasi} pemesanan</p>
-                        <p className="lpr__periode">{labelPeriode.judul}</p>
+                    <div className="lpr__grafik-top">
+                        <div>
+                            <h2 className="lpr__label">
+                                {mode === 'bulanan'
+                                    ? `TREN BULANAN · ${tahunAktif}`
+                                    : mode === 'tahunan'
+                                        ? 'PERBANDINGAN TAHUNAN'
+                                        : `TREN MINGGUAN · ${labelPeriode.judul.toUpperCase()}`}
+                            </h2>
+                            <p className="lpr__nilai">
+                                {metric === 'pendapatan' && isLive
+                                    ? formatPendapatan(total.pendapatan)
+                                    : `${total.reservasi} pemesanan`}
+                            </p>
+                        </div>
+
+                        {isLive ? (
+                            <div className="lpr__metric-toggle" role="group" aria-label="Pilih metrik grafik">
+                                <button
+                                    type="button"
+                                    className={`lpr__metric-btn${metric === 'pemesanan' ? ' lpr__metric-btn--on' : ''}`}
+                                    aria-pressed={metric === 'pemesanan'}
+                                    onClick={() => setMetric('pemesanan')}
+                                >
+                                    Pemesanan
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`lpr__metric-btn${metric === 'pendapatan' ? ' lpr__metric-btn--on' : ''}`}
+                                    aria-pressed={metric === 'pendapatan'}
+                                    onClick={() => setMetric('pendapatan')}
+                                >
+                                    Pendapatan
+                                </button>
+                            </div>
+                        ) : null}
                     </div>
 
-                    <div className="lpr__chart" role="img" aria-label={labelGrafik}>
-                        {mingguan.map((m, i) => {
-                            const tertinggi = maksMinggu > 0 && m.n === maksMinggu;
-                            return (
-                                <div className="lpr__bar" key={m.label}>
-                                    <span className="lpr__bar-n">{m.n}</span>
-                                    <span className="lpr__bar-wadah">
-                                        {/* Satu-satunya style= yang diizinkan (§3.6): tinggi batang berasal dari data dinamis (compositor scaleY). */}
-                                        <span
-                                            className={`lpr__bar-isi${tertinggi ? ' lpr__bar-isi--maks' : ''}`}
-                                            style={{ transform: `scaleY(${Math.max(0.015, (persen[i] || 0) / 100)})` }}
-                                        />
-                                    </span>
-                                    <span className="lpr__bar-label">{m.label}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                    <p className="lpr__catatan">Batang kuning = minggu dengan pemesanan terbanyak.</p>
+                    <InteractiveReportChart series={chartSeries} metric={metric} isLive={isLive} />
+
+                    <p className="lpr__catatan">
+                        Arahkan kursor atau fokus ke batang grafik untuk detail pemesanan, pengunjung, dan pendapatan. Batang emas menandai periode tertinggi. Transaksi refund/batal dikecualikan dari pendapatan.
+                    </p>
                 </section>
 
+                {/* Rekap per Paket */}
                 <section className="lpr__tabel-blok">
                     <div className="lpr__tabel-head">
                         <h2 className="lpr__label">REKAP PER PAKET</h2>
@@ -260,12 +503,6 @@ export default function Laporan({ laporan }) {
                             <caption className="sr-only">
                                 {isLive ? 'Rekap pemesanan per paket' : 'Rekap pemesanan per paket [CONTOH]'}
                             </caption>
-                            <colgroup>
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                            </colgroup>
                             <thead>
                                 <tr>
                                     <th scope="col">PAKET</th>
@@ -301,7 +538,7 @@ export default function Laporan({ laporan }) {
 
                 <footer className="lpr__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
+                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH]'}</span>
                 </footer>
             </div>
         </AdminLayout>
