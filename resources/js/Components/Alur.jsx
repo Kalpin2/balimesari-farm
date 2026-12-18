@@ -64,7 +64,7 @@ const LANGKAH_LIVE = [
     LANGKAH_MOCK[2],
     {
         ...LANGKAH_MOCK[3],
-        isi: 'Setelah kode booking terbit, pilih metode pembayaran (Transfer Bank, QRIS, atau Bayar di Lokasi) dan unggah bukti transaksi untuk diverifikasi admin.',
+        isi: 'Setelah kode booking terbit, selesaikan pembayaran instan via Midtrans Snap (QRIS, Virtual Account, GoPay, ShopeePay, atau Kartu). Status terverifikasi otomatis dan e-tiket langsung terbit.',
     },
     LANGKAH_MOCK[4],
 ];

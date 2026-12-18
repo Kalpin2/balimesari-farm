@@ -119,9 +119,11 @@ export default function Pembayaran({ pembayaranList }) {
     const sumber = isLive ? pembayaranList : PEMBAYARAN;
 
     const [tab, setTab] = useState('menunggu');
+    const [kueri, setKueri] = useState('');
+    const rowKey = (b) => b.id_pemesanan ?? b.id_pembayaran;
     const [terpilihId, setTerpilihId] = useState(() => {
         const awal = saringStatus(sumber, 'menunggu');
-        return awal.length ? awal[0].id_pembayaran : null;
+        return awal.length ? rowKey(awal[0]) : null;
     });
     const [memproses, setMemproses] = useState(false);
     const [alasanTolak, setAlasanTolak] = useState('');
@@ -139,10 +141,25 @@ export default function Pembayaran({ pembayaranList }) {
     const [rejectRefundReason, setRejectRefundReason] = useState('');
     const [rejectRefundSubmitting, setRejectRefundSubmitting] = useState(false);
 
-    const hitungan = hitungStatus(sumber);
-    const daftar = saringStatus(sumber, tab);
+    const kueriBersih = kueri.trim().toLowerCase();
+    const sumberTersaring = kueriBersih
+        ? sumber.filter((b) => [
+            b.kode,
+            b.pemesan,
+            b.email,
+            b.no_hp,
+            b.instansi,
+            b.paket,
+            b.midtrans_order_id,
+            b.midtrans_transaction_id,
+            b.tiket_nomor,
+        ].filter(Boolean).some((v) => String(v).toLowerCase().includes(kueriBersih)))
+        : sumber;
+
+    const hitungan = hitungStatus(sumberTersaring);
+    const daftar = saringStatus(sumberTersaring, tab);
     const tabAktif = TABS.find((t) => t.key === tab) ?? TABS[0];
-    const terpilih = daftar.find((b) => b.id_pembayaran === terpilihId) ?? daftar[0] ?? null;
+    const terpilih = daftar.find((b) => rowKey(b) === terpilihId) ?? daftar[0] ?? null;
     const infoTerpilih = terpilih
         ? (isLive
             ? { nama: terpilih.pemesan, jumlah: terpilih.jumlah_pengunjung }
@@ -155,8 +172,8 @@ export default function Pembayaran({ pembayaranList }) {
         setTab(key);
         setGambarGagal(false);
         setAlasanTolak('');
-        const baru = saringStatus(sumber, key);
-        setTerpilihId(baru.length ? baru[0].id_pembayaran : null);
+        const baru = saringStatus(sumberTersaring, key);
+        setTerpilihId(baru.length ? rowKey(baru[0]) : null);
     }
 
     function pilihItem(id) {
@@ -167,7 +184,7 @@ export default function Pembayaran({ pembayaranList }) {
     }
 
     function jalankanAksi(aksi) {
-        if (!isLive || !terpilih || memproses || isMidtransSelected) return;
+        if (!isLive || !terpilih || !terpilih.id_pembayaran || memproses || isMidtransSelected) return;
 
         router.visit(`/admin/pembayaran/${terpilih.id_pembayaran}/${aksi}`, {
             method: 'post',
@@ -281,9 +298,9 @@ export default function Pembayaran({ pembayaranList }) {
     }
 
     return (
-        <AdminLayout judul="Manajemen pembayaran">
+        <AdminLayout judul="Reservasi & Pembayaran">
             <div className="pby">
-                <h1 className="adm__h1">Manajemen pembayaran</h1>
+                <h1 className="adm__h1">Reservasi &amp; Pembayaran</h1>
                 <p className="pby__sub">
                     {hitungan.menunggu} menunggu · {hitungan.refund_requested} pengajuan refund · {hitungan.verified} lunas · {hitungan.refunded} refund
                 </p>
@@ -334,6 +351,18 @@ export default function Pembayaran({ pembayaranList }) {
                             </button>
                         ))}
                     </div>
+
+                    <div className="pby__search">
+                        <FormField
+                            id="pby-search"
+                            name="kueri"
+                            type="search"
+                            label="Cari reservasi / pengunjung"
+                            placeholder="Kode booking, nama, email, HP, atau Order ID..."
+                            value={kueri}
+                            onChange={(e) => setKueri(e.target.value)}
+                        />
+                    </div>
                 </div>
 
                 <div className="pby__grid">
@@ -367,18 +396,18 @@ export default function Pembayaran({ pembayaranList }) {
                                         : pemesanDari(b.id_pemesanan);
                                     const nama = typeof info === 'object' ? info.nama : info;
                                     const kodeTampil = isLive ? b.kode : kodeBayarMock(b.id_pemesanan);
-                                    const aktif = terpilih != null && terpilih.id_pembayaran === b.id_pembayaran;
+                                    const aktif = terpilih != null && rowKey(terpilih) === rowKey(b);
                                     const metodeLabel = b.is_midtrans
                                         ? (b.payment_type ? `Midtrans (${formatPaymentType(b.payment_type)})` : 'Midtrans')
                                         : b.metode;
                                     return (
-                                        <tr key={b.id_pembayaran} className={aktif ? 'pby__row--on' : undefined}>
+                                        <tr key={rowKey(b)} className={aktif ? 'pby__row--on' : undefined}>
                                             <td>
                                                 <button
                                                     type="button"
                                                     className="pby__kode"
                                                     aria-pressed={aktif}
-                                                    onClick={() => pilihItem(b.id_pembayaran)}
+                                                    onClick={() => pilihItem(rowKey(b))}
                                                 >
                                                     {kodeTampil}
                                                 </button>
@@ -417,11 +446,11 @@ export default function Pembayaran({ pembayaranList }) {
                         aria-labelledby={tabAktif.id}
                     >
                         <h2 className="pby__label">
-                            {isMidtransSelected ? 'Detail transaksi Midtrans' : 'Detail bukti bayar'}
+                            {isMidtransSelected ? 'Detail reservasi & pembayaran' : 'Detail bukti bayar'}
                         </h2>
                         <div
                             className="pby__detail-body"
-                            key={terpilih ? `${tab}-${terpilih.id_pembayaran}` : `empty-${tab}`}
+                            key={terpilih ? `${tab}-${rowKey(terpilih)}` : `empty-${tab}`}
                         >
                             {terpilih ? (
                                 <>
@@ -489,6 +518,38 @@ export default function Pembayaran({ pembayaranList }) {
                                                     : '[ISI]'}
                                             </dd>
                                         </div>
+                                        {isLive && terpilih.email ? (
+                                            <div className="pby__dl-row">
+                                                <dt>Kontak pengunjung</dt>
+                                                <dd>{terpilih.email}{terpilih.no_hp ? ` · ${terpilih.no_hp}` : ''}</dd>
+                                            </div>
+                                        ) : null}
+                                        {isLive && terpilih.instansi ? (
+                                            <div className="pby__dl-row">
+                                                <dt>Instansi</dt>
+                                                <dd>{terpilih.instansi}</dd>
+                                            </div>
+                                        ) : null}
+                                        {isLive && terpilih.paket ? (
+                                            <div className="pby__dl-row">
+                                                <dt>Paket &amp; jadwal</dt>
+                                                <dd>
+                                                    {terpilih.paket}
+                                                    {terpilih.tanggal_kunjungan ? ` · ${terpilih.tanggal_kunjungan}` : ''}
+                                                    {terpilih.jam_mulai ? ` (${terpilih.jam_mulai}–${terpilih.jam_selesai})` : ''}
+                                                </dd>
+                                            </div>
+                                        ) : null}
+                                        {isLive ? (
+                                            <div className="pby__dl-row">
+                                                <dt>Status e-tiket</dt>
+                                                <dd>
+                                                    {terpilih.tiket_nomor
+                                                        ? `${terpilih.tiket_nomor} · ${String(terpilih.tiket_status || 'aktif').toUpperCase()}`
+                                                        : 'Belum terbit'}
+                                                </dd>
+                                            </div>
+                                        ) : null}
                                         <div className="pby__dl-row">
                                             <dt>Nominal pembayaran</dt>
                                             <dd className="pby__dl-jml">

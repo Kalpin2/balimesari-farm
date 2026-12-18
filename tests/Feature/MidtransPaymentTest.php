@@ -667,4 +667,49 @@ class MidtransPaymentTest extends TestCase
             ])
             ->assertStatus(422);
     }
+
+    public function test_laporan_excludes_refunded_and_cancelled_transactions_from_revenue(): void
+    {
+        [$admin, , , $paidOrder] = $this->seedReservation(jumlah: 2, harga: 50000, emailSuffix: 'rev1');
+        $paidOrder->update(['status' => 'lunas']);
+        Pembayaran::create([
+            'id_pemesanan' => $paidOrder->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 100000,
+            'midtrans_order_id' => 'BMF-REV-PAID',
+            'paid_at' => now(),
+            'waktu_bayar' => now(),
+            'status' => 'paid',
+        ]);
+
+        [, , , $refundedOrder] = $this->seedReservation(jumlah: 2, harga: 50000, emailSuffix: 'rev2');
+        $refundedOrder->update(['status' => 'batal']);
+        Pembayaran::create([
+            'id_pemesanan' => $refundedOrder->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 100000,
+            'midtrans_order_id' => 'BMF-REV-REFUND',
+            'refunded_at' => now(),
+            'refund_reason' => 'Refund test',
+            'status' => 'refunded',
+        ]);
+
+        [, , , $cancelledOrder] = $this->seedReservation(jumlah: 2, harga: 50000, emailSuffix: 'rev3');
+        $cancelledOrder->update(['status' => 'batal']);
+        Pembayaran::create([
+            'id_pemesanan' => $cancelledOrder->id_pemesanan,
+            'metode' => 'midtrans',
+            'jumlah_bayar' => 100000,
+            'midtrans_order_id' => 'BMF-REV-CANCEL',
+            'status' => 'cancelled',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get('/admin/laporan')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Laporan')
+                ->where('laporan.summary.pendapatan', 100000)
+            );
+    }
 }

@@ -5794,3 +5794,273 @@ td.num {
     margin: 0.2rem 0 0;
     color: var(--text);
 }
+
+/* ==========================================================================
+   UX Polish: Midtrans Snap Chips, 2-Step Date/Session Picker, Admin Bulk Jadwal
+   ========================================================================== */
+.pby2__snap-methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0.85rem 0 1rem;
+}
+
+.pby2__snap-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    border: var(--border-width) solid var(--primary);
+    border-radius: var(--radius-pill);
+}
+
+:root[data-theme="dark"] .pby2__snap-chip {
+    color: var(--text);
+}
+
+/* 2-Step User Schedule Picker (Reservasi.jsx) */
+.rsv__date-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.25rem 0.1rem 0.5rem;
+    scrollbar-width: thin;
+}
+
+.rsv__date-pill {
+    flex: 0 0 auto;
+    min-width: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.55rem 0.65rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.rsv__date-pill:hover {
+    border-color: var(--primary);
+}
+
+.rsv__date-pill--on {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+
+.rsv__date-pill--full {
+    opacity: 0.55;
+}
+
+.rsv__date-day,
+.rsv__date-mon {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.rsv__date-num {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.rsv__sesi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+}
+
+.rsv__sesi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-ctrl);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.rsv__sesi-card:hover:not(.rsv__sesi-card--penuh) {
+    border-color: var(--primary);
+}
+
+.rsv__sesi-card--on {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 1px var(--primary);
+}
+
+.rsv__sesi-card--penuh {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.rsv__sesi-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.rsv__sesi-card-nama {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.rsv__sesi-card-jam {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.rsv__sesi-sisa {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--ok);
+}
+
+/* Admin Bulk Schedule Generator & Grouped Accordion (Admin/Jadwal.jsx) */
+.jdwa__bulk {
+    display: grid;
+    gap: 1rem;
+}
+
+.jdwa__bulk-group {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.jdwa__bulk-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.jdwa__preset-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.jdwa__chip-btn {
+    padding: 0.25rem 0.6rem;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.jdwa__chip-btn:hover {
+    border-color: var(--primary);
+}
+
+.jdwa__checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+}
+
+.jdwa__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.jdwa__list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.jdwa__groups {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.jdwa__group {
+    background: var(--surface-elevated);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+}
+
+.jdwa__group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.85rem 1.1rem;
+    background: var(--surface-2);
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+    list-style: none;
+}
+
+.jdwa__group-meta {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.jdwa__group-body {
+    padding: 0.85rem 1.1rem 1rem;
+}
+
+.jdwa__group-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.65rem;
+}
+
+.jdwa__pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.jdwa__pager-info {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.jdwa__cal-day--selected {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Admin Reservasi & Pembayaran Search */
+.pby__search {
+    min-width: 260px;
+    flex: 1 1 280px;
+    max-width: 380px;
+}

@@ -230,4 +230,119 @@ class AdminPaketJadwalTest extends TestCase
 
         $this->assertDatabaseHas('jadwal', ['id_jadwal' => $jadwal->id_jadwal]);
     }
+
+    public function test_admin_bulk_schedule_generator_is_idempotent_and_preserves_existing_quota(): void
+    {
+        $admin = $this->adminUser();
+        $paketA = PaketWisata::create([
+            'nama_paket' => 'Wisata Anggur',
+            'deskripsi' => 'Aktif.',
+            'harga' => 35000,
+            'status_aktif' => true,
+        ]);
+        $paketB = PaketWisata::create([
+            'nama_paket' => 'Wisata Sayur',
+            'deskripsi' => 'Aktif.',
+            'harga' => 25000,
+            'status_aktif' => true,
+        ]);
+
+        $mulai = now()->addDay()->toDateString();
+        $selesai = now()->addDays(3)->toDateString(); // 3 hari
+
+        // Pre-existing session with partially booked quota (must NOT be overwritten!)
+        $existing = Jadwal::create([
+            'id_paket' => $paketA->id_paket,
+            'tanggal' => $mulai,
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'kuota' => 20,
+            'sisa_kuota' => 11,
+        ]);
+
+        // 3 days * 2 packages * 2 sessions = 12 total (11 created, 1 skipped)
+        $this->actingAs($admin, 'admin')
+            ->post('/admin/jadwal/bulk', [
+                'tanggal_mulai' => $mulai,
+                'tanggal_selesai' => $selesai,
+                'paket_ids' => [$paketA->id_paket, $paketB->id_paket],
+                'sesi' => ['pagi', 'siang'],
+                'kuota' => 15,
+            ])
+            ->assertRedirect('/admin/jadwal')
+            ->assertSessionHas('success', 'Generate jadwal massal selesai: 11 sesi baru dibuat, 1 sesi dilewati karena sudah ada.');
+
+        $this->assertSame(12, Jadwal::count());
+        $existing->refresh();
+        $this->assertSame(20, (int) $existing->kuota);
+        $this->assertSame(11, (int) $existing->sisa_kuota);
+
+        // Re-running with same parameters must be 100% idempotent (0 created, 12 skipped)
+        $this->actingAs($admin, 'admin')
+            ->post('/admin/jadwal/bulk', [
+                'tanggal_mulai' => $mulai,
+                'tanggal_selesai' => $selesai,
+                'paket_ids' => [$paketA->id_paket, $paketB->id_paket],
+                'sesi' => ['pagi', 'siang'],
+                'kuota' => 15,
+            ])
+            ->assertRedirect('/admin/jadwal')
+            ->assertSessionHas('success', 'Generate jadwal massal selesai: 0 sesi baru dibuat, 12 sesi dilewati karena sudah ada.');
+
+        $this->assertSame(12, Jadwal::count());
+    }
+
+    public function test_admin_close_date_deletes_empty_sessions_and_preserves_booked_sessions(): void
+    {
+        $admin = $this->adminUser();
+        $paket = PaketWisata::create([
+            'nama_paket' => 'Wisata Anggur',
+            'deskripsi' => 'Aktif.',
+            'harga' => 35000,
+            'status_aktif' => true,
+        ]);
+
+        $targetDate = now()->addDays(2)->toDateString();
+
+        $emptySession = Jadwal::create([
+            'id_paket' => $paket->id_paket,
+            'tanggal' => $targetDate,
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'kuota' => 15,
+            'sisa_kuota' => 15,
+        ]);
+
+        $bookedSession = Jadwal::create([
+            'id_paket' => $paket->id_paket,
+            'tanggal' => $targetDate,
+            'jam_mulai' => '13:00:00',
+            'jam_selesai' => '15:00:00',
+            'kuota' => 15,
+            'sisa_kuota' => 13,
+        ]);
+
+        $pengunjung = Pengunjung::create([
+            'nama' => 'Ketut Aman',
+            'no_hp' => '081299998888',
+            'email' => 'ketut@contoh.id',
+            'instansi' => null,
+        ]);
+
+        Pemesanan::create([
+            'id_pengunjung' => $pengunjung->id_pengunjung,
+            'id_jadwal' => $bookedSession->id_jadwal,
+            'tanggal_pemesanan' => now(),
+            'jumlah_pengunjung' => 2,
+            'total_biaya' => 70000,
+            'status' => 'lunas',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->delete('/admin/jadwal/tutup-tanggal', ['tanggal' => $targetDate])
+            ->assertRedirect('/admin/jadwal');
+
+        $this->assertDatabaseMissing('jadwal', ['id_jadwal' => $emptySession->id_jadwal]);
+        $this->assertDatabaseHas('jadwal', ['id_jadwal' => $bookedSession->id_jadwal]);
+    }
 }

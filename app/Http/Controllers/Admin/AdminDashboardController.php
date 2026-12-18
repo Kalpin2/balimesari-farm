@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
+use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,8 +30,12 @@ class AdminDashboardController extends Controller
             ->where('status', 'menunggu')
             ->count();
 
+        $pengajuanRefund = Pembayaran::query()
+            ->where('status', 'refund_requested')
+            ->count();
+
         $pemesananTerbaru = Pemesanan::query()
-            ->with(['pengunjung', 'jadwal.paketWisata'])
+            ->with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])
             ->orderByDesc('id_pemesanan')
             ->limit(10)
             ->get()
@@ -50,6 +55,7 @@ class AdminDashboardController extends Controller
                     'total_biaya' => (float) $row->total_biaya,
                     'catatan' => $row->catatan,
                     'status' => $row->status,
+                    'payment_status' => $row->pembayaran?->status,
                 ];
             })
             ->values();
@@ -61,6 +67,7 @@ class AdminDashboardController extends Controller
                 'sisaKuotaHariIni' => $sisaKuotaHariIni,
                 'totalKuotaHariIni' => $totalKuotaHariIni,
                 'menungguVerifikasi' => $menungguVerifikasi,
+                'pengajuanRefund' => $pengajuanRefund,
             ],
             'pemesananTerbaru' => $pemesananTerbaru,
         ]);

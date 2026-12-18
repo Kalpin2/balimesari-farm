@@ -22,37 +22,54 @@ class AdminPembayaranController extends Controller
 {
     public function index(): Response
     {
-        $pembayaranList = Pembayaran::query()
-            ->with(['pemesanan.pengunjung'])
-            ->orderByDesc('id_pembayaran')
+        $pembayaranList = Pemesanan::query()
+            ->with(['pengunjung', 'jadwal.paketWisata', 'pembayaran', 'tiket'])
+            ->orderByDesc('id_pemesanan')
             ->get()
-            ->map(function (Pembayaran $bayar): array {
-                $pemesanan = $bayar->pemesanan;
-                $pengunjung = $pemesanan?->pengunjung;
+            ->map(function (Pemesanan $pemesanan): array {
+                $pengunjung = $pemesanan->pengunjung;
+                $jadwal = $pemesanan->jadwal;
+                $paket = $jadwal?->paketWisata;
+                $bayar = $pemesanan->pembayaran;
+                $tiket = $pemesanan->tiket->first();
+
+                $statusBayar = $bayar?->status
+                    ?? ($pemesanan->status === 'batal'
+                        ? 'cancelled'
+                        : ($pemesanan->status === 'lunas' ? 'paid' : 'pending'));
 
                 return [
-                    'id_pembayaran' => (int) $bayar->id_pembayaran,
-                    'id_pemesanan' => (int) $bayar->id_pemesanan,
-                    'kode' => $pemesanan ? $pemesanan->kode_booking : '',
+                    'id_pembayaran' => $bayar ? (int) $bayar->id_pembayaran : null,
+                    'id_pemesanan' => (int) $pemesanan->id_pemesanan,
+                    'kode' => $pemesanan->kode_booking,
                     'pemesan' => $pengunjung?->nama ?? '',
-                    'jumlah_pengunjung' => (int) ($pemesanan?->jumlah_pengunjung ?? 0),
-                    'catatan' => $pemesanan?->catatan,
-                    'metode' => $bayar->metode,
-                    'is_midtrans' => $bayar->isMidtrans(),
-                    'payment_type' => $bayar->payment_type,
-                    'midtrans_order_id' => $bayar->midtrans_order_id,
-                    'midtrans_transaction_id' => $bayar->midtrans_transaction_id,
-                    'jumlah_bayar' => (float) $bayar->jumlah_bayar,
-                    'waktu_bayar' => ($bayar->paid_at ?? $bayar->waktu_bayar)?->toIso8601String(),
-                    'paid_at' => $bayar->paid_at?->toIso8601String(),
-                    'refunded_at' => $bayar->refunded_at?->toIso8601String(),
-                    'refund_reason' => $bayar->refund_reason,
-                    'refund_requested_at' => $bayar->refund_requested_at?->toIso8601String(),
-                    'refund_rejected_reason' => $bayar->refund_rejected_reason,
-                    'status' => $bayar->status,
-                    'reservation_status' => $pemesanan?->status,
-                    'has_bukti' => (bool) $bayar->bukti_bayar,
-                    'bukti_url' => $bayar->bukti_bayar
+                    'email' => $pengunjung?->email ?? '',
+                    'no_hp' => $pengunjung?->no_hp ?? '',
+                    'instansi' => $pengunjung?->instansi,
+                    'paket' => $paket?->nama_paket ?? '',
+                    'tanggal_kunjungan' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
+                    'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
+                    'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                    'jumlah_pengunjung' => (int) $pemesanan->jumlah_pengunjung,
+                    'catatan' => $pemesanan->catatan,
+                    'metode' => $bayar?->metode ?? Pembayaran::METODE_MIDTRANS,
+                    'is_midtrans' => $bayar ? $bayar->isMidtrans() : true,
+                    'payment_type' => $bayar?->payment_type,
+                    'midtrans_order_id' => $bayar?->midtrans_order_id,
+                    'midtrans_transaction_id' => $bayar?->midtrans_transaction_id,
+                    'jumlah_bayar' => (float) ($bayar?->jumlah_bayar ?? $pemesanan->total_biaya),
+                    'waktu_bayar' => ($bayar?->paid_at ?? $bayar?->waktu_bayar ?? $pemesanan->tanggal_pemesanan)?->toIso8601String(),
+                    'paid_at' => $bayar?->paid_at?->toIso8601String(),
+                    'refunded_at' => $bayar?->refunded_at?->toIso8601String(),
+                    'refund_reason' => $bayar?->refund_reason,
+                    'refund_requested_at' => $bayar?->refund_requested_at?->toIso8601String(),
+                    'refund_rejected_reason' => $bayar?->refund_rejected_reason,
+                    'status' => $statusBayar,
+                    'reservation_status' => $pemesanan->status,
+                    'tiket_nomor' => $tiket?->nomor_tiket,
+                    'tiket_status' => $tiket?->status,
+                    'has_bukti' => (bool) $bayar?->bukti_bayar,
+                    'bukti_url' => $bayar?->bukti_bayar
                         ? route('admin.pembayaran.bukti', ['pembayaran' => $bayar->id_pembayaran])
                         : null,
                 ];

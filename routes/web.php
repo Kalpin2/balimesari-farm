@@ -117,6 +117,10 @@ Route::get('/admin/jadwal', [AdminJadwalController::class, 'index'])
     ->middleware('auth:admin')->name('admin.jadwal');
 Route::post('/admin/jadwal', [AdminJadwalController::class, 'store'])
     ->middleware('auth:admin')->name('admin.jadwal.store');
+Route::post('/admin/jadwal/bulk', [AdminJadwalController::class, 'bulkStore'])
+    ->middleware('auth:admin')->name('admin.jadwal.bulk');
+Route::delete('/admin/jadwal/tutup-tanggal', [AdminJadwalController::class, 'closeDate'])
+    ->middleware('auth:admin')->name('admin.jadwal.close-date');
 Route::put('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'update'])
     ->middleware('auth:admin')->name('admin.jadwal.update');
 Route::delete('/admin/jadwal/{jadwal}', [AdminJadwalController::class, 'destroy'])
