@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
@@ -339,6 +339,22 @@ export default function Reservasi({
 
     // Urutan state: langkah aktif + paket + jadwal + jumlah + data pengunjung + setuju.
     const [langkah, setLangkah] = useState(initialLangkah);
+    const stepsWrapRef = useRef(null);
+
+    useEffect(() => {
+        const wrap = stepsWrapRef.current;
+        if (!wrap) return;
+        const activeEl = wrap.querySelector('[aria-current="step"]');
+        if (!activeEl || typeof activeEl.scrollIntoView !== 'function') return;
+        const reduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        activeEl.scrollIntoView({
+            behavior: reduced ? 'auto' : 'smooth',
+            inline: 'center',
+            block: 'nearest',
+        });
+    }, [langkah]);
     const [idPaket, setIdPaket] = useState(initPaket);
     const [idJadwal, setIdJadwal] = useState(initJadwal);
     const [tanggalPilihan, setTanggalPilihan] = useState(() => {
@@ -497,6 +513,7 @@ export default function Reservasi({
                     </header>
 
                     <div
+                        ref={stepsWrapRef}
                         className="rsv__steps-wrap"
                         role="region"
                         aria-label="Langkah reservasi"

@@ -579,6 +579,7 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
             method: 'post',
             data: { kode, email },
             preserveScroll: true,
+            preserveState: true,
             onStart: () => setMemuat(true),
             onFinish: () => setMemuat(false),
         });

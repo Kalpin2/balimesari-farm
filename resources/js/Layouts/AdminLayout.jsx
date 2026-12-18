@@ -98,11 +98,20 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
 
                 <div className="adm__body">
                     <header className="adm__bar">
-                        <p className="adm__crumb" aria-label="Lokasi halaman">
-                            <span className="adm__crumb-root">Panel Pengelola</span>
-                            <span aria-hidden="true">/</span>
-                            <span className="adm__crumb-cur">{judul}</span>
-                        </p>
+                        <div className="adm__bar-left">
+                            <Link
+                                className="adm__bar-brand"
+                                href="/admin/dashboard"
+                                aria-label="Bali Mesari Farm — Dashboard Admin"
+                            >
+                                <Logo height={28} />
+                            </Link>
+                            <p className="adm__crumb" aria-label="Lokasi halaman">
+                                <span className="adm__crumb-root">Panel Pengelola</span>
+                                <span className="adm__crumb-sep" aria-hidden="true">/</span>
+                                <span className="adm__crumb-cur">{judul}</span>
+                            </p>
+                        </div>
 
                         <div className="adm__bar-actions">
                             <ThemeToggle />

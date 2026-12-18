@@ -294,8 +294,8 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         className={`qrc-tab${tab === 'camera' ? ' qrc-tab--on' : ''}`}
                         onClick={() => setTab('camera')}
                     >
-                        <Icon name="search" size={15} />
-                        Scan Kamera QR
+                        <Icon name="camera" size={15} />
+                        Kamera QR
                     </button>
                     <button
                         type="button"
@@ -305,7 +305,7 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         onClick={() => setTab('manual')}
                     >
                         <Icon name="ticket" size={15} />
-                        Input Nomor Tiket
+                        Input Manual
                     </button>
                 </div>
 
@@ -369,7 +369,7 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                                 ref={manualInputRef}
                                 id="qrc-manual-input"
                                 type="text"
-                                className="ui-field__input"
+                                className="ui-field__control"
                                 value={manualInput}
                                 onChange={(e) => setManualInput(e.target.value)}
                                 placeholder="Contoh: TKT-0029 atau BMF-029"

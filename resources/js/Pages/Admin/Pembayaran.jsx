@@ -405,78 +405,76 @@ export default function Pembayaran({ pembayaranList }) {
                 </div>
 
                 <div className="pby__grid">
-                    <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel pembayaran">
-                        <table className="pby__table">
-                            <caption className="sr-only">
-                                {isLive ? 'Daftar pembayaran Bali Mesari Farm' : 'Daftar bukti bayar [CONTOH]'}
-                            </caption>
-                            <colgroup>
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th scope="col">KODE</th>
-                                    <th scope="col">PEMESAN</th>
-                                    <th scope="col" className="num">JUMLAH</th>
-                                    <th scope="col">METODE</th>
-                                    <th scope="col">WAKTU</th>
-                                    <th scope="col">STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {daftar.length ? daftar.map((b) => {
-                                    const info = isLive
-                                        ? { nama: b.pemesan, jumlah: b.jumlah_pengunjung }
-                                        : pemesanDari(b.id_pemesanan);
-                                    const nama = typeof info === 'object' ? info.nama : info;
-                                    const kodeTampil = isLive ? b.kode : kodeBayarMock(b.id_pemesanan);
-                                    const aktif = terpilih != null && rowKey(terpilih) === rowKey(b);
-                                    const metodeLabel = b.is_midtrans
-                                        ? (b.payment_type ? `Midtrans (${formatPaymentType(b.payment_type)})` : 'Midtrans')
-                                        : b.metode;
-                                    return (
-                                        <tr key={rowKey(b)} className={aktif ? 'pby__row--on' : undefined}>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className="pby__kode"
-                                                    aria-pressed={aktif}
-                                                    onClick={() => pilihItem(rowKey(b))}
-                                                >
-                                                    {kodeTampil}
-                                                </button>
-                                            </td>
-                                            <td>{nama}</td>
-                                            <td className="num">{rupiah(b.jumlah_bayar)}</td>
-                                            <td>{metodeLabel}</td>
-                                            <td>{waktuID(b.waktu_bayar)}</td>
-                                            <td>
-                                                <span className={`pby__badge pby__badge--${badgeClass(b.status)}`}>
-                                                    {labelStatus(b.status)}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    );
-                                }) : (
+                    {daftar.length ? (
+                        <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel pembayaran">
+                            <table className="pby__table">
+                                <caption className="sr-only">
+                                    {isLive ? 'Daftar pembayaran Bali Mesari Farm' : 'Daftar bukti bayar [CONTOH]'}
+                                </caption>
+                                <colgroup>
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                </colgroup>
+                                <thead>
                                     <tr>
-                                        <td colSpan="6" className="td-empty">
-                                            <div className="ui-empty">
-                                                <span className="ui-empty__icon" aria-hidden="true">
-                                                    <Icon name="info" size={18} />
-                                                </span>
-                                                <p className="ui-empty__text">Tidak ada transaksi berstatus ini.</p>
-                                            </div>
-                                        </td>
+                                        <th scope="col">KODE</th>
+                                        <th scope="col">PEMESAN</th>
+                                        <th scope="col" className="num">JUMLAH</th>
+                                        <th scope="col">METODE</th>
+                                        <th scope="col">WAKTU</th>
+                                        <th scope="col">STATUS</th>
                                     </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    {daftar.map((b) => {
+                                        const info = isLive
+                                            ? { nama: b.pemesan, jumlah: b.jumlah_pengunjung }
+                                            : pemesanDari(b.id_pemesanan);
+                                        const nama = typeof info === 'object' ? info.nama : info;
+                                        const kodeTampil = isLive ? b.kode : kodeBayarMock(b.id_pemesanan);
+                                        const aktif = terpilih != null && rowKey(terpilih) === rowKey(b);
+                                        const metodeLabel = b.is_midtrans
+                                            ? (b.payment_type ? `Midtrans (${formatPaymentType(b.payment_type)})` : 'Midtrans')
+                                            : b.metode;
+                                        return (
+                                            <tr key={rowKey(b)} className={aktif ? 'pby__row--on' : undefined}>
+                                                <td>
+                                                    <button
+                                                        type="button"
+                                                        className="pby__kode"
+                                                        aria-pressed={aktif}
+                                                        onClick={() => pilihItem(rowKey(b))}
+                                                    >
+                                                        {kodeTampil}
+                                                    </button>
+                                                </td>
+                                                <td>{nama}</td>
+                                                <td className="num">{rupiah(b.jumlah_bayar)}</td>
+                                                <td>{metodeLabel}</td>
+                                                <td>{waktuID(b.waktu_bayar)}</td>
+                                                <td>
+                                                    <span className={`pby__badge pby__badge--${badgeClass(b.status)}`}>
+                                                        {labelStatus(b.status)}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <div className="ui-empty" role="status">
+                            <span className="ui-empty__icon" aria-hidden="true">
+                                <Icon name="info" size={18} />
+                            </span>
+                            <p className="ui-empty__text">Tidak ada transaksi berstatus ini.</p>
+                        </div>
+                    )}
 
                     <section
                         className="pby__panel"

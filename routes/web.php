@@ -87,6 +87,8 @@ Route::prefix('api')->group(function () {
         ->name('api.admin.reservations.reject-refund');
 });
 
+Route::redirect('/admin', '/admin/dashboard');
+
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])

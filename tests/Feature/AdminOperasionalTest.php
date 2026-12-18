@@ -29,6 +29,7 @@ class AdminOperasionalTest extends TestCase
 
     public function test_guest_is_redirected_from_operational_admin_routes(): void
     {
+        $this->get('/admin')->assertRedirect('/admin/dashboard');
         $this->get('/admin/dashboard')->assertRedirect('/admin/login');
         $this->get('/admin/pengunjung')->assertRedirect('/admin/login');
         $this->get('/admin/laporan')->assertRedirect('/admin/login');

@@ -418,18 +418,26 @@ export function setupRevealMotions(root) {
     const pendingRules = new Set();
     const timers = [];
 
+    const isMobile = window.innerWidth < 768;
+    const liftDurMs = isMobile ? 450 : 900;
+
     const revealLift = (el) => {
         if (!pendingLifts.has(el)) return;
         pendingLifts.delete(el);
-        el.style.transition =
-            'transform 900ms cubic-bezier(0.22, 1, 0.36, 1), clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1)';
+        if (el.getBoundingClientRect().bottom < 0) {
+            el.style.transform = '';
+            el.style.clipPath = '';
+            el.style.transition = '';
+            return;
+        }
+        el.style.transition = `transform ${liftDurMs}ms cubic-bezier(0.22, 1, 0.36, 1), clip-path ${liftDurMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
         el.style.transform = 'translate3d(0, 0, 0)';
         el.style.clipPath = 'inset(0% 0% -25% 0%)';
         const id = window.setTimeout(() => {
             el.style.transform = '';
             el.style.clipPath = '';
             el.style.transition = '';
-        }, 950);
+        }, liftDurMs + 50);
         timers.push(id);
     };
 
@@ -508,13 +516,27 @@ export function setupRevealMotions(root) {
         });
     };
 
+    let scrollRaf = 0;
+    const onScrollOrResize = () => {
+        if (scrollRaf) return;
+        scrollRaf = window.requestAnimationFrame(() => {
+            scrollRaf = 0;
+            syncPassed();
+        });
+    };
+
     window.addEventListener('hashchange', syncPassed);
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
 
     return () => {
         timers.forEach((id) => window.clearTimeout(id));
+        if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
         liftObserver?.disconnect();
         ruleObserver?.disconnect();
         window.removeEventListener('hashchange', syncPassed);
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
         lifts.forEach((el) => {
             el.style.transform = '';
             el.style.clipPath = '';

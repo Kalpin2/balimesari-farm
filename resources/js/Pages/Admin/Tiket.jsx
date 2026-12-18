@@ -283,32 +283,32 @@ export default function Tiket({ tiketList }) {
                 </p>
 
                 <div className="tkta__grid">
-                    <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
-                        <table className="tkta__table">
-                            <caption className="sr-only">
-                                {isLive ? 'Daftar e-tiket kunjungan' : 'Daftar e-tiket kunjungan [CONTOH]'}
-                            </caption>
-                            <colgroup>
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                                <col />
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th scope="col">NOMOR TIKET</th>
-                                    <th scope="col">KODE</th>
-                                    <th scope="col">PEMESAN</th>
-                                    <th scope="col">PAKET</th>
-                                    <th scope="col">JADWAL</th>
-                                    <th scope="col">STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {daftar.length ? (
-                                    daftar.map((t) => {
+                    {daftar.length ? (
+                        <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
+                            <table className="tkta__table">
+                                <caption className="sr-only">
+                                    {isLive ? 'Daftar e-tiket kunjungan' : 'Daftar e-tiket kunjungan [CONTOH]'}
+                                </caption>
+                                <colgroup>
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">NOMOR TIKET</th>
+                                        <th scope="col">KODE</th>
+                                        <th scope="col">PEMESAN</th>
+                                        <th scope="col">PAKET</th>
+                                        <th scope="col">JADWAL</th>
+                                        <th scope="col">STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {daftar.map((t) => {
                                         const d = detailTiket(t);
                                         const aktif = terpilih != null && terpilih.id_tiket === t.id_tiket;
                                         return (
@@ -335,22 +335,18 @@ export default function Tiket({ tiketList }) {
                                                 </td>
                                             </tr>
                                         );
-                                    })
-                                ) : (
-                                    <tr>
-                                        <td colSpan="6" className="td-empty">
-                                            <div className="ui-empty">
-                                                <span className="ui-empty__icon" aria-hidden="true">
-                                                    <Icon name="ticket" size={18} />
-                                                </span>
-                                                <p className="ui-empty__text">Tidak ada tiket yang cocok dengan saringan ini.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <div className="ui-empty" role="status">
+                            <span className="ui-empty__icon" aria-hidden="true">
+                                <Icon name="ticket" size={18} />
+                            </span>
+                            <p className="ui-empty__text">Tidak ada tiket yang cocok dengan saringan ini.</p>
+                        </div>
+                    )}
 
                     <section
                         className="tkta__panel"
