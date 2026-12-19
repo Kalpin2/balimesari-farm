@@ -23,7 +23,7 @@ export default function KebijakanPrivasi() {
 
                     <header className="tkt__head">
                         <p className="tkt__eyebrow">Dokumen Legal</p>
-                        <h1 className="tkt__judul">Kebijakan Privasi</h1>
+                        <h1 className="tkt__judul">Kebijakan <em>Privasi</em></h1>
                         <p className="tkt__note">
                             Penjelasan mengenai data pribadi yang dikumpulkan dan digunakan oleh sistem reservasi Bali Mesari Farm.
                         </p>
@@ -33,7 +33,7 @@ export default function KebijakanPrivasi() {
                         <section className="legal__sec">
                             <h2 className="tkt__panduan-judul">1. Data yang Dikumpulkan</h2>
                             <ul className="tkt__panduan-list">
-                                <li>Identitas pemesan: nama lengkap, alamat email, nomor HP/WhatsApp, dan nama instansi/sekolah (opsional).</li>
+                                <li>Identitas pemesan: nama lengkap, alamat email, dan nomor HP/WhatsApp.</li>
                                 <li>Rincian kunjungan: paket wisata, jadwal sesi, jumlah pengunjung, dan catatan khusus untuk pemandu (opsional).</li>
                                 <li>Bukti pembayaran: berkas gambar atau PDF yang diunggah saat konfirmasi transfer atau QRIS.</li>
                                 <li>Ulasan pengunjung: penilaian bintang dan komentar yang dikirim setelah tiket berstatus digunakan.</li>

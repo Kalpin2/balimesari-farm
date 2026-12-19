@@ -23,7 +23,7 @@ export default function SyaratKetentuan() {
 
                     <header className="tkt__head">
                         <p className="tkt__eyebrow">Dokumen Legal</p>
-                        <h1 className="tkt__judul">Syarat &amp; Ketentuan Kunjungan</h1>
+                        <h1 className="tkt__judul">Syarat &amp; Ketentuan <em>Kunjungan</em></h1>
                         <p className="tkt__note">
                             Ketentuan pemesanan, pembayaran online, e-tiket, dan pembatalan di Bali Mesari Farm.
                         </p>

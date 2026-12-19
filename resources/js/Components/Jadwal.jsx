@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useJadwalScene from '../hooks/useJadwalScene';
 import Photo from './Photo';
 import Button from './Button';
@@ -95,6 +95,37 @@ export default function Jadwal({ jadwalList, paketList, serverTimeWita = null })
 
     const [selectedDate, setSelectedDate] = useState(() => dates[0] ?? null);
     const activeDate = selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null);
+    const tablistRef = useRef(null);
+    const [indicator, setIndicator] = useState({ ready: false, x: 0, w: 0, h: 0, y: 0 });
+
+    useEffect(() => {
+        const list = tablistRef.current;
+        if (!list) return undefined;
+
+        const syncIndicator = () => {
+            const activeTab = list.querySelector('[aria-selected="true"]');
+            if (!activeTab) return;
+            setIndicator({
+                ready: true,
+                x: activeTab.offsetLeft,
+                y: activeTab.offsetTop,
+                w: activeTab.offsetWidth,
+                h: activeTab.offsetHeight,
+            });
+        };
+
+        syncIndicator();
+        let ro = null;
+        if (typeof ResizeObserver !== 'undefined') {
+            ro = new ResizeObserver(syncIndicator);
+            ro.observe(list);
+        }
+        window.addEventListener('resize', syncIndicator, { passive: true });
+        return () => {
+            if (ro) ro.disconnect();
+            window.removeEventListener('resize', syncIndicator);
+        };
+    }, [activeDate, dates.length]);
 
     const sessionGroups = useMemo(() => {
         if (!activeDate) return [];
@@ -138,7 +169,7 @@ export default function Jadwal({ jadwalList, paketList, serverTimeWita = null })
                     <header className="jdw__head">
                         <p className="jdw__eyebrow">Jadwal kunjungan</p>
                         <h2 id="jadwal-title" className="jdw__title" data-8b-motion="lift">
-                            Pilih tanggal dan sesi
+                            Pilih tanggal <em>dan sesi</em>
                         </h2>
                         <p className="jdw__intro">
                             Pilih tanggal kunjungan di bawah untuk melihat ketersediaan paket per jam sesi. Sisa kuota
@@ -162,7 +193,26 @@ export default function Jadwal({ jadwalList, paketList, serverTimeWita = null })
                         </ul>
                     ) : (
                         <>
-                            <div className="jdw__dates" role="tablist" aria-label="Pilih tanggal kunjungan">
+                            <div
+                                ref={tablistRef}
+                                className={`jdw__dates${indicator.ready ? ' jdw__dates--sliding' : ''}`}
+                                role="tablist"
+                                aria-label="Pilih tanggal kunjungan"
+                            >
+                                <span
+                                    className="jdw__date-indicator"
+                                    aria-hidden="true"
+                                    style={
+                                        indicator.ready
+                                            ? {
+                                                width: `${indicator.w}px`,
+                                                height: `${indicator.h}px`,
+                                                transform: `translate3d(${indicator.x}px, ${indicator.y}px, 0)`,
+                                                opacity: 1,
+                                            }
+                                            : { opacity: 0 }
+                                    }
+                                />
                                 {dates.map((iso) => {
                                     const isActive = iso === activeDate;
                                     const { hari, angka } = labelTabTanggal(iso);
@@ -188,7 +238,12 @@ export default function Jadwal({ jadwalList, paketList, serverTimeWita = null })
                                 <time dateTime={activeDate}>{labelTanggal(activeDate)}</time>
                             </p>
 
-                            <div className="jdw__groups" role="tabpanel" aria-label={`Jadwal ${labelTanggal(activeDate)}`}>
+                            <div
+                                key={activeDate}
+                                className="jdw__groups bmf-cross-lift"
+                                role="tabpanel"
+                                aria-label={`Jadwal ${labelTanggal(activeDate)}`}
+                            >
                                 {sessionGroups.map((group) => (
                                     <div className="jdw__group" key={group.key}>
                                         <h3 className="jdw__group-head">

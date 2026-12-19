@@ -30,7 +30,7 @@ const LANGKAH_MOCK = [
     },
     {
         judul: 'Isi data pengunjung',
-        isi: 'Masukkan nama, nomor HP/WhatsApp, email, dan instansi (opsional). Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
+        isi: 'Masukkan nama, nomor HP/WhatsApp, email, dan catatan khusus (opsional). Jumlah pengunjung menentukan total biaya dan sisa kuota sesi.',
         foto: 'Foto: Isi Data Pengunjung (portrait kanan)',
         src: '/images/alur/03-isi-data.jpg',
         alt: 'Pengunjung mengisi data reservasi kunjungan melalui ponsel di taman',
@@ -82,7 +82,7 @@ export default function Alur() {
             <header className="alr__head dusk__head">
                 <div className="alr__head-inner">
                     <p className="ui-section__eyebrow">Alur reservasi</p>
-                    <h2 id="alur-title" data-8b-motion="lift">Lima langkah menuju kebun</h2>
+                    <h2 id="alur-title" data-8b-motion="lift">Lima langkah <em>menuju kebun</em></h2>
                     <p className="ui-section__intro">
                         Dari memilih paket wisata sampai memegang e-tiket di pintu masuk. Semua langkah mengikuti alur
                         reservasi resmi Bali Mesari Farm.
@@ -107,13 +107,8 @@ export default function Alur() {
                                         </h3>
                                         <p className="alr__text">{l.isi}</p>
                                         {l.script ? (
-                                            <p
-                                                className="alr__script dusk__night"
-                                                data-8b-motion="ribbon"
-                                                data-ribbon-managed="true"
-                                                aria-hidden="true"
-                                            >
-                                                {l.script}
+                                            <p className="alr__kicker">
+                                                <em>Sampai jumpa di kebun.</em>
                                             </p>
                                         ) : null}
                                     </div>

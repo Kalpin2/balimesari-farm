@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
-import { MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { APPLE_EASE, lerp, MQ_MOTION, observeEnterOnce, observeScrollProgress, runWaapi, watchMedia } from './motion';
 
 /*
- * Ulasan Pengunjung — Sticky Photo Vertical Parallax (scene:letter):
- * - Aktif di desktop DAN mobile (selama prefers-reduced-motion: no-preference),
- *   persis mengikuti referensi 8B Moth & Marigold.
- * - Foto di dalam .nt__frame diberi tinggi ekstra (132%) lalu bergeser vertikal
- *   halus (0 -> frameH - imgH) saat pengunjung menggulir melewati kartu ulasan.
+ * Ulasan Pengunjung — Inner-Frame Depth + Subtle Vertical Settle:
+ * - Foto kiri melakukan subtle scrubbed depth di dalam frame overflow: hidden.
+ * - Kartu ulasan masuk dengan settle vertikal halus (y: 20 -> 0) sekali jalan.
  */
 export default function useUlasanScene(sectionRef) {
     useEffect(() => {
@@ -17,43 +15,39 @@ export default function useUlasanScene(sectionRef) {
             const frame = section.querySelector('.nt__frame');
             const img = frame?.querySelector('img');
             const letter = section.querySelector('.nt__letter');
-            if (!frame || !img || !letter) return undefined;
+            if (!frame || !letter) return undefined;
 
-            section.setAttribute('data-letter-ready', 'true');
+            const stopParallax = img
+                ? observeScrollProgress(
+                    frame,
+                    (rect, vh) => (vh - rect.top) / Math.max(1, vh + rect.height),
+                    (progress) => {
+                        const yPct = lerp(-4.5, 4.5, progress);
+                        img.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0) scale(1.09)`;
+                    },
+                    { rootMargin: '240px 0px' }
+                )
+                : () => {};
 
-            let travel = 0;
-            const measure = () => {
-                travel = Math.min(0, frame.clientHeight - img.offsetHeight);
-            };
-            measure();
-
-            let resizeObserver = null;
-            if ('ResizeObserver' in window) {
-                resizeObserver = new window.ResizeObserver(measure);
-                resizeObserver.observe(frame);
-                resizeObserver.observe(img);
-            }
-
-            const stopObserver = observeScrollProgress(
+            const stopEnter = observeEnterOnce(
                 letter,
-                (rect, vh, vw) => {
-                    const targetRect = vw < 900 ? frame.getBoundingClientRect() : rect;
-                    const startY = vh * 0.78;
-                    const endTop = vh * 0.65 - targetRect.height;
-                    return (startY - targetRect.top) / Math.max(1, startY - endTop);
-                },
-                (progress) => {
-                    const y = travel * progress;
-                    img.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-                },
-                { rootMargin: '320px 0px' }
+                () => [
+                    runWaapi(
+                        letter,
+                        [
+                            { transform: 'translate3d(0, 20px, 0)', opacity: 0.84 },
+                            { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+                        ],
+                        { duration: 720, easing: APPLE_EASE }
+                    ),
+                ],
+                { threshold: 0.18 }
             );
 
             return () => {
-                stopObserver();
-                if (resizeObserver) resizeObserver.disconnect();
-                img.style.transform = '';
-                section.removeAttribute('data-letter-ready');
+                stopParallax();
+                stopEnter();
+                if (img) img.style.transform = '';
             };
         });
     }, [sectionRef]);

@@ -215,7 +215,7 @@ export default function Create({
 
                     <header className="ulsn__head">
                         <p className="ulsn__eyebrow">Ulasan Pengunjung</p>
-                        <h1 className="ulsn__judul">Beri ulasan kunjungan</h1>
+                        <h1 className="ulsn__judul">Beri ulasan <em>kunjungan</em></h1>
                         <p className="ulsn__intro">
                             Ulasan hanya dapat ditulis setelah kunjungan selesai dan e-tiket berstatus{' '}
                             <strong>digunakan</strong>.

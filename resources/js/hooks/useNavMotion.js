@@ -2,12 +2,10 @@ import { useEffect } from 'react';
 import { MQ_MOTION, prefersReducedMotion, watchMedia } from './motion';
 
 /*
- * Gerak navigasi publik:
- * - Scroll ke bawah > 80px -> sembunyi halus di atas (-100% via CSS compositor transition);
- *   scroll ke atas -> tampil lagi. will-change: transform hanya aktif saat transisi berlangsung.
- * - Klik tautan jangkar (#id) -> smooth scroll native (auto bila prefers-reduced-motion).
- * - Klik di luar <details class="nav__menu"> menutup menu mobile secara otomatis.
- * - Aman di React StrictMode & Inertia navigation.
+ * Navigasi publik — Apple Glass Condensation, smooth anchor, & Active Section Spy:
+ * - Saat scrollY > 24px: tambah class `.nav--scrolled` (kondensasi tinggi + glass saturate 160%).
+ * - Pada beranda (`/`): deteksi section aktif (#paket, #jadwal, #alur, #faq, #cek-status)
+ *   dan set `.nav__link--active` + `aria-current="location"` secara halus.
  */
 export default function useNavMotion(navRef) {
     useEffect(() => {
@@ -50,93 +48,94 @@ export default function useNavMotion(navRef) {
             }
         };
 
+        const spyLinks = [...nav.querySelectorAll('.nav__links a[href^="#"]')];
+        const spyTargets = spyLinks
+            .map((link) => {
+                const hash = link.getAttribute('href');
+                const el = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+                return el ? { link, el, id: hash.slice(1) } : null;
+            })
+            .filter(Boolean);
+
+        let lastActiveId = '';
+        const updateSpy = () => {
+            if (!spyTargets.length) return;
+            const y = window.scrollY || 0;
+            const vh = window.innerHeight || 900;
+            const docH = document.documentElement.scrollHeight || 0;
+            const anchorY = vh * 0.3;
+
+            let activeId = '';
+
+            if (y < 220) {
+                activeId = '';
+            } else if (y + vh >= docH - 60) {
+                // Near bottom of landing page -> highlight last section in DOM order (#cek-status)
+                const bottomMost = spyTargets.reduce((best, cur) =>
+                    cur.el.offsetTop > best.el.offsetTop ? cur : best
+                );
+                activeId = bottomMost.id;
+            } else {
+                // Pick the section whose top has passed anchorY and is closest (handles non-DOM nav order)
+                let bestTop = -Infinity;
+                for (let i = 0; i < spyTargets.length; i += 1) {
+                    const item = spyTargets[i];
+                    const rect = item.el.getBoundingClientRect();
+                    if (rect.top <= anchorY && rect.bottom > 100 && rect.top > bestTop) {
+                        bestTop = rect.top;
+                        activeId = item.id;
+                    }
+                }
+            }
+
+            if (activeId !== lastActiveId) {
+                lastActiveId = activeId;
+                spyTargets.forEach((item) => {
+                    const isOn = item.id === activeId;
+                    item.link.classList.toggle('nav__link--active', isOn);
+                    if (isOn) {
+                        item.link.setAttribute('aria-current', 'location');
+                    } else {
+                        item.link.removeAttribute('aria-current');
+                    }
+                });
+            }
+        };
+
+        let rafId = 0;
+        const syncAll = () => {
+            rafId = 0;
+            const scrolled = (window.scrollY || 0) > 24;
+            nav.classList.toggle('nav--scrolled', scrolled);
+            updateSpy();
+        };
+
+        const onScrollOrResize = () => {
+            if (rafId) return;
+            rafId = window.requestAnimationFrame(syncAll);
+        };
+
+        syncAll();
         nav.addEventListener('click', onAnchorClick);
         document.addEventListener('click', onOutsideClick);
         document.addEventListener('keydown', onKeyDown);
+        window.addEventListener('scroll', onScrollOrResize, { passive: true });
+        window.addEventListener('resize', onScrollOrResize, { passive: true });
 
-        const stopMotion = watchMedia(MQ_MOTION, () => {
-            let lastY = window.scrollY || 0;
-            let hidden = false;
-            let rafId = 0;
-            let willChangeTimer = 0;
-
-            const setNavHidden = (nextHidden) => {
-                hidden = nextHidden;
-                if (nextHidden) {
-                    document.documentElement.dataset.navHidden = 'true';
-                } else {
-                    delete document.documentElement.dataset.navHidden;
-                }
-            };
-
-            const setNavTransform = (value) => {
-                nav.style.willChange = 'transform';
-                nav.style.transform = value;
-                if (willChangeTimer) window.clearTimeout(willChangeTimer);
-                willChangeTimer = window.setTimeout(() => {
-                    willChangeTimer = 0;
-                    nav.style.willChange = '';
-                }, 300);
-            };
-
-            const onTransitionEnd = (event) => {
-                if (event.target === nav && event.propertyName === 'transform') {
-                    if (willChangeTimer) {
-                        window.clearTimeout(willChangeTimer);
-                        willChangeTimer = 0;
-                    }
-                    nav.style.willChange = '';
-                }
-            };
-
-            const update = () => {
-                rafId = 0;
-                const y = window.scrollY || 0;
-                const openMenu = nav.querySelector('details.nav__menu[open]');
-
-                if (y <= 80 || openMenu) {
-                    if (hidden) {
-                        setNavHidden(false);
-                        setNavTransform('');
-                    }
-                    lastY = y;
-                    return;
-                }
-
-                if (y > lastY + 8 && !hidden) {
-                    setNavHidden(true);
-                    setNavTransform('translate3d(0, -100%, 0)');
-                } else if (y < lastY - 8 && hidden) {
-                    setNavHidden(false);
-                    setNavTransform('translate3d(0, 0, 0)');
-                }
-
-                lastY = y;
-            };
-
-            const onScroll = () => {
-                if (rafId) return;
-                rafId = window.requestAnimationFrame(update);
-            };
-
-            nav.addEventListener('transitionend', onTransitionEnd);
-            window.addEventListener('scroll', onScroll, { passive: true });
-
-            return () => {
-                if (rafId) window.cancelAnimationFrame(rafId);
-                if (willChangeTimer) window.clearTimeout(willChangeTimer);
-                nav.removeEventListener('transitionend', onTransitionEnd);
-                window.removeEventListener('scroll', onScroll);
-                nav.style.transform = '';
-                nav.style.willChange = '';
-                delete document.documentElement.dataset.navHidden;
-            };
-        });
+        const stopMotion = watchMedia(MQ_MOTION, () => () => {});
 
         return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            nav.classList.remove('nav--scrolled');
+            spyTargets.forEach((item) => {
+                item.link.classList.remove('nav__link--active');
+                item.link.removeAttribute('aria-current');
+            });
             nav.removeEventListener('click', onAnchorClick);
             document.removeEventListener('click', onOutsideClick);
             document.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('scroll', onScrollOrResize);
+            window.removeEventListener('resize', onScrollOrResize);
             stopMotion();
         };
     }, [navRef]);

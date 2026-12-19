@@ -73,7 +73,7 @@ export default function Paket({ paketList }) {
                 <div className="paket__content">
                     <header className="ui-section__head paket__head bench__head">
                         <p className="ui-section__eyebrow">Pilih kunjunganmu</p>
-                        <h2 id="paket-title" data-8b-motion="lift">Empat paket wisata kebun</h2>
+                        <h2 id="paket-title" data-8b-motion="lift">Empat paket <em>wisata kebun</em></h2>
                         <p className="ui-section__intro">
                             {isLive
                                 ? 'Setiap paket menyusuri bagian kebun yang berbeda. Semua paket aktif siap dipilih sesuai jadwal sesi.'

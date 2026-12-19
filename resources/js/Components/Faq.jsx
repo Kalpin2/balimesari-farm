@@ -73,7 +73,7 @@ export default function Faq() {
             <div className="ui-section__inner faq__layout">
                 <header className="faq__head fq__head">
                     <p className="ui-section__eyebrow">Pertanyaan umum</p>
-                    <h2 id="faq-title" data-8b-motion="lift">Hal yang sering ditanyakan</h2>
+                    <h2 id="faq-title" data-8b-motion="lift">Hal yang sering <em>ditanyakan</em></h2>
                     <p className="ui-section__intro">
                         Jawaban singkat untuk hal yang paling sering ditanyakan pengunjung sebelum berkunjung.
                     </p>

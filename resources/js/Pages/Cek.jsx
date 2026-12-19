@@ -6,7 +6,10 @@ import Footer from '../Components/Footer';
 import FormField from '../Components/FormField';
 import Button from '../Components/Button';
 import Icon from '../Components/Icon';
+import CopyCodeButton from '../Components/CopyCodeButton';
+import Logo from '../Components/Logo';
 import QrCode from '../Components/QrCode';
+import useWalletTilt from '../hooks/useWalletTilt';
 import { apiPostJson } from '../utils/midtransSnap';
 import { PEMESANAN, PENGUNJUNG } from '../mock/pemesanan';
 import PAKET from '../mock/paket';
@@ -160,6 +163,8 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
     const [refundLoading, setRefundLoading] = useState(false);
     const [refundError, setRefundError] = useState(null);
     const [refundSuccess, setRefundSuccess] = useState(null);
+    const miniPassRef = useRef(null);
+    useWalletTilt(miniPassRef, 3.2);
 
     if (!hasil) return null;
 
@@ -240,7 +245,13 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                 <section className="cek2__panel" aria-labelledby="cek2-detail-judul">
                     <h2 id="cek2-detail-judul" className="cek2__label">Detail pemesanan</h2>
                     <div className="cek2__panel-head">
-                        <p className="cek2__kode">{kode}</p>
+                        <div className="cek2__kode-row">
+                            <p className="cek2__kode">{kode}</p>
+                            <CopyCodeButton
+                                value={kode}
+                                ariaLabel={`Salin kode booking ${kode}`}
+                            />
+                        </div>
                         <div className="cek2__badges">
                             <span className={`cek2__badge cek2__badge--${status}`}>{statusTeks}</span>
                             {isRefundRequested ? (
@@ -398,17 +409,26 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                 </section>
 
                 {status === 'lunas' ? (
-                    <section className="cek2__tiket" aria-labelledby="cek2-tiket-judul">
-                        <h2 id="cek2-tiket-judul" className="cek2__label">E-tiket · Scan di pintu masuk</h2>
-                        <p className="cek2__tiket-merek">Bali Mesari Farm</p>
-                        <p className="cek2__tiket-tagline">sampai jumpa di kebun</p>
+                    <section ref={miniPassRef} className="cek2__tiket" aria-labelledby="cek2-tiket-judul">
+                        <div className="cek2__tiket-head">
+                            <div className="cek2__tiket-brand">
+                                <Logo src="/images/logo/bmf.png" height={32} />
+                                <div>
+                                    <h2 id="cek2-tiket-judul" className="cek2__tiket-merek">Bali Mesari Farm</h2>
+                                    <p className="cek2__tiket-tagline">{paket ? paket.nama_paket : 'E-tiket kunjungan'}</p>
+                                </div>
+                            </div>
+                            <span className={`tkt__badge tkt__badge--${tiket?.status || 'aktif'}`}>
+                                {tiket?.status === 'digunakan' ? 'Digunakan' : tiket?.status === 'batal' ? 'Dibatalkan' : 'Aktif'}
+                            </span>
+                        </div>
 
                         <div className="cek2__tiket-isi">
                             {isLive && tiket?.kode_qr ? (
                                 <div className="cek2__qr">
                                     <QrCode
                                         value={tiket.kode_qr}
-                                        size={124}
+                                        size={240}
                                         label={`Kode QR e-tiket ${tiket?.nomor_tiket || kode}`}
                                     />
                                 </div>
@@ -432,7 +452,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                                 </div>
                                 <div>
                                     <dt>Pengunjung</dt>
-                                    <dd>{`${pemesanan.jumlah_pengunjung} orang`}</dd>
+                                    <dd>{`${pemesanan.jumlah_pengunjung} org`}</dd>
                                 </div>
                                 <div>
                                     <dt>Sesi</dt>
@@ -446,12 +466,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                                 ? (isRefundRequested || isRefundProcessing
                                     ? 'Kode QR disembunyikan sementara selama proses refund berlangsung.'
                                     : 'Kode QR tidak tersedia karena status e-tiket atau pembayaran tidak aktif.')
-                                : 'Tunjukkan e-tiket ini ke petugas. Satu tiket untuk satu kunjungan.'}
-                        </p>
-                        <p className="cek2__tiket-terbit">
-                            {isLive
-                                ? `Kode e-tiket: ${kode} · status ${tiket?.status || 'aktif'}`
-                                : 'Diterbitkan [CONTOH] 12 November 2026 · 13.24 WITA'}
+                                : 'Tunjukkan kode QR ini kepada petugas di pintu masuk.'}
                         </p>
                     </section>
                 ) : (
@@ -721,7 +736,7 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                 <div className="cek2__inner">
                     <header className="cek2__hero">
                         <p className="cek2__eyebrow">Cek reservasi</p>
-                        <h1 className="cek2__judul">Status &amp; e-tiket</h1>
+                        <h1 className="cek2__judul">Status &amp; <em>e-tiket</em></h1>
                         <p className="cek2__intro">
                             Masukkan kode booking dan email yang dipakai saat memesan. E-tiket aktif otomatis setelah pembayaran berhasil.
                         </p>

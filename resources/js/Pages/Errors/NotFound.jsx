@@ -20,7 +20,7 @@ export default function NotFound() {
 
                     <header className="tkt__head">
                         <p className="tkt__eyebrow">Kesalahan 404</p>
-                        <h1 className="tkt__judul">Halaman tidak ditemukan</h1>
+                        <h1 className="tkt__judul">Halaman <em>tidak ditemukan</em></h1>
                         <p className="tkt__note">
                             Tautan yang Anda buka mungkin sudah berubah, paket sedang tidak aktif, atau alamatnya salah ketik.
                         </p>

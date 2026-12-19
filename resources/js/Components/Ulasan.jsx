@@ -21,14 +21,10 @@ export default function Ulasan({ ulasanList }) {
             id="ulasan"
             data-8b-section="notes"
             eyebrow="Ulasan pengunjung"
-            title="Kata pengunjung"
+            title={<>Kata <em>pengunjung</em></>}
             intro="Ulasan hanya ditulis setelah kunjungan selesai, jadi bagian ini terisi sendiri seiring waktu."
             className="uls-sec"
         >
-            <p className="uls__script nt__ribbon" aria-hidden="true" data-8b-motion="ribbon">
-                cerita dari kebun
-            </p>
-
             <div className="uls">
                 <figure className="uls__media nt__frame">
                     <Photo
@@ -57,21 +53,11 @@ export default function Ulasan({ ulasanList }) {
                         </>
                     ) : (
                         <>
-                            <p className="uls__eyebrow">Catatan pengunjung · Keadaan kosong</p>
-                            <h3 className="uls__title">Belum ada ulasan pengunjung yang diterbitkan</h3>
+                            <p className="uls__eyebrow">Ulasan terverifikasi</p>
+                            <h3 className="uls__title">Cerita dari kebun segera hadir</h3>
                             <blockquote className="uls__quote">
-                                “Sampai saat ini belum ada ulasan yang masuk. Bagian ini dibiarkan kosong dengan sengaja — tidak
-                                diisi testimoni contoh atau nama pengulas karangan.”
+                                “Ulasan dari pengunjung yang telah menyelesaikan kunjungan akan tampil di sini.”
                             </blockquote>
-                            <p className="uls__text">
-                                Setelah sistem reservasi aktif dan kunjungan selesai dilakukan, setiap ulasan terverifikasi akan
-                                ditampilkan di kartu kutipan ini bersama rincian berikut:
-                            </p>
-                            <ul className="uls__what">
-                                <li>Nama paket wisata yang dikunjungi</li>
-                                <li>Tanggal dan sesi kunjungan</li>
-                                <li>Nilai bintang dan catatan pengalaman pengunjung</li>
-                            </ul>
                         </>
                     )}
                     <div className="uls__actions">

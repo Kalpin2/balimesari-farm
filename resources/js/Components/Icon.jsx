@@ -23,6 +23,7 @@ const PATHS = {
     chart: 'M4 20h16M7 20v-7M12 20V8M17 20v-4',
     trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
     restore: 'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5',
+    copy: 'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
 };
 
 /** Ikon garis 2px, ujung tajam (sesuai tokens: sudut 0px). Dekoratif → aria-hidden. */

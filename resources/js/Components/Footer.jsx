@@ -1,15 +1,16 @@
 import { useRef } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import useFooterScene from '../hooks/useFooterScene';
+import Logo from './Logo';
 
 /*
- * Footer statis (T3, T5, T15):
- * - Alamat Kesiman Denpasar Timur, jam buka & kontak [ISI], kredit "Design: 8B",
- *   tanpa tautan admin.
- * - T15: motif geometris besar STATIS dengan sudut tajam 0px dan border 1px
- *   menggunakan murni 9 warna inti (tanpa animasi reveal, tanpa kubah).
+ * Footer statis (Warm Editorial Daylight — anchor --forest-deep):
+ * - Alamat Kesiman Denpasar Timur, jam buka & kontak,
+ *   tanpa tautan admin, tanpa strip dekoratif ungu-krem.
+ * - Menggunakan logo resmi <Logo src="/images/logo/bmf.png" />.
  */
 const year = new Date().getFullYear();
+const LOGO_SRC = '/images/logo/bmf.png';
 
 export default function Footer() {
     const footerRef = useRef(null);
@@ -37,16 +38,12 @@ export default function Footer() {
 
     return (
         <footer ref={footerRef} id="footer" data-8b-section="footer" className="ft">
-            <div className="ft__motif" aria-hidden="true">
-                <span className="ft__block ft__block--1" />
-                <span className="ft__block ft__block--2" />
-                <span className="ft__block ft__block--3" />
-                <span className="ft__block ft__block--4" />
-            </div>
-
             <div className="ft__inner">
                 <div className="ft__brand">
-                    <p className="ft__mark">Bali Mesari Farm</p>
+                    <div className="ft__logo-row">
+                        <Logo src={LOGO_SRC} height={42} />
+                        <p className="ft__mark">Bali Mesari Farm</p>
+                    </div>
                     <p className="ft__tagline">
                         Agrowisata kebun anggur, sayur, lele, dan kambing di Denpasar Timur.
                     </p>
@@ -64,7 +61,7 @@ export default function Footer() {
                     <nav className="ft__col" aria-label="Kunjungan">
                         <p className="ft__col-title">Kunjungan</p>
                         <a href={ke('#alur')}>Alur reservasi</a>
-                        <a href={ke('#grup')}>Kunjungan grup</a>
+                        <a href={ke('#grup')}>Kunjungan rombongan</a>
                         <a href={ke('#jarak')}>Akses &amp; jarak</a>
                         {diBeranda ? (
                             <a href="#cek-status">Cek status reservasi</a>
@@ -105,12 +102,7 @@ export default function Footer() {
             </div>
 
             <div className="ft__base">
-                <p>
-                    © {year} Bali Mesari Farm · Design:{' '}
-                    <a href="https://8b.com/" rel="noopener">
-                        8B
-                    </a>
-                </p>
+                <p>© {year} Bali Mesari Farm</p>
                 <a href="#main">Kembali ke atas</a>
             </div>
         </footer>

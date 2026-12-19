@@ -6,6 +6,7 @@ import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
+import CopyCodeButton from '../../Components/CopyCodeButton';
 import { apiPostJson, loadMidtransSnap } from '../../utils/midtransSnap';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 import JADWAL from '../../mock/jadwal';
@@ -345,7 +346,7 @@ export default function Pembayaran({
 
                     <header className="pby2__head">
                         <p className="pby2__eyebrow">Langkah 4 dari 5 · Pembayaran</p>
-                        <h1 className="pby2__judul">Pembayaran reservasi</h1>
+                        <h1 className="pby2__judul">Pembayaran <em>reservasi</em></h1>
                         {infoBanner ? (
                             <p className="ui-flash ui-flash--info pby2__flash" role="status">
                                 <Icon name="info" size={16} />
@@ -572,10 +573,11 @@ export default function Pembayaran({
                                             </p>
                                         ) : null}
 
-                                        <div className="pby2__aksi">
+                                        <div className="pby2__aksi pby2__aksi--checkout">
                                             <Button
                                                 type="button"
                                                 variant="primary"
+                                                className="pby2__cta-main"
                                                 disabled={!isLive || !midtransReady || mengirim || syncing}
                                                 onClick={bayarDenganMidtrans}
                                             >
@@ -588,27 +590,33 @@ export default function Pembayaran({
                                                             : 'Bayar Sekarang'}
                                             </Button>
 
-                                            {hasActiveSnapOrder ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    disabled={syncing}
-                                                    onClick={() => syncPaymentStatus({ force: true })}
-                                                >
-                                                    {syncing ? 'Memverifikasi...' : 'Periksa Status'}
-                                                </Button>
-                                            ) : null}
+                                            {hasActiveSnapOrder || isPendingOrder ? (
+                                                <div className="pby2__aksi-sub">
+                                                    {hasActiveSnapOrder ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            disabled={syncing}
+                                                            onClick={() => syncPaymentStatus({ force: true })}
+                                                        >
+                                                            {syncing ? 'Memverifikasi...' : 'Periksa Status'}
+                                                        </Button>
+                                                    ) : null}
 
-                                            {isPendingOrder ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    className="pby2__cancel-btn"
-                                                    disabled={cancelling}
-                                                    onClick={() => setCancelModalOpen(true)}
-                                                >
-                                                    {cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'}
-                                                </Button>
+                                                    {isPendingOrder ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="pby2__cancel-btn"
+                                                            disabled={cancelling}
+                                                            onClick={() => setCancelModalOpen(true)}
+                                                        >
+                                                            {cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'}
+                                                        </Button>
+                                                    ) : null}
+                                                </div>
                                             ) : null}
                                         </div>
                                     </section>
@@ -616,15 +624,28 @@ export default function Pembayaran({
                             </div>
 
                             <aside className="pby2__ringkas" aria-labelledby="pby2-ringkas-judul">
-                                <h2 id="pby2-ringkas-judul" className="pby2__label">
-                                    Ringkasan pesanan
-                                </h2>
-                                <div className="pby2__ringkas-head">
-                                    <p className="pby2__kode">{data.kode}</p>
+                                <div className="pby2__total-hero">
+                                    <h2 id="pby2-ringkas-judul" className="pby2__label">
+                                        Total pembayaran
+                                    </h2>
+                                    <p className="pby2__total-amount">
+                                        {isLive ? formatTotal(data.total_biaya) : 'Harga menyusul'}
+                                    </p>
                                     <span className={`pby2__badge pby2__badge--${badge.cls}`}>
                                         <Icon name={badge.icon} size={14} />
                                         {badge.label}
                                     </span>
+                                </div>
+
+                                <div className="pby2__ringkas-head">
+                                    <span className="pby2__kode-label">Kode booking</span>
+                                    <div className="pby2__kode-row">
+                                        <p className="pby2__kode">{data.kode}</p>
+                                        <CopyCodeButton
+                                            value={data.kode}
+                                            ariaLabel={`Salin kode booking ${data.kode}`}
+                                        />
+                                    </div>
                                 </div>
 
                                 <dl className="pby2__dl">
@@ -639,10 +660,6 @@ export default function Pembayaran({
                                     <div className="pby2__dl-row">
                                         <dt>Jadwal kunjungan</dt>
                                         <dd>{`${data.tanggal} · ${data.jam}`}</dd>
-                                    </div>
-                                    <div className="pby2__dl-row pby2__dl-total">
-                                        <dt>Total pembayaran</dt>
-                                        <dd>{isLive ? formatTotal(data.total_biaya) : 'Harga menyusul'}</dd>
                                     </div>
                                 </dl>
 

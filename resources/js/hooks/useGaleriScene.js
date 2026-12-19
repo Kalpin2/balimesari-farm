@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
-import { easeOutQuad, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
+import { lerp, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
 
 /*
- * T16 & T24 — Galeri: Multi-Column Parallax Convergence Grid (scene:drift):
- * - Aktif di desktop (3 kolom: [16vh, -9vh, 26vh]) DAN mobile (2 kolom: [14vh, -8vh]),
- *   persis mengikuti referensi 8B Moth & Marigold.
- * - Kolom mulai tergeser vertikal dramatis saat masuk viewport, lalu merata sejajar
- *   menjadi grid editorial rapat saat di-scroll ke tengah layar (reversibel).
+ * Galeri Kegiatan — Subtle Inner-Frame Scrubbed Depth:
+ * - Gambar (<img>) di dalam bingkai overflow: hidden bergeser halus (yPercent: -5 -> +5,
+ *   scale: 1.06 -> 1.0) mengikuti scroll, sementara kartu luar & caption tetap 100% statis
+ *   dan bebas tabrakan dengan section #alur.
  */
 export default function useGaleriScene(sectionRef) {
     useEffect(() => {
@@ -15,34 +14,27 @@ export default function useGaleriScene(sectionRef) {
 
         return watchMedia(MQ_MOTION, () => {
             const grid = section.querySelector('.work__grid');
-            const items = [...section.querySelectorAll('.work__item')];
-            if (!grid || !items.length) return undefined;
+            const imgs = grid ? [...grid.querySelectorAll('.work__item img')] : [];
+            if (!grid || !imgs.length) return undefined;
 
             const stopObserver = observeScrollProgress(
                 grid,
-                (rect, vh) => {
-                    const startY = vh;
-                    const endTop = vh * 0.55 - rect.height * 0.5;
-                    return (startY - rect.top) / Math.max(1, startY - endTop);
-                },
-                (progress, _rect, vh, vw) => {
-                    const eased = easeOutQuad(progress);
-                    const pattern = vw >= 768 ? [16, -9, 26] : [14, -8];
-                    const cols = pattern.length;
-
-                    items.forEach((item, index) => {
-                        const offsetVh = pattern[index % cols];
-                        const y = (1 - eased) * (offsetVh / 100) * vh;
-                        item.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+                (rect, vh) => (vh - rect.top) / Math.max(1, vh + rect.height),
+                (progress) => {
+                    imgs.forEach((img, idx) => {
+                        const dir = idx % 2 === 0 ? 1 : -1;
+                        const yPct = lerp(-5 * dir, 5 * dir, progress);
+                        const scale = lerp(1.09, 1.04, progress);
+                        img.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`;
                     });
                 },
-                { rootMargin: '360px 0px' }
+                { rootMargin: '260px 0px' }
             );
 
             return () => {
                 stopObserver();
-                items.forEach((item) => {
-                    item.style.transform = '';
+                imgs.forEach((img) => {
+                    img.style.transform = '';
                 });
             };
         });

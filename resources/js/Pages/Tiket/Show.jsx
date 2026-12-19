@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
+import useWalletTilt from '../../hooks/useWalletTilt';
 import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
 import Footer from '../../Components/Footer';
 import Button from '../../Components/Button';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
+import CopyCodeButton from '../../Components/CopyCodeButton';
+import Logo from '../../Components/Logo';
 import QrCode from '../../Components/QrCode';
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
@@ -14,9 +17,8 @@ import PAKET from '../../mock/paket';
 
 /*
  * H12 + B06 — Halaman publik E-Tiket (/tiket & /tiket/{kode}).
- * Saat dijalankan lewat Laravel/Inertia (isLive), mewajibkan verifikasi sesi/email
- * sebelum menampilkan data pemesan & token QR.
- * Tanpa props server (uji SSR), fallback aman ke resources/js/mock/.
+ * Apple Wallet Pass Grade: header logo transparan + nama paket + pill status jelas,
+ * metadata 2-kolom seimbang, garis perforasi halus, dan QR besar terpusat penuh.
  */
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
@@ -25,9 +27,9 @@ const BULAN = [
 ];
 
 const LABEL_STATUS = {
-    aktif: 'AKTIF',
-    digunakan: 'DIGUNAKAN',
-    batal: 'BATAL',
+    aktif: 'Aktif',
+    digunakan: 'Digunakan',
+    batal: 'Dibatalkan',
 };
 
 const IKON_STATUS = {
@@ -114,6 +116,8 @@ export default function Show({
         return demo?.cekEmail || 'budi.demo@balimesarifarm.test';
     };
     const [emailVerif, setEmailVerif] = useState(demo?.enabled ? demoTiketEmail() : '');
+    const walletRef = useRef(null);
+    useWalletTilt(walletRef, 3.5);
 
     const data = isLive
         ? (dataTiket
@@ -141,6 +145,8 @@ export default function Show({
         );
     }
 
+    const kodeTampil = data ? (isLive ? (data.kode || data.tiket.nomor_tiket) : data.tiket.nomor_tiket) : '';
+
     return (
         <>
             <SeoHead title={data ? `E-Tiket ${data.tiket.nomor_tiket} — Bali Mesari Farm` : 'E-Tiket — Bali Mesari Farm'} preferPropTitle />
@@ -158,7 +164,7 @@ export default function Show({
 
                     <header className="tkt__head">
                         <p className="tkt__eyebrow">E-Tiket Kunjungan</p>
-                        <h1 className="tkt__judul">E-tiket Bali Mesari Farm</h1>
+                        <h1 className="tkt__judul">E-tiket <em>Bali Mesari Farm</em></h1>
                         {!isLive ? (
                             <p className="tkt__note">
                                 [CONTOH] Tampilan prototipe e-tiket memakai data dummy di resources/js/mock/tiket.js — kode
@@ -173,7 +179,7 @@ export default function Show({
                                 Verifikasi akses e-tiket {kode || ''}
                             </h2>
                             <p className="tkt__kosong-teks">
-                                Masukkan email pemesan atau periksa status reservasi terlebih dahulu untuk membuka e-tiket.
+                                Masukkan email pemesan untuk membuka e-tiket dan kode QR kunjungan Anda.
                             </p>
                             {kode ? (
                                 <form onSubmit={verifikasiAkses} className="tkt__verif-form">
@@ -193,7 +199,7 @@ export default function Show({
                                             || (verificationFailed ? 'Email tidak cocok dengan data pemesanan ini.' : undefined)
                                         }
                                     />
-                                    <div className="tkt__aksi">
+                                    <div className="tkt__aksi" style={{ padding: 0, borderTop: 0 }}>
                                         <Button variant="primary" type="submit">
                                             Buka e-tiket
                                         </Button>
@@ -203,7 +209,7 @@ export default function Show({
                                     </div>
                                 </form>
                             ) : (
-                                <div className="tkt__aksi">
+                                <div className="tkt__aksi" style={{ padding: 0, borderTop: 0 }}>
                                     <Button variant="primary" href="/cek">
                                         Buka halaman cek status
                                     </Button>
@@ -211,13 +217,16 @@ export default function Show({
                             )}
                         </section>
                     ) : data ? (
-                        <article className="tkt__card" aria-labelledby="tkt-nomor-judul">
+                        <article ref={walletRef} className="tkt__card tkt__card--wallet" aria-labelledby="tkt-nomor-judul">
                             <div className="tkt__card-head">
-                                <div>
-                                    <p className="tkt__merek">Bali Mesari Farm</p>
-                                    <h2 id="tkt-nomor-judul" className="tkt__nomor">
-                                        {isLive ? (data.kode || data.tiket.nomor_tiket) : data.tiket.nomor_tiket}
-                                    </h2>
+                                <div className="tkt__brand-row">
+                                    <Logo src="/images/logo/bmf.png" height={36} />
+                                    <div>
+                                        <p className="tkt__merek">Bali Mesari Farm</p>
+                                        <h2 id="tkt-nomor-judul" className="tkt__nomor">
+                                            {data.paket}
+                                        </h2>
+                                    </div>
                                 </div>
                                 <span className={`tkt__badge tkt__badge--${data.tiket.status}`}>
                                     <Icon name={IKON_STATUS[data.tiket.status] || 'info'} size={14} />
@@ -228,45 +237,41 @@ export default function Show({
                             <div className="tkt__body">
                                 <dl className="tkt__dl">
                                     <div className="tkt__dl-item">
-                                        <dt>Kode booking &amp; e-tiket</dt>
-                                        <dd>{data.kode}</dd>
+                                        <dt>Tanggal &amp; sesi</dt>
+                                        <dd>{data.tanggal}</dd>
+                                        <dd style={{ fontFamily: 'var(--font-mono)', fontSize: '13.5px', fontWeight: 500, color: 'var(--leaf)' }}>
+                                            {data.jam}
+                                        </dd>
                                     </div>
-                                    <div className="tkt__dl-item">
-                                        <dt>Nama pemesan</dt>
-                                        <dd>
-                                            {data.jumlah != null
-                                                ? `${data.pemesan} · ${data.jumlah} orang`
-                                                : data.pemesan}
+                                    <div className="tkt__dl-item tkt__dl-item--mono">
+                                        <dt>Pengunjung &amp; kode</dt>
+                                        <dd>{kodeTampil}</dd>
+                                        <dd style={{ fontFamily: 'var(--font-sans)', fontSize: '13.5px', color: 'var(--ink-muted)' }}>
+                                            {data.jumlah != null ? `${data.jumlah} orang` : '1 orang'}
                                         </dd>
                                     </div>
                                     <div className="tkt__dl-item">
-                                        <dt>Paket wisata</dt>
-                                        <dd>{data.paket}</dd>
+                                        <dt>Nama pemesan</dt>
+                                        <dd>{data.pemesan}</dd>
                                     </div>
-                                    <div className="tkt__dl-item">
-                                        <dt>Tanggal kunjungan</dt>
-                                        <dd>{data.tanggal}</dd>
-                                    </div>
-                                    <div className="tkt__dl-item">
-                                        <dt>Sesi kunjungan</dt>
-                                        <dd>{data.jam}</dd>
-                                    </div>
-                                    <div className="tkt__dl-item">
-                                        <dt>Lokasi</dt>
-                                        <dd>Kelurahan Kesiman, Denpasar Timur, Bali</dd>
-                                    </div>
-                                    <div className="tkt__dl-item">
+                                    <div className="tkt__dl-item tkt__dl-item--mono">
                                         <dt>Total biaya</dt>
                                         <dd>{isLive ? formatTotalBiaya(data.total_biaya) : 'Harga menyusul'}</dd>
                                     </div>
+                                    <div className="tkt__dl-item tkt__dl-item--wide">
+                                        <dt>Lokasi kebun</dt>
+                                        <dd>Kelurahan Kesiman, Kecamatan Denpasar Timur, Bali</dd>
+                                    </div>
                                 </dl>
+
+                                <hr className="tkt__perf" aria-hidden="true" />
 
                                 <aside className="tkt__qr-wrap" aria-label="Kode QR e-tiket">
                                     {isLive && data.tiket.kode_qr ? (
                                         <div className="tkt__qr">
                                             <QrCode
                                                 value={data.tiket.kode_qr}
-                                                size={180}
+                                                size={240}
                                                 label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
                                             />
                                         </div>
@@ -276,12 +281,8 @@ export default function Show({
                                             role="img"
                                             aria-label={data.qr_hidden_reason || 'Kode QR disembunyikan sementara'}
                                         >
-                                            <span className="tkt__qr-teks" aria-hidden="true">
-                                                QR
-                                            </span>
-                                            <span className="tkt__qr-tag" aria-hidden="true">
-                                                DITAHAN
-                                            </span>
+                                            <span className="tkt__qr-teks" aria-hidden="true">QR</span>
+                                            <span className="tkt__qr-tag" aria-hidden="true">DITAHAN</span>
                                         </div>
                                     ) : (
                                         <div
@@ -289,24 +290,24 @@ export default function Show({
                                             role="img"
                                             aria-label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
                                         >
-                                            <span className="tkt__qr-teks" aria-hidden="true">
-                                                QR
-                                            </span>
-                                            <span className="tkt__qr-tag" aria-hidden="true">
-                                                [QR SEGERA]
-                                            </span>
-                                            <span className="tkt__qr-kode" aria-hidden="true">
-                                                {data.tiket.kode_qr}
-                                            </span>
+                                            <span className="tkt__qr-teks" aria-hidden="true">QR</span>
+                                            <span className="tkt__qr-tag" aria-hidden="true">[QR SEGERA]</span>
+                                            <span className="tkt__qr-kode" aria-hidden="true">{data.tiket.kode_qr}</span>
                                         </div>
                                     )}
                                     {isLive && data.tiket.kode_qr ? (
-                                        <p className="tkt__qr-kode">{data.kode || data.tiket.nomor_tiket}</p>
+                                        <div className="tkt__qr-kode-row">
+                                            <p className="tkt__qr-kode">{kodeTampil}</p>
+                                            <CopyCodeButton
+                                                value={kodeTampil}
+                                                ariaLabel={`Salin kode booking ${kodeTampil}`}
+                                            />
+                                        </div>
                                     ) : null}
                                     <p className="tkt__qr-ket">
                                         {isLive && !data.tiket.kode_qr
                                             ? (data.qr_hidden_reason || 'Kode QR disembunyikan sementara karena status pembayaran atau e-tiket tidak aktif.')
-                                            : 'Tunjukkan kode QR ini kepada petugas di pintu masuk.'}
+                                            : 'Tunjukkan kode QR ini kepada petugas di pintu masuk 10 menit sebelum sesi dimulai.'}
                                     </p>
                                 </aside>
                             </div>
@@ -314,9 +315,8 @@ export default function Show({
                             <div className="tkt__panduan">
                                 <p className="tkt__panduan-judul">Ketentuan penggunaan</p>
                                 <ul className="tkt__panduan-list">
-                                    <li>Satu e-tiket berlaku untuk satu kali kunjungan sesuai sesi yang dipilih.</li>
-                                    <li>Datang 10 menit sebelum sesi dimulai untuk verifikasi di pintu masuk.</li>
-                                    <li>Status tiket berubah menjadi &ldquo;digunakan&rdquo; setelah diverifikasi petugas.</li>
+                                    <li>Berlaku untuk satu kali kunjungan sesuai tanggal dan sesi yang dipilih.</li>
+                                    <li>Status tiket berubah menjadi &ldquo;Digunakan&rdquo; setelah dipindai petugas.</li>
                                 </ul>
                             </div>
 
@@ -324,21 +324,6 @@ export default function Show({
                                 <Button variant="primary" type="button" onClick={cetakTiket}>
                                     Cetak e-tiket
                                 </Button>
-                                {!isLive ? (
-                                    <>
-                                        <Button
-                                            variant="secondary"
-                                            disabled
-                                            aria-disabled="true"
-                                            aria-describedby="tkt-unduh-hint"
-                                        >
-                                            Unduh PDF — Segera hadir
-                                        </Button>
-                                        <span id="tkt-unduh-hint" className="sr-only">
-                                            Mode prototipe — ekspor PDF e-tiket belum tersedia.
-                                        </span>
-                                    </>
-                                ) : null}
                                 <Button variant="secondary" href="/cek">
                                     Kembali ke status reservasi
                                 </Button>
@@ -359,7 +344,7 @@ export default function Show({
                                         </>
                                     )}
                             </p>
-                            <div className="tkt__aksi">
+                            <div className="tkt__aksi" style={{ padding: 0, borderTop: 0 }}>
                                 {!isLive ? (
                                     <Button variant="primary" href="/tiket/BMF-003">
                                         Lihat contoh e-tiket (BMF-003)

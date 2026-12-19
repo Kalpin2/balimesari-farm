@@ -281,7 +281,7 @@ export function Ringkasan({ paket, jadwal, jumlah, dataSiap, isLive = false, bmf
 
 export function LangkahBayar({ ringkas, onKembali }) {
     return (
-        <div className="rsv__card">
+        <div className="rsv__card bmf-step-in">
             <h2 id="rsv-form-judul" className="rsv__label">Pembayaran</h2>
             <p className="rsv__pesan">
                 Pembayaran QRIS lewat Midtrans belum terhubung. Di prototipe ini tidak ada transaksi, tidak ada nomor virtual account, dan tidak ada kode QR yang bisa dipindai.
@@ -314,7 +314,7 @@ export function LangkahBayar({ ringkas, onKembali }) {
 
 export function LangkahEtiket({ onAwal }) {
     return (
-        <div className="rsv__card">
+        <div className="rsv__card bmf-step-in">
             <h2 id="rsv-form-judul" className="rsv__label">E-tiket</h2>
             <p className="rsv__pesan">
                 E-tiket terbit setelah admin memverifikasi pembayaran. Nomor tiket dan kode QR akan muncul di halaman status.
@@ -395,7 +395,6 @@ export default function Reservasi({
     const [nama, setNama] = useState(demo?.enabled ? (demo.reservasi?.nama || 'I Made Demo') : '');
     const [hp, setHp] = useState(demo?.enabled ? (demo.reservasi?.hp || '081234567890') : '');
     const [email, setEmail] = useState(demo?.enabled ? (demo.reservasi?.email || 'made.demo@balimesarifarm.test') : '');
-    const [instansi, setInstansi] = useState(demo?.enabled ? (demo.reservasi?.instansi || 'Keluarga / Umum') : '');
     const [catatan, setCatatan] = useState(demo?.enabled ? (demo.reservasi?.catatan || '') : '');
     const [setuju, setSetuju] = useState(Boolean(demo?.enabled));
     const [sentuh, setSentuh] = useState({});
@@ -567,7 +566,6 @@ export default function Reservasi({
                 nama,
                 no_hp: hp,
                 email,
-                instansi,
                 catatan,
                 setuju,
                 idempotency_key: submissionToken,
@@ -612,11 +610,25 @@ export default function Reservasi({
                 <div className="rsv__inner">
                     <header className="rsv__head">
                         <div className="rsv__head-kiri">
-                            <p className="rsv__eyebrow">RESERVASI · LANGKAH {langkah} DARI 5</p>
-                            <h1 className="rsv__judul">Pesan kunjungan Anda</h1>
+                            <p className="rsv__eyebrow">Reservasi · Langkah {langkah} dari 5</p>
+                            <h1 className="rsv__judul">Pesan <em>kunjungan</em> Anda</h1>
                         </div>
                         <p className="rsv__intro">{INTRO_LANGKAH[langkah] || INTRO_LANGKAH[1]}</p>
                     </header>
+
+                    <div
+                        className="rsv__progress"
+                        role="progressbar"
+                        aria-valuemin={1}
+                        aria-valuemax={5}
+                        aria-valuenow={langkah}
+                        aria-label={`Progres reservasi langkah ${langkah} dari 5`}
+                    >
+                        <span
+                            className="rsv__progress-fill"
+                            style={{ transform: `scaleX(${Math.min(1, Math.max(0.2, langkah / 5))})` }}
+                        />
+                    </div>
 
                     <div
                         ref={stepsWrapRef}
@@ -671,7 +683,7 @@ export default function Reservasi({
                     <div className="rsv__grid">
                         <section className="rsv__form" aria-labelledby="rsv-form-judul">
                             {langkah === 1 ? (
-                                <div className="rsv__card" key="step-1">
+                                <div className="rsv__card bmf-step-in" key="step-1">
                                     <h2 id="rsv-form-judul" className="rsv__label">Pilih paket</h2>
                                     <fieldset className="rsv__pilih">
                                         <legend className="sr-only">Pilih paket wisata</legend>
@@ -704,8 +716,12 @@ export default function Reservasi({
                                                             <span className="rsv__paket-head">
                                                                 <span className="rsv__paket-nama">{p.nama_paket}</span>
                                                                 {terpilih ? (
-                                                                    <span className="rsv__paket-badge">Dipilih</span>
-                                                                ) : null}
+                                                                    <span className="rsv__sel-check" aria-hidden="true">
+                                                                        <Icon name="check" size={13} />
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="rsv__sel-ring" aria-hidden="true" />
+                                                                )}
                                                             </span>
                                                             <span className="rsv__paket-desc">{p.deskripsi}</span>
                                                             <span className="rsv__paket-harga">{formatRupiah(p.harga)}</span>
@@ -729,7 +745,7 @@ export default function Reservasi({
                             ) : null}
 
                             {langkah === 2 ? (
-                                <div className="rsv__card" key="step-2">
+                                <div className="rsv__card bmf-step-in" key="step-2">
                                     <h2 id="rsv-form-judul" className="rsv__label">Pilih jadwal</h2>
 
                                     <FormField
@@ -790,7 +806,7 @@ export default function Reservasi({
                                                         ))}
                                                     </div>
 
-                                                    <div className="rsv__cal-grid">
+                                                    <div key={bulanAktif} className="rsv__cal-grid bmf-cross-lift">
                                                         {Array.from({ length: calLeadingBlanks }, (_, idx) => (
                                                             <span key={`blank-${idx}`} className="rsv__cal-blank" aria-hidden="true" />
                                                         ))}
@@ -816,16 +832,14 @@ export default function Reservasi({
                                                                     disabled={!isAvail}
                                                                     aria-pressed={isSelected}
                                                                     aria-label={`${dayNum} ${labelBulanYm(bulanAktif)}${isAvail ? `, sisa ${info.totalSisa} kursi` : isFull ? ', penuh' : ', tidak tersedia'}`}
-                                                                    className={`rsv__cal-day${isSelected ? ' rsv__cal-day--on' : ''}${isAvail ? ' rsv__cal-day--avail' : ''}${isAlmost ? ' rsv__cal-day--almost' : ''}${isFull ? ' rsv__cal-day--full' : ''}`}
+                                                                    className={`rsv__cal-day${isSelected ? ' rsv__cal-day--on' : ''}${isAvail ? ' rsv__cal-day--avail' : ''}${isAlmost ? ' rsv__cal-day--almost' : ''}${isFull ? ' rsv__cal-day--full' : ''}${isPast ? ' rsv__cal-day--past' : ''}`}
                                                                     onClick={() => pilihTanggal(iso)}
                                                                 >
                                                                     <span className="rsv__cal-num">{dayNum}</span>
-                                                                    {isAvail ? (
-                                                                        <span
-                                                                            className={`rsv__cal-dot${isAlmost ? ' rsv__cal-dot--warn' : ''}`}
-                                                                            aria-hidden="true"
-                                                                        />
-                                                                    ) : null}
+                                                                    <span
+                                                                        className={`rsv__cal-dot${isAvail ? (isAlmost ? ' rsv__cal-dot--warn' : '') : isFull ? ' rsv__cal-dot--full' : ' rsv__cal-dot--off'}`}
+                                                                        aria-hidden="true"
+                                                                    />
                                                                 </button>
                                                             );
                                                         })}
@@ -843,7 +857,7 @@ export default function Reservasi({
                                                 <legend className="rsv__sub">
                                                     2. Pilih sesi · {tanggalPanjang(tanggalAktif)}
                                                 </legend>
-                                                <div className="rsv__sesi-grid">
+                                                <div key={tanggalAktif || 'all'} className="rsv__sesi-grid bmf-cross-lift">
                                                     {sesiTanggalAktif.map((j) => {
                                                         const penuh = Number(j.sisa_kuota) === 0;
                                                         const terpilih = Number(idJadwal) === Number(j.id_jadwal);
@@ -865,13 +879,20 @@ export default function Reservasi({
                                                                     <span className="rsv__sesi-card-nama">
                                                                         {labelSesi(j.jam_mulai)}
                                                                     </span>
-                                                                    {penuh ? (
-                                                                        <span className="rsv__sesi-penuh">Penuh</span>
-                                                                    ) : (
-                                                                        <span className="rsv__sesi-sisa">
-                                                                            Sisa {j.sisa_kuota}/{j.kuota}
-                                                                        </span>
-                                                                    )}
+                                                                    <span className="rsv__sesi-card-right">
+                                                                        {penuh ? (
+                                                                            <span className="rsv__sesi-penuh">Penuh</span>
+                                                                        ) : (
+                                                                            <span className="rsv__sesi-sisa">
+                                                                                Sisa {j.sisa_kuota}/{j.kuota}
+                                                                            </span>
+                                                                        )}
+                                                                        {terpilih ? (
+                                                                            <span className="rsv__sel-check rsv__sel-check--sm" aria-hidden="true">
+                                                                                <Icon name="check" size={11} />
+                                                                            </span>
+                                                                        ) : null}
+                                                                    </span>
                                                                 </span>
                                                                 <span className="rsv__sesi-card-jam">
                                                                     {jamRapat(j.jam_mulai, j.jam_selesai)} WITA
@@ -979,7 +1000,7 @@ export default function Reservasi({
                             ) : null}
 
                             {langkah === 3 ? (
-                                <div className="rsv__card" key="step-3">
+                                <div className="rsv__card bmf-step-in" key="step-3">
                                     <h2 id="rsv-form-judul" className="rsv__label">Data pengunjung</h2>
 
                                     {pesanServerKuota ? (
@@ -1043,17 +1064,6 @@ export default function Reservasi({
                                             onChange={(e) => setEmail(e.target.value)}
                                             onBlur={() => tandaiSentuh('email')}
                                             error={(sentuh.email ? hasilData.galat.email : undefined) || serverErrors.email}
-                                        />
-
-                                        <FormField
-                                            id="rsv-instansi"
-                                            name="instansi"
-                                            autoComplete="organization"
-                                            label="Instansi / sekolah (opsional)"
-                                            placeholder="—"
-                                            value={instansi}
-                                            onChange={(e) => setInstansi(e.target.value)}
-                                            error={serverErrors.instansi}
                                         />
                                     </div>
 

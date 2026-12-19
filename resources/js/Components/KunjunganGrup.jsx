@@ -1,33 +1,29 @@
 import { useRef } from 'react';
-import { usePage } from '@inertiajs/react';
 import useKunjunganGrupScene from '../hooks/useKunjunganGrupScene';
 import Photo from './Photo';
 import Button from './Button';
 import Icon from './Icon';
 
 /*
- * Bagian kunjungan grup (T10, T20 & T24):
- * - Atas: split judul di kiri, daftar jenis kunjungan bergaris 1px + tombol kotak tajam di kanan.
- * - Bawah: kolase 6 foto bertumpuk miring secara organik di tengah yang melebar rapi
- *   menjadi grid multi-kolom (bento 4 kolom x 2 baris, gap: 0, border 1px) saat di-hover,
- *   difokuskan, atau diklik. Seluruh foto loading="eager".
- * - Minimal peserta & harga rombongan belum ditetapkan pemilik → [ISI].
+ * Bagian kunjungan rombongan reguler:
+ * - Split judul di kiri, 3 kartu jenis rombongan + tombol reservasi di kanan.
+ * - Bawah: bento 6 foto dengan inner-frame parallax (0px overlap terhadap CTA).
  */
 const JENIS = [
     {
-        nama: 'Kunjungan sekolah',
-        ket: 'Rombongan murid dengan pendamping guru',
-        syarat: '[ISI] minimal peserta dan harga per murid',
+        nama: 'Keluarga besar & teman',
+        ket: 'Jalan bareng menikmati kebun anggur, sayur, kolam lele, dan peternakan kambing.',
+        syarat: 'Satu kode booking untuk seluruh peserta dalam rombongan',
     },
     {
-        nama: 'Kunjungan instansi',
-        ket: 'Kantor, komunitas, atau perguruan tinggi',
-        syarat: '[ISI] minimal peserta dan harga per rombongan',
+        nama: 'Komunitas & rombongan santai',
+        ket: 'Kumpul bareng di kebun dengan harga per orang yang sama dan transparan.',
+        syarat: 'Langsung pilih jadwal tersedia dan bayar di halaman reservasi',
     },
     {
-        nama: 'Edukasi anak',
-        ket: 'Kelas singkat menanam dan memberi pakan',
-        syarat: '[ISI] usia peserta dan durasi',
+        nama: 'Rombongan sekolah & anak',
+        ket: 'Aktivitas mengenal tanaman, memetik hasil kebun, dan memberi pakan ternak.',
+        syarat: 'Menyesuaikan sisa kuota sesi yang tersedia (maks. 50 orang per pemesanan)',
     },
 ];
 
@@ -41,8 +37,8 @@ const FOTO = [
     {
         src: '/images/grup/02-instansi.jpg',
         ratio: '1/1',
-        label: 'Foto: Kunjungan Instansi',
-        alt: 'Rombongan instansi dan komunitas berbincang santai di area kebun',
+        label: 'Foto: Kunjungan Rombongan',
+        alt: 'Rombongan pengunjung dan komunitas berbincang santai di area kebun',
     },
     {
         src: '/images/grup/03-edukasi-anak.jpg',
@@ -72,17 +68,6 @@ const FOTO = [
 
 export default function KunjunganGrup() {
     const sectionRef = useRef(null);
-    const page = usePage();
-    const bmf = page?.props?.bmf;
-    const isLive = bmf !== undefined;
-
-    const jenisList = isLive
-        ? [
-            { ...JENIS[0], syarat: bmf?.syarat_grup || 'Pilih jumlah peserta hingga 50 orang per sesi saat reservasi' },
-            { ...JENIS[1], syarat: bmf?.syarat_grup || 'Tulis nama instansi & catatan rombongan pada form reservasi' },
-            { ...JENIS[2], syarat: 'Kegiatan terpandu menyesuaikan usia peserta & sesi' },
-        ]
-        : JENIS;
 
     useKunjunganGrupScene(sectionRef);
 
@@ -91,17 +76,18 @@ export default function KunjunganGrup() {
             <div className="ui-section__inner">
                 <div className="grp__head ev__head">
                     <header className="grp__title ev__title">
-                        <p className="ui-section__eyebrow">Kunjungan grup</p>
-                        <h2 id="grup-title" data-8b-motion="lift">Datang berombongan</h2>
+                        <p className="ui-section__eyebrow">Kunjungan rombongan</p>
+                        <h2 id="grup-title" data-8b-motion="lift">Datang <em>berombongan</em></h2>
                     </header>
 
                     <div className="grp__side ev__side">
                         <p className="grp__intro">
-                            Selain kunjungan per keluarga, kebun menerima rombongan sekolah dan instansi. Jadwal grup
-                            dipisah dari jadwal harian supaya sesi reguler tidak penuh.
+                            Mau datang bareng keluarga besar, teman, komunitas, atau rombongan sekolah? Cukup pilih
+                            paket dan jumlah peserta — semuanya langsung diproses dalam satu reservasi tanpa pengajuan
+                            khusus.
                         </p>
                         <ul className="grp__kinds ev__kinds">
-                            {jenisList.map((j) => (
+                            {JENIS.map((j) => (
                                 <li key={j.nama}>
                                     <span className="grp__kind">{j.nama}</span>
                                     <span className="grp__ket">{j.ket}</span>
@@ -112,25 +98,15 @@ export default function KunjunganGrup() {
                                 </li>
                             ))}
                         </ul>
-                        <p className="grp__note">
-                            {isLive ? (
-                                'Isi nama instansi dan catatan kebutuhan rombongan langsung pada formulir reservasi.'
-                            ) : (
-                                <>
-                                    Angka minimal peserta dan harga grup belum ditetapkan, jadi belum ditampilkan. Pemesanan grup
-                                    juga belum punya formulir sendiri — jalurnya menyusul <span className="grp__tag">[ISI]</span>.
-                                </>
-                            )}
-                        </p>
                         <Button variant="secondary" href="/reservasi" className="grp__cta">
-                            Ajukan kunjungan grup
+                            Reservasi rombongan
                         </Button>
                     </div>
                 </div>
 
                 <ul
                     className="grp__board ev__board"
-                    aria-label="Kolase foto kunjungan grup"
+                    aria-label="Kolase foto kunjungan rombongan"
                 >
                     {FOTO.map((item) => (
                         <li className="grp__ph ev__ph" key={item.label}>

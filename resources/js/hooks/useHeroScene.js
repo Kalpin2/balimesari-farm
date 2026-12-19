@@ -1,15 +1,20 @@
 import { useEffect } from 'react';
-import { clamp01, easeInOutQuad, MQ_MOTION, observeScrollProgress, watchMedia } from './motion';
+import {
+    APPLE_EASE,
+    MQ_MOTION,
+    observeEnterOnce,
+    observeScrollProgress,
+    runWaapi,
+    watchMedia,
+} from './motion';
 
 /*
- * T21 & T24 — Hero Sticky Overlap + Rising Dark Arch Transition (scene:dusk):
- * - Aktif di desktop DAN mobile (selama prefers-reduced-motion: no-preference),
- *   persis mengikuti referensi 8B Moth & Marigold.
- * - Hero (.op__hold) tetap position: sticky; top: 0 di belakang.
- * - Section intro gelap (.op__night) naik menimpa foto full-bleed dengan dynamic
- *   clip-path ellipse yang melebar mulus hingga penuh di puncak viewport.
- * - Foto hero melakukan zoom & peredupan senja (scale 1->1.14, brightness 1->0.52),
- *   statement naik halus, dan script ribbon (.op__ribbon) meluncur horizontal.
+ * Hero Depth & Editorial Entrance + Tentang Kunjungan Facts Stagger:
+ * - scrollY = 0: headline, foto, dan CTA langsung opacity: 1 (Invariant #2).
+ * - Mount pertama: optical settle halus pada gambar Hero (scale 1.045 -> 1.0, 1.1s, power3.out).
+ * - Saat scroll melewati Hero: scrubbed parallax pada foto (yPercent 0 -> 10%, scale 1.0 -> 1.07)
+ *   dan micro-drift halus pada blok teks Hero (y 0 -> -28px).
+ * - Saat Tentang Kunjungan masuk viewport: baris fakta muncul berurutan halus (y: 18 -> 0, stagger 80ms).
  */
 export default function useHeroScene(sectionRef) {
     useEffect(() => {
@@ -17,111 +22,65 @@ export default function useHeroScene(sectionRef) {
         if (!section) return undefined;
 
         return watchMedia(MQ_MOTION, () => {
-            const hold = section.querySelector('.op__hold');
-            const night = section.querySelector('.op__night');
-            const photo = section.querySelector('.op__photo img') || section.querySelector('.op__photo');
-            const scrim = section.querySelector('.op__scrim');
-            const word1 = section.querySelector('.op__w--1');
-            const word2 = section.querySelector('.op__w--2');
-            const andWord = section.querySelector('.op__and');
-            const statement = section.querySelector('.op__statement');
-            const ribbon = section.querySelector('.op__ribbon');
-            if (!night) return undefined;
+            const hold = section.querySelector('.hero__hold');
+            const photo = section.querySelector('.op__photo img');
+            const copyTop = section.querySelector('.hero__top');
+            const night = section.querySelector('.hero__night');
+            const facts = [...section.querySelectorAll('.hero__fact')];
+            if (!hold || !photo) return undefined;
 
-            section.setAttribute('data-dusk', 'true');
+            // Optical settle on initial mount without hiding text or photo
+            const settleAnim = (window.scrollY || 0) < 40
+                ? runWaapi(
+                    photo,
+                    [
+                        { transform: 'translate3d(0, 0, 0) scale(1.045)' },
+                        { transform: 'translate3d(0, 0, 0) scale(1)' },
+                    ],
+                    { duration: 1100, easing: APPLE_EASE }
+                )
+                : null;
 
-            let holdObserver = null;
-            if (hold && 'IntersectionObserver' in window) {
-                holdObserver = new window.IntersectionObserver(([entry]) => {
-                    section.classList.toggle('is-off', !entry.isIntersecting);
-                });
-                holdObserver.observe(hold);
-            }
+            const stopParallax = observeScrollProgress(
+                hold,
+                (rect) => -rect.top / Math.max(1, rect.height),
+                (progress) => {
+                    const yPct = progress * 10;
+                    const scale = 1 + progress * 0.07;
+                    photo.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`;
 
-            const stopObserver = observeScrollProgress(
-                night,
-                (rect, vh) => (vh - rect.top) / Math.max(1, vh),
-                (progress, _rect, vh) => {
-                    const w = night.clientWidth || window.innerWidth || 1280;
-                    const h = vh || 900;
-                    // Gentle, wide sagitta (edge drop in px) so narrow screens never stretch into a pointy dome.
-                    const baseSagitta = Math.min(84, Math.max(30, w * 0.075));
-                    const flatten = easeInOutQuad(clamp01((progress - 0.12) / 0.78));
-                    const sagitta = baseSagitta * (1 - flatten);
-
-                    if (sagitta <= 0.5 || progress >= 0.96) {
-                        night.style.clipPath = 'none';
-                    } else {
-                        const hw = w * 0.5;
-                        // Keep ry much taller than the section so side edges & bottom corners stay straight and unclipped.
-                        const ry = Math.max((night.offsetHeight || h) * 1.8, 1600);
-                        const ratio = 1 - sagitta / ry;
-                        const denom = Math.sqrt(Math.max(1e-6, 1 - ratio * ratio));
-                        const rx = hw / denom;
-                        night.style.clipPath = `ellipse(${rx.toFixed(1)}px ${ry.toFixed(1)}px at 50% ${ry.toFixed(1)}px)`;
-                    }
-
-                    if (photo) {
-                        const scale = 1 + 0.14 * progress;
-                        photo.style.transform = `scale(${scale.toFixed(4)})`;
-                    }
-
-                    if (scrim) {
-                        scrim.style.opacity = (0.52 * progress).toFixed(3);
-                    }
-
-                    if (word1) {
-                        const x1 = -progress * (w < 760 ? 8 : 14);
-                        word1.style.transform = `translate3d(${x1.toFixed(2)}%, 0, 0)`;
-                    }
-
-                    if (word2) {
-                        const x2 = progress * (w < 760 ? 5 : 8);
-                        word2.style.transform = `translate3d(${x2.toFixed(2)}%, 0, 0)`;
-                    }
-
-                    if (andWord) {
-                        const s = 1 + progress * 0.14;
-                        andWord.style.transform = `scale(${s.toFixed(4)})`;
-                    }
-
-                    if (statement) {
-                        const yProgress = clamp01((progress - 0.18) / 0.75);
-                        const travel = Math.min(h * (w < 760 ? 0.07 : 0.11), 72);
-                        const y = (1 - yProgress) * travel;
-                        statement.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-                    }
-
-                    if (ribbon) {
-                        const rProgress = clamp01((progress - 0.28) / 0.72);
-                        const xPercent = (1 - rProgress) * 32;
-                        ribbon.style.transform = `translate3d(${xPercent.toFixed(2)}%, 0, 0)`;
+                    if (copyTop) {
+                        const ty = -progress * 28;
+                        copyTop.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
                     }
                 },
-                { rootMargin: '420px 0px' }
+                { rootMargin: '220px 0px' }
             );
 
+            const stopFacts = night && facts.length
+                ? observeEnterOnce(
+                    night,
+                    () =>
+                        facts.map((fact, idx) =>
+                            runWaapi(
+                                fact,
+                                [
+                                    { transform: 'translate3d(0, 18px, 0)', opacity: 0.78 },
+                                    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+                                ],
+                                { duration: 700, delay: idx * 80, easing: APPLE_EASE }
+                            )
+                        ),
+                    { threshold: 0.25 }
+                )
+                : () => {};
+
             return () => {
-                stopObserver();
-                if (holdObserver) holdObserver.disconnect();
-                section.classList.remove('is-off');
-                night.style.clipPath = '';
-                if (photo) {
-                    photo.style.transform = '';
-                }
-                if (scrim) {
-                    scrim.style.opacity = '';
-                }
-                if (word1) word1.style.transform = '';
-                if (word2) word2.style.transform = '';
-                if (andWord) andWord.style.transform = '';
-                if (statement) {
-                    statement.style.transform = '';
-                }
-                if (ribbon) {
-                    ribbon.style.transform = '';
-                }
-                section.removeAttribute('data-dusk');
+                try { settleAnim?.cancel(); } catch { /* noop */ }
+                stopParallax();
+                stopFacts();
+                photo.style.transform = '';
+                if (copyTop) copyTop.style.transform = '';
             };
         });
     }, [sectionRef]);
