@@ -84,7 +84,7 @@ class EmailNotificationTest extends TestCase
             $html = $mail->render();
 
             return $mail->hasTo('putu.email@contoh.id')
-                && str_starts_with($mail->kodeBooking, 'BMF-')
+                && preg_match('/^BMF\d{8}$/', $mail->kodeBooking) === 1
                 && str_contains($html, $mail->kodeBooking)
                 && str_contains($html, 'Wisata Kebun Anggur')
                 && str_contains($html, '/pembayaran/');
@@ -147,7 +147,7 @@ class EmailNotificationTest extends TestCase
             return $mail->hasTo('kadek.tiket@contoh.id')
                 && $isPng
                 && $mail->kodeBooking === $pemesanan->kode_booking
-                && str_starts_with($mail->nomorTiket, 'TKT-')
+                && $mail->nomorTiket === $pemesanan->kode_booking
                 && $mail->jumlahPengunjung === 3;
         });
     }
@@ -253,6 +253,7 @@ class EmailNotificationTest extends TestCase
     {
         Mail::fake();
         [, $jadwal] = $this->createSchedule();
+        $jadwal->update(['tanggal' => now()->timezone('Asia/Makassar')->toDateString()]);
 
         $admin = Admin::create([
             'nama' => 'Admin Gate',
@@ -299,7 +300,7 @@ class EmailNotificationTest extends TestCase
             $html = $mail->render();
 
             return $mail->hasTo('wayan.scan@contoh.id')
-                && $mail->nomorTiket === 'TKT-0501'
+                && $mail->nomorTiket === $pemesanan1->kode_booking
                 && $mail->kodeBooking === $pemesanan1->kode_booking
                 && str_contains($html, 'Check-in Berhasil')
                 && str_contains($html, 'WITA')
@@ -339,9 +340,9 @@ class EmailNotificationTest extends TestCase
             ->assertRedirect('/admin/tiket');
 
         Mail::assertQueued(TiketDigunakanMail::class, 2);
-        Mail::assertQueued(TiketDigunakanMail::class, function (TiketDigunakanMail $mail): bool {
+        Mail::assertQueued(TiketDigunakanMail::class, function (TiketDigunakanMail $mail) use ($pemesanan2): bool {
             return $mail->hasTo('made.manual@contoh.id')
-                && $mail->nomorTiket === 'TKT-0502'
+                && $mail->nomorTiket === $pemesanan2->kode_booking
                 && $mail->jumlahPengunjung === 3;
         });
     }

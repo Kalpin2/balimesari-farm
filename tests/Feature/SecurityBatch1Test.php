@@ -181,10 +181,6 @@ class SecurityBatch1Test extends TestCase
         config([
             'app.env' => 'local',
             'app.demo_mode' => true,
-            'app.demo_admin' => [
-                'username' => 'dev_admin',
-                'password' => 'dev_only_pass',
-            ],
         ]);
 
         $home = $this->get('/')->assertOk();
@@ -192,18 +188,12 @@ class SecurityBatch1Test extends TestCase
             ->where('demo.enabled', true)
             ->where('demo.admin', null)
         );
-        $this->assertStringNotContainsString('dev_only_pass', $home->getContent());
 
+        // SEC-06: Admin credentials/passwords are never exposed on /admin/login even in non-production demo mode.
         $login = $this->get('/admin/login')->assertOk();
         $login->assertInertia(fn (Assert $page) => $page
-            ->where('demo.admin.username', 'dev_admin')
-            ->where('demo.admin.password', 'dev_only_pass')
+            ->where('demo.admin', null)
         );
-
-        // Without configured credentials, no hardcoded fallback password is returned.
-        config(['app.demo_admin' => ['username' => '', 'password' => '']]);
-        $loginEmpty = $this->get('/admin/login')->assertOk();
-        $loginEmpty->assertInertia(fn (Assert $page) => $page->where('demo.admin', null));
     }
 
     public function test_s2_no_hardcoded_demo_password_or_deterministic_app_key_in_repo_files(): void
@@ -252,7 +242,7 @@ class SecurityBatch1Test extends TestCase
             $service->createSnapToken($pemesanan);
             $this->fail('Expected MidtransApiException when order becomes paid mid-request.');
         } catch (MidtransApiException $e) {
-            $this->assertSame(422, $e->httpStatus);
+            $this->assertSame(409, $e->httpStatus);
         }
 
         $pembayaran = Pembayaran::where('id_pemesanan', $pemesanan->id_pemesanan)->firstOrFail();
@@ -299,7 +289,8 @@ class SecurityBatch1Test extends TestCase
                     $this->assertSame(409, $e->httpStatus);
                 }
 
-                throw new RuntimeException('Midtrans gateway timeout');
+                // P0-07: Definite 4xx rejection (412) reverts refund_processing cleanly.
+                throw new RuntimeException('HTTP status code: 412 - {"status_message":"Transaction cannot be refunded"}', 412);
             });
         $this->app->instance(MidtransClient::class, $mock);
         $service = app(MidtransService::class);
@@ -366,6 +357,18 @@ class SecurityBatch1Test extends TestCase
 
         // 6. Already paid, 30 hours old -> MUST stay lunas
         [$j6, $p6] = $this->createBooking(jumlah: 2, status: 'lunas', sisaKuota: 8, tanggalPemesanan: now()->subHours(30));
+
+        // P1-10: Mock live Midtrans check for BMF-EXP-2 (no real API calls).
+        $mock = Mockery::mock(MidtransClient::class);
+        $mock->shouldReceive('getStatus')
+            ->once()
+            ->with('BMF-EXP-2')
+            ->andReturn(['status_code' => '200', 'transaction_status' => 'pending']);
+        $mock->shouldReceive('cancelTransaction')
+            ->once()
+            ->with('BMF-EXP-2')
+            ->andReturn(['status_code' => '200', 'transaction_status' => 'cancel']);
+        $this->app->instance(MidtransClient::class, $mock);
 
         $this->artisan('reservasi:expire-unpaid')->assertExitCode(0);
 

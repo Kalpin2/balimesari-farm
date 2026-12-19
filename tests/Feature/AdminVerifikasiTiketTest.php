@@ -154,7 +154,8 @@ class AdminVerifikasiTiketTest extends TestCase
 
     public function test_admin_can_checkin_ticket_and_blocks_invalid_transitions(): void
     {
-        [$admin, , , $pembayaran] = $this->seedScenario();
+        [$admin, $jadwal, , $pembayaran] = $this->seedScenario();
+        $jadwal->update(['tanggal' => now()->timezone('Asia/Makassar')->toDateString()]);
 
         $this->actingAs($admin, 'admin')
             ->post("/admin/pembayaran/{$pembayaran->id_pembayaran}/verify")
@@ -180,6 +181,7 @@ class AdminVerifikasiTiketTest extends TestCase
     public function test_admin_scan_endpoint_handles_qr_hash_ticket_number_booking_code_and_errors(): void
     {
         [$admin, $jadwal, $pemesanan1, $pembayaran1] = $this->seedScenario();
+        $jadwal->update(['tanggal' => now()->timezone('Asia/Makassar')->toDateString()]);
         $pemesanan1->update(['status' => 'lunas']);
         $pembayaran1->update(['status' => 'verified']);
 

@@ -50,21 +50,27 @@ class MidtransPaymentTest extends TestCase
             ]
         );
 
-        $paket = PaketWisata::create([
-            'nama_paket' => 'Wisata Kebun Anggur',
-            'deskripsi' => 'Tur kebun anggur.',
-            'harga' => $harga,
-            'status_aktif' => true,
-        ]);
+        $paket = PaketWisata::firstOrCreate(
+            ['nama_paket' => 'Wisata Kebun Anggur'],
+            [
+                'deskripsi' => 'Tur kebun anggur.',
+                'harga' => $harga,
+                'status_aktif' => true,
+            ]
+        );
 
-        $jadwal = Jadwal::create([
-            'id_paket' => $paket->id_paket,
-            'tanggal' => now()->addDay()->toDateString(),
-            'jam_mulai' => '08:00:00',
-            'jam_selesai' => '10:00:00',
-            'kuota' => 20,
-            'sisa_kuota' => 20 - $jumlah,
-        ]);
+        $jadwal = Jadwal::firstOrCreate(
+            [
+                'id_paket' => $paket->id_paket,
+                'tanggal' => now()->addDay()->toDateString(),
+                'jam_mulai' => '08:00:00',
+            ],
+            [
+                'jam_selesai' => '10:00:00',
+                'kuota' => 20,
+                'sisa_kuota' => 20 - $jumlah,
+            ]
+        );
 
         $pengunjung = Pengunjung::create([
             'nama' => 'Ni Luh Sari',
@@ -357,10 +363,18 @@ class MidtransPaymentTest extends TestCase
         ]);
 
         $mock = Mockery::mock(MidtransClient::class);
+        $mock->shouldReceive('getStatus')
+            ->once()
+            ->with($orderId1)
+            ->andReturn(['status_code' => '200', 'transaction_status' => 'pending']);
         $mock->shouldReceive('cancelTransaction')
             ->once()
             ->with($orderId1)
             ->andReturn(['status_code' => '200', 'transaction_status' => 'cancel']);
+        $mock->shouldReceive('getStatus')
+            ->once()
+            ->with($orderId2)
+            ->andReturn(['status_code' => '200', 'transaction_status' => 'pending']);
         $mock->shouldReceive('cancelTransaction')
             ->once()
             ->with($orderId2)

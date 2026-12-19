@@ -342,7 +342,7 @@ class AdminPaketJadwalTest extends TestCase
             ->delete('/admin/jadwal/tutup-tanggal', ['tanggal' => $targetDate])
             ->assertRedirect('/admin/jadwal');
 
-        $this->assertDatabaseMissing('jadwal', ['id_jadwal' => $emptySession->id_jadwal]);
-        $this->assertDatabaseHas('jadwal', ['id_jadwal' => $bookedSession->id_jadwal]);
+        $this->assertSoftDeleted('jadwal', ['id_jadwal' => $emptySession->id_jadwal]);
+        $this->assertDatabaseHas('jadwal', ['id_jadwal' => $bookedSession->id_jadwal, 'deleted_at' => null]);
     }
 }

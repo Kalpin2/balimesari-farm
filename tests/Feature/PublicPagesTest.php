@@ -161,37 +161,42 @@ class PublicPagesTest extends TestCase
 
     public function test_paket_detail_excludes_past_jadwal(): void
     {
-        $paket = PaketWisata::create([
-            'nama_paket' => 'Wisata Kambing',
-            'deskripsi' => 'Berkunjung ke peternakan kambing.',
-            'harga' => 30000,
-            'status_aktif' => true,
-        ]);
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 12, 19, 10, 0, 0, 'Asia/Makassar'));
+        try {
+            $paket = PaketWisata::create([
+                'nama_paket' => 'Wisata Kambing',
+                'deskripsi' => 'Berkunjung ke peternakan kambing.',
+                'harga' => 30000,
+                'status_aktif' => true,
+            ]);
 
-        Jadwal::create([
-            'id_paket' => $paket->id_paket,
-            'tanggal' => now()->subDay()->toDateString(),
-            'jam_mulai' => '08:00:00',
-            'jam_selesai' => '10:00:00',
-            'kuota' => 15,
-            'sisa_kuota' => 5,
-        ]);
+            Jadwal::create([
+                'id_paket' => $paket->id_paket,
+                'tanggal' => now()->subDay()->toDateString(),
+                'jam_mulai' => '08:00:00',
+                'jam_selesai' => '10:00:00',
+                'kuota' => 15,
+                'sisa_kuota' => 5,
+            ]);
 
-        $hariIni = Jadwal::create([
-            'id_paket' => $paket->id_paket,
-            'tanggal' => now()->toDateString(),
-            'jam_mulai' => '13:00:00',
-            'jam_selesai' => '15:00:00',
-            'kuota' => 15,
-            'sisa_kuota' => 4,
-        ]);
+            $hariIni = Jadwal::create([
+                'id_paket' => $paket->id_paket,
+                'tanggal' => now()->toDateString(),
+                'jam_mulai' => '13:00:00',
+                'jam_selesai' => '15:00:00',
+                'kuota' => 15,
+                'sisa_kuota' => 4,
+            ]);
 
-        $this->get('/paket/kandang-kambing')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->has('jadwalList', 1)
-                ->where('jadwalList.0.id_jadwal', $hariIni->id_jadwal)
-            );
+            $this->get('/paket/kandang-kambing')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->has('jadwalList', 1)
+                    ->where('jadwalList.0.id_jadwal', $hariIni->id_jadwal)
+                );
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
     }
 
     public function test_paket_detail_returns_404_for_inactive_paket(): void
