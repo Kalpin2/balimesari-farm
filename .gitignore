@@ -28,3 +28,9 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 database/*.sqlite
+*.sqlite
+AUDIT_REPORT.md
+SECURITY_AUDIT.md
+SKPL_SOURCE.md
+graphify-out/
+.playwright-mcp/
