@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import SeoHead from '../Components/SeoHead';
 import Navigation from '../Components/Navigation';
@@ -32,7 +32,7 @@ const BULAN_PENDEK = [
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
 ];
 
-export const POLA_KODE = /^BMF-\d{3}$/;
+export const POLA_KODE = /^(BMF\d{8,9}|BMF-\d+|TKT-\d+)$/i;
 
 export function kodeBooking(id) {
     return 'BMF-' + String(id).padStart(3, '0');
@@ -118,7 +118,7 @@ export function cariPemesanan(kode, email) {
         return { ok: false, pesan: 'Kode booking belum diisi.' };
     }
     if (!POLA_KODE.test(k)) {
-        return { ok: false, pesan: 'Format kode: BMF diikuti 3 angka, contoh BMF-001.' };
+        return { ok: false, pesan: 'Format kode: BMF diikuti angka tanpa strip, contoh BMF48291736.' };
     }
     if (!e) {
         return { ok: false, pesan: 'Email pemesan belum diisi.' };
@@ -181,6 +181,8 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
     const payStatus = pembayaran?.status || null;
     const isPaidMidtrans = isLive && payStatus === 'paid';
     const isRefundRequested = isLive && payStatus === 'refund_requested';
+    const isRefundProcessing = isLive && payStatus === 'refund_processing';
+    const isPartiallyRefunded = isLive && payStatus === 'partially_refunded';
     const isTicketUsed = tiket?.status === 'digunakan';
     const canRequestRefund = isPaidMidtrans && !isTicketUsed;
     const hasRejectedRefund = isPaidMidtrans && Boolean(pembayaran?.refund_rejected_reason);
@@ -199,7 +201,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
         setRefundError(null);
 
         try {
-            const res = await apiPostJson(`/api/reservations/${pemesanan.id_pemesanan}/request-refund`, {
+            const res = await apiPostJson(`/api/reservations/${encodeURIComponent(pemesanan.kode || pemesanan.id_pemesanan)}/request-refund`, {
                 reason: cleanReason,
                 email: emailLookup || undefined,
             });
@@ -224,13 +226,13 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
     const teksTanggal = jadwal ? tanggalPanjang(jadwal.tanggal) : '[ISI]';
     const teksSesi = jadwal
         ? `${labelSesi(jadwal.jam_mulai)} · ${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)}`
-        : '[ISI]';
+        : '-';
     const teksPembayaran = pembayaran
         ? `${pembayaran.metode} · ${tanggalJam(pembayaran.waktu_bayar)}`
         : 'Belum ada pembayaran';
     const teksSesiTiket = jadwal
         ? `${tanggalSingkatHari(jadwal.tanggal)} · ${formatJam(jadwal.jam_mulai)}`
-        : '[ISI]';
+        : '-';
 
     return (
         <section className="cek2__hasil" aria-label="Hasil pencarian reservasi">
@@ -244,6 +246,16 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                             {isRefundRequested ? (
                                 <span className="cek2__badge cek2__badge--refund-req">
                                     Pengajuan Refund Diproses
+                                </span>
+                            ) : null}
+                            {isRefundProcessing ? (
+                                <span className="cek2__badge cek2__badge--refund-proc">
+                                    Proses Refund
+                                </span>
+                            ) : null}
+                            {isPartiallyRefunded ? (
+                                <span className="cek2__badge cek2__badge--partial">
+                                    Refund Parsial
                                 </span>
                             ) : null}
                         </div>
@@ -260,13 +272,33 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                         <div className="cek2__refund-info cek2__refund-info--pending" role="status">
                             <p className="cek2__refund-title">Pengajuan Refund Diproses</p>
                             <p className="cek2__refund-text">
-                                Pengajuan refund Anda sedang ditinjau oleh admin. E-tiket tetap aktif selama menunggu keputusan.
+                                Pengajuan refund Anda sedang ditinjau oleh admin. Kode QR e-tiket disembunyikan sementara selama menunggu keputusan.
                             </p>
                             {pembayaran?.refund_reason ? (
                                 <p className="cek2__refund-reason">
                                     <strong>Alasan diajukan:</strong> {pembayaran.refund_reason}
                                 </p>
                             ) : null}
+                        </div>
+                    ) : null}
+
+                    {isRefundProcessing ? (
+                        <div className="cek2__refund-info cek2__refund-info--pending" role="status">
+                            <p className="cek2__refund-title">Proses Refund Sedang Berjalan</p>
+                            <p className="cek2__refund-text">
+                                Permintaan pengembalian dana sedang dikonfirmasi ke Midtrans. Kode QR e-tiket disembunyikan sementara hingga status final.
+                            </p>
+                        </div>
+                    ) : null}
+
+                    {isPartiallyRefunded ? (
+                        <div className="cek2__refund-info cek2__refund-info--pending" role="status">
+                            <p className="cek2__refund-title">Refund Parsial Tercatat</p>
+                            <p className="cek2__refund-text">
+                                Midtrans mencatat pengembalian dana parsial
+                                {pembayaran?.refund_amount != null ? ` sebesar ${formatTotalRp(pembayaran.refund_amount)}` : ''}.
+                                Pemesanan dan e-tiket Anda tetap aktif.
+                            </p>
                         </div>
                     ) : null}
 
@@ -285,7 +317,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                     <dl className="cek2__dl">
                         <div className="cek2__dl-item">
                             <dt>Nama pemesan</dt>
-                            <dd>{pengunjung ? pengunjung.nama : '[ISI]'}</dd>
+                            <dd>{pengunjung ? pengunjung.nama : '-'}</dd>
                         </div>
                         <div className="cek2__dl-item">
                             <dt>Paket</dt>
@@ -303,6 +335,12 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                             <dt>Pembayaran</dt>
                             <dd>{teksPembayaran}</dd>
                         </div>
+                        {isLive && status === 'menunggu' && (pembayaran?.expired_at_label || pemesanan?.expired_at_label) ? (
+                            <div className="cek2__dl-item">
+                                <dt>Batas bayar</dt>
+                                <dd>{`${pembayaran?.expired_at_label || pemesanan?.expired_at_label} WITA`}</dd>
+                            </div>
+                        ) : null}
                         <div className="cek2__dl-item">
                             <dt>Total</dt>
                             <dd>{isLive ? formatTotalRp(pemesanan.total_biaya) : 'Harga menyusul'}</dd>
@@ -378,11 +416,11 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                                 <div
                                     className="cek2__qr"
                                     role="img"
-                                    aria-label={isLive ? `Token QR ${tiket?.nomor_tiket || kode}` : 'Gambar QR tiket [CONTOH]'}
+                                    aria-label={isLive ? 'Kode QR disembunyikan sementara' : 'Gambar QR tiket [CONTOH]'}
                                 >
                                     <span className="cek2__qr-teks" aria-hidden="true">QR</span>
                                     <span className="cek2__qr-contoh" aria-hidden="true">
-                                        {isLive ? (tiket?.nomor_tiket || kode) : '[CONTOH]'}
+                                        {isLive ? 'DITAHAN' : '[CONTOH]'}
                                     </span>
                                 </div>
                             )}
@@ -404,11 +442,15 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                         </div>
 
                         <p className="cek2__tiket-catatan">
-                            Tunjukkan e-tiket ini ke petugas. Satu tiket untuk satu kunjungan.
+                            {isLive && !tiket?.kode_qr
+                                ? (isRefundRequested || isRefundProcessing
+                                    ? 'Kode QR disembunyikan sementara selama proses refund berlangsung.'
+                                    : 'Kode QR tidak tersedia karena status e-tiket atau pembayaran tidak aktif.')
+                                : 'Tunjukkan e-tiket ini ke petugas. Satu tiket untuk satu kunjungan.'}
                         </p>
                         <p className="cek2__tiket-terbit">
                             {isLive
-                                ? `Nomor tiket: ${tiket?.nomor_tiket || kode} · status ${tiket?.status || 'aktif'}`
+                                ? `Kode e-tiket: ${kode} · status ${tiket?.status || 'aktif'}`
                                 : 'Diterbitkan [CONTOH] 12 November 2026 · 13.24 WITA'}
                         </p>
                     </section>
@@ -422,6 +464,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                 )}
             </div>
 
+            {!isLive || riwayat.length > 0 ? (
             <section className="cek2__riwayat" aria-labelledby="cek2-riwayat-judul">
                 <p className="cek2__eyebrow">Riwayat reservasi</p>
                 <h2 id="cek2-riwayat-judul" className="cek2__judul-kecil">Kunjungan sebelumnya</h2>
@@ -463,8 +506,8 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                                         ? null
                                         : (rJadwal ? (PAKET.find((pk) => pk.id_paket === rJadwal.id_paket) || null) : null);
                                     const tglTampil = isLive
-                                        ? (r.tanggal ? tanggalPendek(r.tanggal) : '[ISI]')
-                                        : (rJadwal ? tanggalPendek(rJadwal.tanggal) : '[ISI]');
+                                        ? (r.tanggal ? tanggalPendek(r.tanggal) : '-')
+                                        : (rJadwal ? tanggalPendek(rJadwal.tanggal) : '-');
                                     const paketTampil = isLive ? r.paket : (rPaket ? rPaket.nama_paket : '[ISI]');
                                     return (
                                         <tr key={r.id_pemesanan}>
@@ -485,6 +528,7 @@ export function Hasil({ hasil, isLive = false, bmf = null, emailLookup = '', onR
                     </table>
                 </div>
             </section>
+            ) : null}
 
             {refundModalOpen ? (
                 <div
@@ -563,8 +607,74 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
     const [hasilLokal, setHasilLokal] = useState(null);
     const [hasilOverride, setHasilOverride] = useState(null);
     const [memuat, setMemuat] = useState(false);
+    const [syncingStatus, setSyncingStatus] = useState(false);
+    const syncingRef = useRef(false);
+    const lastSyncAtRef = useRef(0);
 
     const hasilAktif = isLive ? (hasilOverride || hasilServer) : hasilLokal;
+
+    const refreshPendingStatus = useCallback(async (force = false) => {
+        if (!isLive || !hasilAktif?.ok) return;
+        const p = hasilAktif.pemesanan;
+        const pb = hasilAktif.pembayaran;
+        const shouldSync = p?.status === 'menunggu' && Boolean(pb?.is_midtrans && pb?.midtrans_order_id);
+        if (!shouldSync || syncingRef.current) return;
+
+        const now = Date.now();
+        if (!force && now - lastSyncAtRef.current < 1500) return;
+
+        syncingRef.current = true;
+        lastSyncAtRef.current = now;
+        setSyncingStatus(true);
+        try {
+            const res = await apiPostJson(`/api/reservations/${encodeURIComponent(p.kode || p.id_pemesanan)}/sync-payment`, {
+                email: email || undefined,
+            });
+            const paidOrClosed = Boolean(
+                res.is_paid
+                || res.reservation_status === 'lunas'
+                || res.reservation_status === 'batal'
+                || ['paid', 'expired', 'cancelled', 'refunded'].includes(res.status)
+            );
+            if (paidOrClosed && email.trim()) {
+                router.visit('/cek', {
+                    method: 'post',
+                    data: { kode: p.kode || kode, email },
+                    preserveScroll: true,
+                    preserveState: true,
+                });
+            }
+        } catch {
+            // Abaikan error sinkronisasi senyap agar tampilan status tetap terbaca.
+        } finally {
+            syncingRef.current = false;
+            setSyncingStatus(false);
+        }
+    }, [isLive, hasilAktif, email, kode]);
+
+    useEffect(() => {
+        if (!isLive || !hasilAktif?.ok) return undefined;
+        const p = hasilAktif.pemesanan;
+        const pb = hasilAktif.pembayaran;
+        if (!(p?.status === 'menunggu' && pb?.is_midtrans && pb?.midtrans_order_id)) {
+            return undefined;
+        }
+
+        refreshPendingStatus(true);
+
+        const onReturn = () => {
+            if (document.visibilityState === 'visible') {
+                refreshPendingStatus(false);
+            }
+        };
+
+        window.addEventListener('focus', onReturn);
+        document.addEventListener('visibilitychange', onReturn);
+        return () => {
+            window.removeEventListener('focus', onReturn);
+            document.removeEventListener('visibilitychange', onReturn);
+        };
+    }, [isLive, hasilAktif?.ok, hasilAktif?.pemesanan?.id_pemesanan, hasilAktif?.pemesanan?.status, hasilAktif?.pembayaran?.midtrans_order_id, refreshPendingStatus]);
 
     function kirim(e) {
         e.preventDefault();
@@ -629,8 +739,8 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                             label="Kode booking"
                             value={kode}
                             onChange={(e) => setKode(e.target.value)}
-                            placeholder="BMF-001"
-                            hint="Format: BMF diikuti 3 angka."
+                            placeholder="BMF48291736"
+                            hint="Format: BMF diikuti angka tanpa strip (kode lama tetap didukung)."
                             autoComplete="off"
                             spellCheck={false}
                             autoCapitalize="characters"
@@ -659,6 +769,13 @@ export default function Cek({ isLive = false, initialKode = '', hasil: hasilServ
                             </p>
                         ) : null}
                     </form>
+
+                    {syncingStatus ? (
+                        <p className="ui-flash ui-flash--info" role="status">
+                            <Icon name="clock" size={16} />
+                            Sedang memverifikasi status pembayaran terbaru ke Midtrans...
+                        </p>
+                    ) : null}
 
                     <Hasil
                         hasil={hasilAktif}

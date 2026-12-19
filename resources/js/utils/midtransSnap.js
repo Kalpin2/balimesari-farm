@@ -57,9 +57,16 @@ function getCookie(name) {
 }
 
 /**
- * Send JSON POST request with Laravel CSRF token header & JSON response parsing.
+ * Send JSON POST request with Laravel CSRF token header, timeout, offline check, & friendly HTTP errors.
  */
-export async function apiPostJson(url, payload = {}) {
+export async function apiPostJson(url, payload = {}, { timeoutMs = 20000 } = {}) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const offlineError = new Error('Koneksi internet terputus. Periksa jaringan Anda lalu coba lagi.');
+        offlineError.status = 0;
+        offlineError.isOffline = true;
+        throw offlineError;
+    }
+
     const xsrfToken = getCookie('XSRF-TOKEN');
     const csrfMeta = typeof document !== 'undefined'
         ? document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
@@ -77,25 +84,57 @@ export async function apiPostJson(url, payload = {}) {
         headers['X-CSRF-TOKEN'] = csrfMeta;
     }
 
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers,
-        body: JSON.stringify(payload),
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
-    let data = {};
+    let response;
     try {
-        data = await response.json();
-    } catch {
-        data = {};
+        response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers,
+            body: JSON.stringify(payload),
+            signal: controller?.signal,
+        });
+    } catch (err) {
+        if (err?.name === 'AbortError') {
+            const timeoutError = new Error('Koneksi sedang terganggu, silakan coba lagi.');
+            timeoutError.status = 0;
+            timeoutError.isTimeout = true;
+            throw timeoutError;
+        }
+        const netError = new Error('Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.');
+        netError.status = 0;
+        throw netError;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    let data = {};
+    if (contentType.includes('application/json')) {
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
     }
 
     if (!response.ok) {
         const firstValidationError = data?.errors
             ? Object.values(data.errors).flat()[0]
             : null;
-        const message = firstValidationError || data?.message || `Permintaan gagal (HTTP ${response.status}).`;
+        let fallbackMessage = 'Permintaan belum berhasil diproses. Silakan coba lagi.';
+        if (response.status === 419) {
+            fallbackMessage = 'Halaman terlalu lama dibuka, silakan muat ulang.';
+        } else if (response.status === 503) {
+            fallbackMessage = 'Layanan sedang sibuk, silakan coba beberapa saat lagi.';
+        } else if (response.status >= 500) {
+            fallbackMessage = 'Terjadi gangguan sementara, silakan coba beberapa saat lagi.';
+        } else if (!contentType.includes('application/json')) {
+            fallbackMessage = 'Tampilan perlu diperbarui, silakan muat ulang halaman.';
+        }
+        const message = firstValidationError || data?.message || fallbackMessage;
         const error = new Error(message);
         error.status = response.status;
         error.data = data;

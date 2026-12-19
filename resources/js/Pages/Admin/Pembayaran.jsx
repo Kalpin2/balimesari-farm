@@ -27,23 +27,27 @@ const TABS = [
 
 const LABEL_STATUS = {
     menunggu: 'MENUNGGU',
-    pending: 'PENDING',
+    pending: 'MENUNGGU',
     verified: 'TERVERIFIKASI',
-    paid: 'PAID',
+    paid: 'LUNAS',
+    partially_refunded: 'REFUND PARSIAL',
     refund_requested: 'PENGAJUAN REFUND',
+    refund_processing: 'PROSES REFUND',
     ditolak: 'DITOLAK',
-    cancelled: 'CANCELLED',
-    expired: 'EXPIRED',
-    refunded: 'REFUNDED',
+    cancelled: 'DIBATALKAN',
+    expired: 'KEDALUWARSA',
+    refunded: 'DIKEMBALIKAN',
 };
 
 export function labelStatus(status) {
-    return LABEL_STATUS[status] ?? '[ISI]';
+    return LABEL_STATUS[status] ?? '-';
 }
 
 function badgeClass(status) {
     if (status === 'paid' || status === 'verified') return 'verified';
+    if (status === 'partially_refunded') return 'partial';
     if (status === 'refund_requested') return 'refund-req';
+    if (status === 'refund_processing') return 'refund-proc';
     if (status === 'menunggu' || status === 'pending') return 'menunggu';
     if (status === 'refunded') return 'refunded';
     return 'ditolak';
@@ -51,8 +55,8 @@ function badgeClass(status) {
 
 function tabGroupForStatus(status) {
     if (status === 'menunggu' || status === 'pending') return 'menunggu';
-    if (status === 'refund_requested') return 'refund_requested';
-    if (status === 'verified' || status === 'paid') return 'verified';
+    if (status === 'refund_requested' || status === 'refund_processing') return 'refund_requested';
+    if (status === 'verified' || status === 'paid' || status === 'partially_refunded') return 'verified';
     if (status === 'refunded') return 'refunded';
     return 'ditolak';
 }
@@ -65,7 +69,7 @@ function formatPaymentType(type) {
 export function rupiah(n) {
     if (n == null) return 'Harga menyusul';
     const num = Number(n);
-    if (Number.isNaN(num)) return '[ISI]';
+    if (Number.isNaN(num)) return '-';
     const bulat = Math.round(num);
     const ribuan = String(Math.abs(bulat)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return `${bulat < 0 ? '-' : ''}Rp ${ribuan}`;
@@ -106,25 +110,31 @@ export function hitungStatus(daftar) {
 export function pemesanDari(idPemesanan) {
     const p = PEMESANAN.find((x) => x.id_pemesanan === idPemesanan);
     const u = p && PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
-    if (!p || !u) return '[ISI]';
+    if (!p || !u) return '-';
     return { nama: u.nama, jumlah: p.jumlah_pengunjung };
 }
 
 const kodeBayarMock = (idPemesanan) => `PM-${String(idPemesanan).padStart(3, '0')}`;
 
-export default function Pembayaran({ pembayaranList, pagination }) {
+export default function Pembayaran({ pembayaranList, tabCounts, filters, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const flashError = page?.props?.flash?.error;
+    const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
     const isLive = Array.isArray(pembayaranList);
     const sumber = isLive ? pembayaranList : PEMBAYARAN;
 
     const [tab, setTab] = useState(() => {
+        if (isLive && filters?.tab && TABS.some((t) => t.key === filters.tab)) {
+            return filters.tab;
+        }
         if (typeof window === 'undefined') return 'menunggu';
         const qTab = new URLSearchParams(window.location.search).get('tab');
         return TABS.some((t) => t.key === qTab) ? qTab : 'menunggu';
     });
     const [kueri, setKueri] = useState(() => {
+        if (isLive && typeof filters?.q === 'string') return filters.q;
         if (typeof window === 'undefined') return '';
         return new URLSearchParams(window.location.search).get('q') || '';
     });
@@ -140,7 +150,6 @@ export default function Pembayaran({ pembayaranList, pagination }) {
     // Refund modal & notification state
     const [refundModalOpen, setRefundModalOpen] = useState(false);
     const [refundReason, setRefundReason] = useState('');
-    const [refundAmount, setRefundAmount] = useState('');
     const [refundSubmitting, setRefundSubmitting] = useState(false);
     const [refundNotice, setRefundNotice] = useState(null); // { type: 'success' | 'error', text: string }
 
@@ -149,37 +158,66 @@ export default function Pembayaran({ pembayaranList, pagination }) {
     const [rejectRefundReason, setRejectRefundReason] = useState('');
     const [rejectRefundSubmitting, setRejectRefundSubmitting] = useState(false);
     const [rejectManualModalOpen, setRejectManualModalOpen] = useState(false);
+    const [trashModalOpen, setTrashModalOpen] = useState(false);
+    const [trashing, setTrashing] = useState(false);
+    const [reconcilingRefund, setReconcilingRefund] = useState(false);
+    const [resendingEtiket, setResendingEtiket] = useState(false);
 
     // Close active modal via Escape when not submitting
     useEffect(() => {
-        if (!refundModalOpen && !rejectRefundModalOpen && !rejectManualModalOpen) return undefined;
+        if (!refundModalOpen && !rejectRefundModalOpen && !rejectManualModalOpen && !trashModalOpen) return undefined;
         const onKeyDown = (e) => {
             if (e.key !== 'Escape') return;
-            if (rejectManualModalOpen && !memproses) setRejectManualModalOpen(false);
+            if (trashModalOpen && !trashing) setTrashModalOpen(false);
+            else if (rejectManualModalOpen && !memproses) setRejectManualModalOpen(false);
             else if (refundModalOpen && !refundSubmitting) setRefundModalOpen(false);
             else if (rejectRefundModalOpen && !rejectRefundSubmitting) setRejectRefundModalOpen(false);
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [refundModalOpen, refundSubmitting, rejectRefundModalOpen, rejectRefundSubmitting, rejectManualModalOpen, memproses]);
+    }, [refundModalOpen, refundSubmitting, rejectRefundModalOpen, rejectRefundSubmitting, rejectManualModalOpen, memproses, trashModalOpen, trashing]);
+
+    useEffect(() => {
+        if (!isLive) return;
+        if (filters?.tab && TABS.some((t) => t.key === filters.tab) && filters.tab !== tab) {
+            setTab(filters.tab);
+        }
+    }, [isLive, filters?.tab]);
+
+    useEffect(() => {
+        if (!isLive) return undefined;
+        const cleanQ = kueri.trim();
+        const serverQ = String(filters?.q || '').trim();
+        if (cleanQ === serverQ) return undefined;
+        const timer = setTimeout(() => {
+            router.get(
+                '/admin/pembayaran',
+                cleanQ ? { tab, q: cleanQ } : { tab },
+                { preserveState: true, preserveScroll: true, replace: true }
+            );
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [isLive, kueri, tab, filters?.q]);
 
     const kueriBersih = kueri.trim().toLowerCase();
-    const sumberTersaring = kueriBersih
-        ? sumber.filter((b) => [
-            b.kode,
-            b.pemesan,
-            b.email,
-            b.no_hp,
-            b.instansi,
-            b.paket,
-            b.midtrans_order_id,
-            b.midtrans_transaction_id,
-            b.tiket_nomor,
-        ].filter(Boolean).some((v) => String(v).toLowerCase().includes(kueriBersih)))
-        : sumber;
+    const sumberTersaring = isLive
+        ? sumber
+        : (kueriBersih
+            ? sumber.filter((b) => [
+                b.kode,
+                b.pemesan,
+                b.email,
+                b.no_hp,
+                b.instansi,
+                b.paket,
+                b.midtrans_order_id,
+                b.midtrans_transaction_id,
+                b.tiket_nomor,
+            ].filter(Boolean).some((v) => String(v).toLowerCase().includes(kueriBersih)))
+            : sumber);
 
-    const hitungan = hitungStatus(sumberTersaring);
-    const daftar = saringStatus(sumberTersaring, tab);
+    const hitungan = isLive && tabCounts ? tabCounts : hitungStatus(sumberTersaring);
+    const daftar = isLive ? sumber : saringStatus(sumberTersaring, tab);
     const tabAktif = TABS.find((t) => t.key === tab) ?? TABS[0];
     const terpilih = daftar.find((b) => rowKey(b) === terpilihId) ?? daftar[0] ?? null;
     const infoTerpilih = terpilih
@@ -194,6 +232,15 @@ export default function Pembayaran({ pembayaranList, pagination }) {
         setTab(key);
         setGambarGagal(false);
         setAlasanTolak('');
+        if (isLive) {
+            const cleanQ = kueri.trim();
+            router.get(
+                '/admin/pembayaran',
+                cleanQ ? { tab: key, q: cleanQ } : { tab: key },
+                { preserveState: true, preserveScroll: true, replace: true }
+            );
+            return;
+        }
         const baru = saringStatus(sumberTersaring, key);
         setTerpilihId(baru.length ? rowKey(baru[0]) : null);
     }
@@ -225,7 +272,6 @@ export default function Pembayaran({ pembayaranList, pagination }) {
 
     function bukaModalRefund() {
         setRefundReason(terpilih?.status === 'refund_requested' ? (terpilih.refund_reason || '') : '');
-        setRefundAmount('');
         setRefundNotice(null);
         setRefundModalOpen(true);
     }
@@ -255,15 +301,6 @@ export default function Pembayaran({ pembayaranList, pagination }) {
         if (cleanReason !== '') {
             payload.reason = cleanReason;
         }
-        const cleanAmount = refundAmount.trim();
-        if (cleanAmount !== '') {
-            const parsed = Number(cleanAmount);
-            if (Number.isNaN(parsed) || parsed <= 0) {
-                setRefundNotice({ type: 'error', text: 'Nominal refund tidak valid.' });
-                return;
-            }
-            payload.amount = parsed;
-        }
 
         setRefundSubmitting(true);
         setRefundNotice(null);
@@ -272,7 +309,6 @@ export default function Pembayaran({ pembayaranList, pagination }) {
             const res = await apiPostJson(`/api/admin/reservations/${terpilih.id_pemesanan}/refund`, payload);
             setRefundModalOpen(false);
             setRefundReason('');
-            setRefundAmount('');
             setRefundNotice({
                 type: 'success',
                 text: res.message || `Refund untuk ${terpilih.kode} berhasil diproses.`,
@@ -281,7 +317,7 @@ export default function Pembayaran({ pembayaranList, pagination }) {
         } catch (err) {
             setRefundNotice({
                 type: 'error',
-                text: err.message || 'Gagal memproses refund melalui Midtrans API.',
+                text: err.message || 'Gagal memproses pengembalian dana melalui Midtrans.',
             });
         } finally {
             setRefundSubmitting(false);
@@ -322,50 +358,104 @@ export default function Pembayaran({ pembayaranList, pagination }) {
         }
     }
 
+    function hapusKeSampah() {
+        if (!isLive || !isSuperadmin || !terpilih || trashing) return;
+
+        router.visit(`/admin/pemesanan/${terpilih.id_pemesanan}`, {
+            method: 'delete',
+            preserveScroll: true,
+            onStart: () => setTrashing(true),
+            onSuccess: () => setTrashModalOpen(false),
+            onFinish: () => setTrashing(false),
+        });
+    }
+
+    async function cekStatusRefund() {
+        if (!isLive || !isSuperadmin || !terpilih || reconcilingRefund) return;
+
+        setReconcilingRefund(true);
+        setRefundNotice(null);
+
+        try {
+            const res = await apiPostJson(`/api/admin/reservations/${terpilih.id_pemesanan}/reconcile-refund`, {});
+            setRefundNotice({
+                type: res.reconcile_outcome === 'unknown' ? 'error' : 'success',
+                text: res.message || `Status refund ${terpilih.kode} selesai diperiksa.`,
+            });
+            router.reload({ only: ['pembayaranList'], preserveScroll: true });
+        } catch (err) {
+            setRefundNotice({
+                type: 'error',
+                text: err.message || 'Gagal mengecek status refund ke Midtrans.',
+            });
+        } finally {
+            setReconcilingRefund(false);
+        }
+    }
+
+    async function kirimUlangEtiket() {
+        if (!isLive || !terpilih || resendingEtiket) return;
+
+        setResendingEtiket(true);
+        setRefundNotice(null);
+
+        try {
+            const res = await apiPostJson(`/api/admin/reservations/${terpilih.id_pemesanan}/resend-etiket`, {});
+            setRefundNotice({
+                type: 'success',
+                text: res.message || `E-tiket ${terpilih.kode} dijadwalkan untuk dikirim ulang.`,
+            });
+        } catch (err) {
+            setRefundNotice({
+                type: 'error',
+                text: err.message || 'Gagal mengirim ulang email e-tiket.',
+            });
+        } finally {
+            setResendingEtiket(false);
+        }
+    }
+
     return (
         <AdminLayout judul="Reservasi & Pembayaran">
             <div className="pby adm-page">
-                <header>
-                    <h1 className="adm__h1">Reservasi &amp; Pembayaran</h1>
-                    <p className="pby__sub">
-                        Pantau data pengunjung, status Midtrans otomatis, pengajuan refund, dan e-tiket dalam satu layar.
-                    </p>
+                <header className="adm-head">
+                    <div className="adm-head__copy">
+                        <h1 className="adm-head__title">Reservasi &amp; Pembayaran</h1>
+                        <p className="adm-head__sub">
+                            Pantau data pengunjung, status Midtrans otomatis, pengajuan refund, dan e-tiket dalam satu layar.
+                        </p>
+                    </div>
                 </header>
 
-                <section className="adm-kpis" aria-label="Ringkasan status pembayaran">
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Menunggu Bayar</span>
-                            <p className="adm-kpi__val">{hitungan.menunggu}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Belum diselesaikan</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="clock" size={18} /></span>
+                <section className="adm-metrics adm-metrics--4" aria-label="Ringkasan status pembayaran">
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Menunggu Bayar</span>
+                        <p className="adm-metric__val">{hitungan.menunggu}</p>
+                        <span className="adm-metric__sub">Belum diselesaikan</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Pengajuan Refund</span>
-                            <p className="adm-kpi__val">{hitungan.refund_requested}</p>
-                            <span className={`adm-kpi__trend ${hitungan.refund_requested > 0 ? 'adm-kpi__trend--warn' : 'adm-kpi__trend--neutral'}`}>
-                                {hitungan.refund_requested > 0 ? 'Perlu tindakan admin' : 'Tidak ada antrean'}
-                            </span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="alert" size={18} /></span>
+                    <article className={`adm-metric${hitungan.refund_requested > 0 ? ' adm-metric--warn' : ''}`}>
+                        <span className="adm-metric__label-row">
+                            <span className="adm-metric__label">Pengajuan Refund</span>
+                            {hitungan.refund_requested > 0 ? (
+                                <span className="dsh-inline-badge">Perlu tindakan</span>
+                            ) : null}
+                        </span>
+                        <p className={`adm-metric__val${hitungan.refund_requested > 0 ? ' adm-metric__val--warn' : ''}`}>
+                            {hitungan.refund_requested}
+                        </p>
+                        <span className="adm-metric__sub">
+                            {hitungan.refund_requested > 0 ? 'Menunggu tindak lanjut' : 'Tidak ada antrean'}
+                        </span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Lunas / Terverifikasi</span>
-                            <p className="adm-kpi__val">{hitungan.verified}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--ok">E-tiket terbit</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Lunas / Terverifikasi</span>
+                        <p className="adm-metric__val">{hitungan.verified}</p>
+                        <span className="adm-metric__sub">E-tiket terbit</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Di-refund</span>
-                            <p className="adm-kpi__val">{hitungan.refunded}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">{hitungan.ditolak} batal / ditolak</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="credit-card" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Di-refund</span>
+                        <p className="adm-metric__val">{hitungan.refunded}</p>
+                        <span className="adm-metric__sub">{hitungan.ditolak} batal / ditolak</span>
                     </article>
                 </section>
 
@@ -390,48 +480,56 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                     </p>
                 ) : null}
 
-                {isLive && errors.pembayaran ? (
+                {isLive && (errors.pembayaran || flashError) ? (
                     <p className="ui-flash ui-flash--error" role="alert">
                         <Icon name="alert" size={16} />
-                        {errors.pembayaran}
+                        {errors.pembayaran || flashError}
                     </p>
                 ) : null}
 
-                <div className="pby__bar">
-                    <div className="pby__tabs" role="tablist">
-                        {TABS.map((t) => (
-                            <button
-                                key={t.key}
-                                type="button"
-                                role="tab"
-                                id={t.id}
-                                className={`pby__tab${tab === t.key ? ' pby__tab--on' : ''}`}
-                                aria-selected={tab === t.key}
-                                aria-controls="pby-panel"
-                                onClick={() => pilihTab(t.key)}
-                            >
-                                {t.label}
-                                <span className="pby__tab-n">{hitungan[t.key]}</span>
-                            </button>
-                        ))}
+                <div className="adm-toolbar">
+                    <div className="adm-toolbar__tabs">
+                        <div className="pby__tabs" role="tablist">
+                            {TABS.map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    role="tab"
+                                    id={t.id}
+                                    className={`pby__tab${tab === t.key ? ' pby__tab--on' : ''}`}
+                                    aria-selected={tab === t.key}
+                                    aria-controls="pby-panel"
+                                    onClick={() => pilihTab(t.key)}
+                                >
+                                    {t.label}
+                                    <span className="pby__tab-n">{hitungan[t.key]}</span>
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="pby__search">
-                        <FormField
-                            id="pby-search"
-                            name="kueri"
-                            type="search"
-                            label="Cari reservasi / pengunjung"
-                            placeholder="Kode booking, nama, email, HP, atau Order ID..."
-                            value={kueri}
-                            onChange={(e) => setKueri(e.target.value)}
-                        />
+                    <div className="adm-toolbar__controls">
+                        <div className="adm-toolbar__search">
+                            <FormField
+                                id="pby-search"
+                                name="kueri"
+                                type="search"
+                                label="Cari reservasi / pengunjung"
+                                placeholder="Kode booking, nama, email, HP, atau nomor transaksi..."
+                                value={kueri}
+                                onChange={(e) => setKueri(e.target.value)}
+                            />
+                        </div>
+                        <p className="adm-toolbar__count" aria-live="polite">
+                            {daftar.length} ditampilkan
+                        </p>
                     </div>
                 </div>
 
                 <div className="pby__grid">
                     {daftar.length ? (
-                        <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel pembayaran">
+                        <div className="adm-card adm-card--flush">
+                            <div className="pby__scroll" tabIndex={0} role="region" aria-label="Tabel pembayaran">
                             <table className="pby__table">
                                 <caption className="sr-only">
                                     {isLive ? 'Daftar pembayaran Bali Mesari Farm' : 'Daftar bukti bayar [CONTOH]'}
@@ -489,12 +587,21 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                                     <span className={`pby__badge pby__badge--${badgeClass(b.status)}`}>
                                                         {labelStatus(b.status)}
                                                     </span>
+                                                    {b.has_refund_anomaly ? (
+                                                        <>
+                                                            {' '}
+                                                            <span className="pby__badge pby__badge--anomaly">
+                                                                Perlu Refund Manual
+                                                            </span>
+                                                        </>
+                                                    ) : null}
                                                 </td>
                                             </tr>
                                         );
                                     })}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     ) : (
                         <div className="ui-empty" role="status">
@@ -511,32 +618,73 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                         role="tabpanel"
                         aria-labelledby={tabAktif.id}
                     >
-                        <h2 className="pby__label">
-                            {isMidtransSelected ? 'Detail reservasi & pembayaran' : 'Detail bukti bayar'}
-                        </h2>
                         <div
                             className="pby__detail-body"
                             key={terpilih ? `${tab}-${rowKey(terpilih)}` : `empty-${tab}`}
                         >
                             {terpilih ? (
                                 <>
-                                    <p className="pby__label">Kode</p>
-                                    <p className="pby__kode-besar">
-                                        {isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
-                                    </p>
+                                    <div className="pby__panel-head">
+                                        <div>
+                                            <p className="pby__label">Detail pembayaran</p>
+                                            <p className="pby__kode-besar">
+                                                {isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
+                                            </p>
+                                        </div>
+                                        <span className={`pby__badge pby__badge--${badgeClass(terpilih.status)}`}>
+                                            {labelStatus(terpilih.status)}
+                                        </span>
+                                    </div>
+
+                                    {isLive && isSuperadmin && terpilih.can_trash !== false ? (
+                                        <div className="pby__quick-trash">
+                                            <span>Belum lunas / uji coba</span>
+                                            <Button
+                                                variant="danger"
+                                                size="sm"
+                                                type="button"
+                                                disabled={trashing}
+                                                onClick={() => setTrashModalOpen(true)}
+                                            >
+                                                <Icon name="trash" size={14} />
+                                                Pindahkan ke Tempat Sampah
+                                            </Button>
+                                        </div>
+                                    ) : null}
 
                                     {isMidtransSelected ? (
-                                        <div className="pby__midtrans-box">
+                                        <div
+                                            className={`pby__midtrans-box${
+                                                terpilih.has_refund_anomaly
+                                                    ? ' pby__midtrans-box--danger'
+                                                    : ['refund_requested', 'refund_processing', 'partially_refunded'].includes(terpilih.status)
+                                                        ? ' pby__midtrans-box--attn'
+                                                        : ''
+                                            }`}
+                                        >
                                             <div className="pby__midtrans-head">
                                                 <span className="pby__label">Status Midtrans (Otomatis)</span>
-                                                <span className={`pby__badge pby__badge--${badgeClass(terpilih.status)}`}>
-                                                    {labelStatus(terpilih.status)}
-                                                </span>
                                             </div>
                                             <p className="pby__aksi-note">
-                                                Status transaksi Midtrans diperbarui otomatis melalui webhook &amp; sinkronisasi API.
-                                                Verifikasi manual dinonaktifkan untuk transaksi ini.
+                                                Status transaksi diperbarui otomatis setelah pembayaran diterima.
+                                                Verifikasi manual tidak diperlukan untuk transaksi ini.
                                             </p>
+                                            {terpilih.has_refund_anomaly ? (
+                                                <p className="ui-flash ui-flash--error" role="alert">
+                                                    <Icon name="alert" size={16} />
+                                                    Perlu Refund Manual — terdeteksi pembayaran lunas terlambat atau ganda.
+                                                </p>
+                                            ) : null}
+                                            {terpilih.status === 'refund_processing' ? (
+                                                <p className="pby__aksi-note">
+                                                    <strong>Proses Refund terkunci:</strong> tunggu konfirmasi atau periksa ulang status pembayaran di Midtrans sebelum melakukan tindakan ulang agar tidak terjadi pengembalian dana ganda.
+                                                </p>
+                                            ) : null}
+                                            {terpilih.status === 'partially_refunded' ? (
+                                                <p className="pby__aksi-note">
+                                                    <strong>Refund Parsial tercatat dari Midtrans:</strong> pemesanan dan e-tiket tidak dibatalkan otomatis. Periksa dashboard Midtrans bila memerlukan tindakan lanjutan.
+                                                </p>
+                                            ) : null}
                                         </div>
                                     ) : (
                                         <div className="pby__foto">
@@ -581,7 +729,7 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                             <dd>
                                                 {typeof infoTerpilih === 'object' && infoTerpilih
                                                     ? `${infoTerpilih.nama} · ${infoTerpilih.jumlah} orang`
-                                                    : '[ISI]'}
+                                                    : '-'}
                                             </dd>
                                         </div>
                                         {isLive && terpilih.email ? (
@@ -611,7 +759,7 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                                 <dt>Status e-tiket</dt>
                                                 <dd>
                                                     {terpilih.tiket_nomor
-                                                        ? `${terpilih.tiket_nomor} · ${String(terpilih.tiket_status || 'aktif').toUpperCase()}`
+                                                        ? `${terpilih.tiket_nomor === terpilih.kode ? 'Terbit' : terpilih.tiket_nomor} · ${String(terpilih.tiket_status || 'aktif').toUpperCase()}`
                                                         : 'Belum terbit'}
                                                 </dd>
                                             </div>
@@ -627,17 +775,23 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                         {isMidtransSelected ? (
                                             <>
                                                 <div className="pby__dl-row">
-                                                    <dt>Metode bayar (payment_type)</dt>
+                                                    <dt>Cara bayar</dt>
                                                     <dd>{formatPaymentType(terpilih.payment_type)}</dd>
                                                 </div>
                                                 <div className="pby__dl-row">
-                                                    <dt>Midtrans Order ID</dt>
+                                                    <dt>Nomor transaksi</dt>
                                                     <dd className="pby__mono">{terpilih.midtrans_order_id || '-'}</dd>
                                                 </div>
                                                 <div className="pby__dl-row">
-                                                    <dt>Midtrans Transaction ID</dt>
+                                                    <dt>Kode referensi pembayaran</dt>
                                                     <dd className="pby__mono">{terpilih.midtrans_transaction_id || '-'}</dd>
                                                 </div>
+                                                {terpilih.refund_amount != null ? (
+                                                    <div className="pby__dl-row">
+                                                        <dt>Nominal refund tercatat</dt>
+                                                        <dd>{rupiah(terpilih.refund_amount)}</dd>
+                                                    </div>
+                                                ) : null}
                                                 {terpilih.refund_requested_at ? (
                                                     <div className="pby__dl-row">
                                                         <dt>Waktu pengajuan refund</dt>
@@ -654,7 +808,7 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                                     <div className="pby__dl-row">
                                                         <dt>
                                                             {terpilih.status === 'refund_requested'
-                                                                ? 'Alasan pengajuan refund (user)'
+                                                                ? 'Alasan pengajuan refund (pengunjung)'
                                                                 : 'Alasan refund'}
                                                         </dt>
                                                         <dd>{terpilih.refund_reason}</dd>
@@ -678,34 +832,54 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                     </dl>
 
                                     {isMidtransSelected ? (
-                                        terpilih.status === 'refund_requested' ? (
-                                            <div className="pby__aksi">
-                                                <Button
-                                                    variant="danger"
-                                                    type="button"
-                                                    onClick={bukaModalRefund}
-                                                >
-                                                    Setujui Refund
-                                                </Button>
-                                                <Button
-                                                    variant="secondary"
-                                                    type="button"
-                                                    onClick={bukaModalTolakRefund}
-                                                >
-                                                    Tolak Refund
-                                                </Button>
-                                            </div>
-                                        ) : terpilih.status === 'paid' ? (
-                                            <div className="pby__aksi">
-                                                <Button
-                                                    variant="danger"
-                                                    type="button"
-                                                    onClick={bukaModalRefund}
-                                                >
-                                                    Refund
-                                                </Button>
-                                            </div>
-                                        ) : null
+                                        isSuperadmin ? (
+                                            terpilih.status === 'refund_requested' ? (
+                                                <div className="pby__aksi">
+                                                    <Button
+                                                        variant="danger"
+                                                        type="button"
+                                                        onClick={bukaModalRefund}
+                                                    >
+                                                        Setujui Refund
+                                                    </Button>
+                                                    <Button
+                                                        variant="secondary"
+                                                        type="button"
+                                                        onClick={bukaModalTolakRefund}
+                                                    >
+                                                        Tolak Refund
+                                                    </Button>
+                                                </div>
+                                            ) : terpilih.status === 'paid' ? (
+                                                <div className="pby__aksi">
+                                                    <Button
+                                                        variant="danger"
+                                                        type="button"
+                                                        onClick={bukaModalRefund}
+                                                    >
+                                                        Refund
+                                                    </Button>
+                                                </div>
+                                            ) : terpilih.status === 'refund_processing' ? (
+                                                <div className="pby__aksi">
+                                                    <Button
+                                                        variant="secondary"
+                                                        type="button"
+                                                        disabled={reconcilingRefund}
+                                                        onClick={cekStatusRefund}
+                                                    >
+                                                        {reconcilingRefund ? 'Mengecek status...' : 'Cek Status Refund'}
+                                                    </Button>
+                                                </div>
+                                            ) : null
+                                        ) : (
+                                            (terpilih.status === 'refund_requested' || terpilih.status === 'paid' || terpilih.status === 'refund_processing') ? (
+                                                <p className="adm-readonly-note">
+                                                    <Icon name="info" size={14} />
+                                                    Tindakan &amp; pengecekan refund khusus Superadmin.
+                                                </p>
+                                            ) : null
+                                        )
                                     ) : (
                                         <>
                                             {isLive && terpilih.status === 'menunggu' ? (
@@ -757,6 +931,24 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                             </p>
                                         </>
                                     )}
+
+                                    {isLive
+                                        && terpilih.reservation_status === 'lunas'
+                                        && terpilih.tiket_nomor
+                                        && terpilih.tiket_status !== 'batal'
+                                        && ['paid', 'verified', 'partially_refunded'].includes(terpilih.status) ? (
+                                        <div className="pby__aksi">
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                type="button"
+                                                disabled={resendingEtiket}
+                                                onClick={kirimUlangEtiket}
+                                            >
+                                                {resendingEtiket ? 'Mengirim ulang...' : 'Kirim Ulang E-Tiket'}
+                                            </Button>
+                                        </div>
+                                    ) : null}
                                 </>
                             ) : (
                                 <div className="ui-empty">
@@ -780,10 +972,10 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                             onClick={(e) => e.stopPropagation()}
                         >
                             <h2 id="pby-refund-title" className="pby__modal-title">
-                                Konfirmasi Refund Transaksi {terpilih.kode}
+                                Konfirmasi Full Refund {terpilih.kode}
                             </h2>
                             <p className="pby__modal-desc">
-                                Pengembalian dana akan dikirim ke Midtrans untuk pemesanan atas nama{' '}
+                                Pengembalian dana penuh (<strong>Full Refund</strong>) akan dikirim ke Midtrans untuk pemesanan atas nama{' '}
                                 <strong>{terpilih.pemesan}</strong> sebesar <strong>{rupiah(terpilih.jumlah_bayar)}</strong>.
                                 E-tiket aktif akan dibatalkan dan kuota sesi dikembalikan.
                             </p>
@@ -812,18 +1004,12 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                     value={refundReason}
                                     onChange={(e) => setRefundReason(e.target.value)}
                                 />
-                                <FormField
-                                    id="pby-refund-amount"
-                                    name="amount"
-                                    type="number"
-                                    label="Nominal refund (opsional — kosongkan untuk full refund)"
-                                    placeholder={String(Math.round(Number(terpilih.jumlah_bayar) || 0))}
-                                    value={refundAmount}
-                                    onChange={(e) => setRefundAmount(e.target.value)}
-                                />
+                                <p className="pby__aksi-note">
+                                    Panel admin MVP hanya mendukung Full Refund sebesar total pembayaran ({rupiah(terpilih.jumlah_bayar)}).
+                                </p>
                                 <div className="pby__aksi">
                                     <Button type="submit" variant="danger" disabled={refundSubmitting}>
-                                        {refundSubmitting ? 'Memproses Refund...' : 'Proses Refund'}
+                                        {refundSubmitting ? 'Memproses Refund...' : 'Proses Full Refund'}
                                     </Button>
                                     <Button
                                         type="button"
@@ -856,7 +1042,7 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                                 Tolak Pengajuan Refund {terpilih.kode}
                             </h2>
                             <p className="pby__modal-desc">
-                                Status pembayaran akan dikembalikan menjadi <strong>PAID</strong> dan e-tiket pengunjung tetap aktif.
+                                Status pembayaran akan dikembalikan menjadi <strong>Lunas</strong> dan e-tiket pengunjung tetap aktif.
                                 Alasan penolakan akan ditampilkan ke pengunjung di halaman Cek Status.
                             </p>
 
@@ -939,11 +1125,52 @@ export default function Pembayaran({ pembayaranList, pagination }) {
                     </div>
                 ) : null}
 
+                {trashModalOpen && terpilih ? (
+                    <div
+                        className="pby__modal-backdrop"
+                        role="presentation"
+                        onClick={() => !trashing && setTrashModalOpen(false)}
+                    >
+                        <div
+                            className="pby__modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="pby-trash-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <h2 id="pby-trash-title" className="pby__modal-title">
+                                Pindahkan {terpilih.kode} ke Tempat Sampah?
+                            </h2>
+                            <p className="pby__modal-desc">
+                                Reservasi atas nama <strong>{infoTerpilih?.nama}</strong> beserta data pembayaran dan e-tiketnya akan disembunyikan dari daftar aktif dan disimpan aman di Tempat Sampah. Anda bisa memulihkannya kapan saja.
+                            </p>
+                            <div className="pby__aksi">
+                                <Button
+                                    type="button"
+                                    variant="danger"
+                                    disabled={trashing}
+                                    onClick={hapusKeSampah}
+                                >
+                                    {trashing ? 'Memindahkan...' : 'Ya, Pindahkan'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={trashing}
+                                    onClick={() => setTrashModalOpen(false)}
+                                >
+                                    Batal
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
+
                 <AdminPagination pagination={pagination} />
 
                 <footer className="pby__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
+                    <span>{isLive ? 'Sistem siap digunakan' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
                 </footer>
             </div>
         </AdminLayout>

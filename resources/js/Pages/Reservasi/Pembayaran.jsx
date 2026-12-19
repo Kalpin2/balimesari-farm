@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import SeoHead from '../../Components/SeoHead';
 import Navigation from '../../Components/Navigation';
@@ -82,8 +82,12 @@ function badgeMeta(status) {
             return { cls: 'verified', icon: 'check', label: 'LUNAS (OTOMATIS)' };
         case 'verified':
             return { cls: 'verified', icon: 'check', label: 'TERVERIFIKASI' };
+        case 'partially_refunded':
+            return { cls: 'partial', icon: 'alert', label: 'REFUND PARSIAL' };
         case 'refund_requested':
             return { cls: 'menunggu', icon: 'clock', label: 'PENGAJUAN REFUND DIPROSES' };
+        case 'refund_processing':
+            return { cls: 'refund-proc', icon: 'clock', label: 'PROSES REFUND' };
         case 'pending':
             return { cls: 'menunggu', icon: 'clock', label: 'MENUNGGU PEMBAYARAN' };
         case 'expired':
@@ -109,6 +113,7 @@ export default function Pembayaran({
     const page = usePage();
     const serverErrors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const flashError = page?.props?.flash?.error;
     const demo = page?.props?.demo;
 
     const isLive = pesanan !== undefined || needsVerification !== undefined;
@@ -138,6 +143,9 @@ export default function Pembayaran({
     const [syncing, setSyncing] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
+    const syncingRef = useRef(false);
+    const lastSyncAtRef = useRef(0);
+    const retryTimerRef = useRef(null);
 
     useEffect(() => {
         if (!cancelModalOpen) return undefined;
@@ -150,20 +158,20 @@ export default function Pembayaran({
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [cancelModalOpen, cancelling]);
 
+    const pembayaranServer = isLive ? pesanan?.pembayaran : null;
+    const currentStatus = pembayaranServer?.status || (data?.status === 'batal' ? 'cancelled' : 'unpaid');
+    const isFinalPaid = ['paid', 'verified', 'partially_refunded', 'refund_requested', 'refund_processing'].includes(currentStatus);
+    const isFinalClosed = ['expired', 'cancelled', 'ditolak', 'refunded'].includes(currentStatus) || data?.status === 'batal';
+    const isPendingOrder = isLive && data?.status === 'menunggu' && !isFinalPaid && !isFinalClosed;
+    const hasActiveSnapOrder = Boolean(pembayaranServer?.midtrans_order_id && currentStatus === 'pending');
+
     useEffect(() => {
-        if (midtransReady && data) {
+        if (midtransReady && data && !isFinalPaid && !isFinalClosed) {
             loadMidtransSnap(midtrans.snap_url, midtrans.client_key).catch(() => {
                 // Akan dicoba muat ulang saat tombol Bayar Sekarang diklik.
             });
         }
-    }, [midtransReady, midtrans?.snap_url, midtrans?.client_key, Boolean(data)]);
-
-    const pembayaranServer = isLive ? pesanan?.pembayaran : null;
-    const currentStatus = pembayaranServer?.status || (data?.status === 'batal' ? 'cancelled' : 'unpaid');
-    const isFinalPaid = ['paid', 'verified', 'refund_requested'].includes(currentStatus);
-    const isFinalClosed = ['expired', 'cancelled', 'ditolak', 'refunded'].includes(currentStatus) || data?.status === 'batal';
-    const isPendingOrder = isLive && data?.status === 'menunggu' && !isFinalPaid && !isFinalClosed;
-    const hasActiveSnapOrder = Boolean(pembayaranServer?.midtrans_order_id && currentStatus === 'pending');
+    }, [midtransReady, midtrans?.snap_url, midtrans?.client_key, Boolean(data), isFinalPaid, isFinalClosed]);
 
     const badge = badgeMeta(currentStatus);
 
@@ -178,35 +186,82 @@ export default function Pembayaran({
         );
     }
 
-    async function syncPaymentStatus({ silent = false } = {}) {
-        if (!isLive || !data?.id_pemesanan || syncing) return;
+    const syncPaymentStatus = useCallback(async ({ silent = false, force = false, retryCount = 0 } = {}) => {
+        if (!isLive || !data?.id_pemesanan || syncingRef.current) return;
+        const now = Date.now();
+        if (!force && now - lastSyncAtRef.current < 1500) return;
+
+        syncingRef.current = true;
+        lastSyncAtRef.current = now;
         setSyncing(true);
         if (!silent) {
             setGalat(null);
+            setInfoBanner('Sedang memverifikasi status pembayaran langsung ke Midtrans...');
         }
+
         try {
-            const res = await apiPostJson(`/api/reservations/${data.id_pemesanan}/sync-payment`, {
+            const res = await apiPostJson(`/api/reservations/${encodeURIComponent(data.kode || data.id_pemesanan)}/sync-payment`, {
                 email: data.email || emailVerif,
             });
-            if (res.status === 'paid') {
+            const paidNow = Boolean(res.is_paid || res.status === 'paid' || res.reservation_status === 'lunas');
+            const closedNow = ['expired', 'cancelled', 'refunded'].includes(res.status) || res.reservation_status === 'batal';
+
+            if (paidNow) {
                 setInfoBanner('Pembayaran terverifikasi otomatis! E-tiket Anda sudah terbit.');
+                router.reload({ only: ['pesanan'], preserveScroll: true });
+                return;
+            }
+
+            if (closedNow) {
+                setInfoBanner('Transaksi telah kedaluwarsa atau dibatalkan.');
+                router.reload({ only: ['pesanan'], preserveScroll: true });
+                return;
+            }
+
+            if (res.status === 'pending' && retryCount > 0) {
+                if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+                retryTimerRef.current = setTimeout(() => {
+                    syncPaymentStatus({ silent: true, force: true, retryCount: retryCount - 1 });
+                }, 2500);
             } else if (res.status === 'pending' && !silent) {
                 setInfoBanner('Transaksi masih menunggu penyelesaian pembayaran.');
-            } else if ((res.status === 'expired' || res.status === 'cancelled') && !silent) {
-                setInfoBanner('Transaksi telah kedaluwarsa atau dibatalkan.');
             }
-            router.reload({ only: ['pesanan'], preserveScroll: true });
         } catch (err) {
             if (!silent) {
                 setGalat(err.message || 'Gagal menyinkronkan status pembayaran.');
             }
         } finally {
+            syncingRef.current = false;
             setSyncing(false);
         }
-    }
+    }, [isLive, data?.id_pemesanan, data?.kode, data?.email, emailVerif]);
+
+    useEffect(() => () => {
+        if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    }, []);
+
+    // Auto-sync when returning to this payment page or switching back to this browser tab.
+    useEffect(() => {
+        if (!isLive || !isPendingOrder || !hasActiveSnapOrder) return undefined;
+
+        syncPaymentStatus({ silent: true, force: true });
+
+        const onReturn = () => {
+            if (document.visibilityState === 'visible') {
+                syncPaymentStatus({ silent: true });
+            }
+        };
+
+        window.addEventListener('focus', onReturn);
+        document.addEventListener('visibilitychange', onReturn);
+        return () => {
+            window.removeEventListener('focus', onReturn);
+            document.removeEventListener('visibilitychange', onReturn);
+        };
+    }, [isLive, isPendingOrder, hasActiveSnapOrder, syncPaymentStatus]);
 
     async function bayarDenganMidtrans() {
-        if (!isLive || !data?.id_pemesanan || mengirim) return;
+        if (!isLive || !data?.id_pemesanan || mengirim || syncingRef.current) return;
         setGalat(null);
         setInfoBanner(null);
         setMengirim(true);
@@ -225,23 +280,25 @@ export default function Pembayaran({
 
             snap.pay(tokenRes.snap_token, {
                 onSuccess: () => {
-                    setInfoBanner('Pembayaran berhasil! Sedang memverifikasi status...');
-                    syncPaymentStatus();
+                    syncPaymentStatus({ force: true, retryCount: 2 });
                 },
                 onPending: () => {
-                    setInfoBanner('Menunggu penyelesaian pembayaran Anda...');
-                    syncPaymentStatus();
+                    syncPaymentStatus({ force: true, retryCount: 1 });
                 },
                 onError: () => {
                     setGalat('Pembayaran gagal diproses oleh Midtrans. Silakan coba lagi.');
                 },
                 onClose: () => {
-                    setInfoBanner('Jendela pembayaran ditutup. Pesanan masih menunggu — klik Lanjutkan Pembayaran kapan saja.');
-                    syncPaymentStatus({ silent: true });
+                    syncPaymentStatus({ force: true, retryCount: 1 });
                 },
             });
         } catch (err) {
-            setGalat(err.message || 'Gagal memulai pembayaran Midtrans.');
+            if (err?.status === 409 || err?.data?.already_paid) {
+                setInfoBanner(err.message || 'Pembayaran sudah lunas! Memuat e-tiket...');
+                router.reload({ only: ['pesanan'], preserveScroll: true });
+            } else {
+                setGalat(err.message || 'Gagal memulai pembayaran Midtrans.');
+            }
         } finally {
             setMengirim(false);
         }
@@ -255,7 +312,7 @@ export default function Pembayaran({
         setInfoBanner(null);
 
         try {
-            const res = await apiPostJson(`/api/reservations/${data.id_pemesanan}/cancel`, {
+            const res = await apiPostJson(`/api/reservations/${encodeURIComponent(data.kode || data.id_pemesanan)}/cancel`, {
                 email: data.email || emailVerif,
             });
             setCancelModalOpen(false);
@@ -293,6 +350,11 @@ export default function Pembayaran({
                             <p className="ui-flash ui-flash--info pby2__flash" role="status">
                                 <Icon name="info" size={16} />
                                 {infoBanner}
+                            </p>
+                        ) : flashError ? (
+                            <p className="ui-flash ui-flash--error pby2__flash" role="alert">
+                                <Icon name="alert" size={16} />
+                                {flashError}
                             </p>
                         ) : flashSuccess ? (
                             <p className="ui-flash ui-flash--ok pby2__flash" role="status">
@@ -349,13 +411,17 @@ export default function Pembayaran({
                                         <h2 id="pby2-status-judul" className="pby2__status-judul">
                                             {currentStatus === 'paid' || currentStatus === 'verified'
                                                 ? 'Pembayaran Anda telah lunas & terverifikasi otomatis'
-                                                : currentStatus === 'refund_requested'
-                                                    ? 'Pengajuan refund Anda sedang diproses admin'
-                                                    : currentStatus === 'refunded'
-                                                        ? 'Pembayaran telah di-refund'
-                                                        : currentStatus === 'expired'
-                                                            ? 'Batas waktu pembayaran telah kedaluwarsa'
-                                                            : 'Pesanan telah dibatalkan'}
+                                                : currentStatus === 'partially_refunded'
+                                                    ? 'Pembayaran telah menerima refund parsial'
+                                                    : currentStatus === 'refund_processing'
+                                                        ? 'Refund pembayaran Anda sedang diproses ke Midtrans'
+                                                        : currentStatus === 'refund_requested'
+                                                            ? 'Pengajuan refund Anda sedang diproses admin'
+                                                            : currentStatus === 'refunded'
+                                                                ? 'Pembayaran telah di-refund'
+                                                                : currentStatus === 'expired'
+                                                                    ? 'Batas waktu pembayaran telah kedaluwarsa'
+                                                                    : 'Pesanan telah dibatalkan'}
                                         </h2>
                                         <p className="pby2__status-teks">
                                             {currentStatus === 'paid' || currentStatus === 'verified' ? (
@@ -363,11 +429,22 @@ export default function Pembayaran({
                                                     Pembayaran untuk kode <strong>{data.kode}</strong> telah diterima.
                                                     E-tiket Anda sudah terbit dan siap ditunjukkan saat kedatangan.
                                                 </>
+                                            ) : currentStatus === 'partially_refunded' ? (
+                                                <>
+                                                    Midtrans mencatat pengembalian dana parsial untuk <strong>{data.kode}</strong>
+                                                    {pembayaranServer?.refund_amount != null ? ` sebesar ${formatTotal(pembayaranServer.refund_amount)}` : ''}.
+                                                    Pemesanan dan e-tiket Anda tetap aktif. Hubungi pengelola bila memerlukan bantuan lebih lanjut.
+                                                </>
+                                            ) : currentStatus === 'refund_processing' ? (
+                                                <>
+                                                    Proses pengembalian dana untuk <strong>{data.kode}</strong> sedang berlangsung ke Midtrans.
+                                                    Kode QR e-tiket disembunyikan sementara hingga proses refund selesai dikonfirmasi.
+                                                </>
                                             ) : currentStatus === 'refund_requested' ? (
                                                 <>
                                                     Pengajuan refund untuk <strong>{data.kode}</strong> sedang ditinjau oleh admin
                                                     {pembayaranServer?.refund_reason ? ` (${pembayaranServer.refund_reason})` : ''}.
-                                                    E-tiket tetap aktif selama menunggu keputusan.
+                                                    Kode QR e-tiket disembunyikan sementara selama menunggu keputusan.
                                                 </>
                                             ) : currentStatus === 'refunded' ? (
                                                 <>
@@ -388,18 +465,18 @@ export default function Pembayaran({
                                                 <dd>
                                                     {pembayaranServer?.payment_type
                                                         ? `Midtrans (${formatPaymentType(pembayaranServer.payment_type)})`
-                                                        : 'Midtrans Snap'}
+                                                        : 'Pembayaran Online Midtrans'}
                                                 </dd>
                                             </div>
                                             {pembayaranServer?.midtrans_order_id ? (
                                                 <div className="pby2__dl-row">
-                                                    <dt>Order ID Midtrans</dt>
+                                                    <dt>Nomor transaksi</dt>
                                                     <dd>{pembayaranServer.midtrans_order_id}</dd>
                                                 </div>
                                             ) : null}
                                             {pembayaranServer?.midtrans_transaction_id ? (
                                                 <div className="pby2__dl-row">
-                                                    <dt>Transaction ID</dt>
+                                                    <dt>Kode referensi pembayaran</dt>
                                                     <dd>{pembayaranServer.midtrans_transaction_id}</dd>
                                                 </div>
                                             ) : null}
@@ -407,6 +484,12 @@ export default function Pembayaran({
                                                 <dt>Status pembayaran</dt>
                                                 <dd>{badge.label}</dd>
                                             </div>
+                                            {pembayaranServer?.refund_amount != null ? (
+                                                <div className="pby2__dl-row">
+                                                    <dt>Nominal refund tercatat</dt>
+                                                    <dd>{formatTotal(pembayaranServer.refund_amount)}</dd>
+                                                </div>
+                                            ) : null}
                                         </dl>
 
                                         <div className="pby2__aksi">
@@ -448,8 +531,8 @@ export default function Pembayaran({
                                         <p className="pby2__deadline">
                                             <Icon name="clock" size={15} />
                                             <span>
-                                                {pembayaranServer?.expired_at
-                                                    ? `Selesaikan pembayaran sebelum ${pembayaranServer.expired_at} WITA.`
+                                                {(pembayaranServer?.expired_at_label || data?.expired_at_label)
+                                                    ? `Selesaikan pembayaran sebelum ${pembayaranServer?.expired_at_label || data?.expired_at_label} WITA agar kuota sesi tetap terjaga.`
                                                     : 'Selesaikan pembayaran mengikuti batas waktu di jendela Midtrans agar kuota sesi tetap terjaga.'}
                                             </span>
                                         </p>
@@ -463,7 +546,7 @@ export default function Pembayaran({
                                         {hasActiveSnapOrder ? (
                                             <dl className="pby2__dl">
                                                 <div className="pby2__dl-row">
-                                                    <dt>Order ID Midtrans</dt>
+                                                    <dt>Nomor transaksi</dt>
                                                     <dd>{pembayaranServer.midtrans_order_id}</dd>
                                                 </div>
                                                 {pembayaranServer.payment_type ? (
@@ -478,7 +561,7 @@ export default function Pembayaran({
                                         {isLive && !midtransReady ? (
                                             <p className="ui-field__error" role="alert">
                                                 <Icon name="alert" size={16} />
-                                                Konfigurasi Midtrans belum aktif di server. Hubungi pengelola.
+                                                Konfigurasi pembayaran online belum aktif saat ini. Hubungi pengelola.
                                             </p>
                                         ) : null}
 
@@ -493,14 +576,16 @@ export default function Pembayaran({
                                             <Button
                                                 type="button"
                                                 variant="primary"
-                                                disabled={!isLive || !midtransReady || mengirim}
+                                                disabled={!isLive || !midtransReady || mengirim || syncing}
                                                 onClick={bayarDenganMidtrans}
                                             >
-                                                {mengirim
-                                                    ? 'Membuka Midtrans...'
-                                                    : hasActiveSnapOrder
-                                                        ? 'Lanjutkan Pembayaran'
-                                                        : 'Bayar Sekarang'}
+                                                {syncing
+                                                    ? 'Memverifikasi pembayaran...'
+                                                    : mengirim
+                                                        ? 'Membuka Midtrans...'
+                                                        : hasActiveSnapOrder
+                                                            ? 'Lanjutkan Pembayaran'
+                                                            : 'Bayar Sekarang'}
                                             </Button>
 
                                             {hasActiveSnapOrder ? (
@@ -508,9 +593,9 @@ export default function Pembayaran({
                                                     type="button"
                                                     variant="secondary"
                                                     disabled={syncing}
-                                                    onClick={() => syncPaymentStatus()}
+                                                    onClick={() => syncPaymentStatus({ force: true })}
                                                 >
-                                                    {syncing ? 'Memeriksa...' : 'Periksa Status'}
+                                                    {syncing ? 'Memverifikasi...' : 'Periksa Status'}
                                                 </Button>
                                             ) : null}
 

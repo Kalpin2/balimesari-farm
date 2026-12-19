@@ -14,7 +14,7 @@ import Faq from '../Components/Faq';
 import CekStatus from '../Components/CekStatus';
 import Footer from '../Components/Footer';
 
-export default function Home({ paketList, jadwalList, ulasanList }) {
+export default function Home({ paketList, jadwalList, ulasanList, serverTimeWita = null }) {
     const rootRef = useRef(null);
     useLandingMotion(rootRef);
 
@@ -31,7 +31,7 @@ export default function Home({ paketList, jadwalList, ulasanList }) {
                 <Alur />
                 <KunjunganGrup />
                 <JarakLokasi />
-                <Jadwal jadwalList={jadwalList} paketList={paketList} />
+                <Jadwal jadwalList={jadwalList} paketList={paketList} serverTimeWita={serverTimeWita} />
                 <Ulasan ulasanList={ulasanList} />
                 <Faq />
                 <CekStatus />

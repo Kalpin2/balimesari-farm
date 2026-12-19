@@ -52,7 +52,7 @@
                                             <tr>
                                                 <td style="padding:4px 0;color:#5A6B60;">Status</td>
                                                 <td align="right" style="padding:4px 0;font-weight:700;color:{{ $disetujui ? '#1B6B33' : '#9B2C2C' }};">
-                                                    {{ $disetujui ? 'REFUNDED' : 'DITOLAK (E-TIKET TETAP AKTIF)' }}
+                                                    {{ $disetujui ? 'DANA DIKEMBALIKAN' : 'DITOLAK (E-TIKET TETAP AKTIF)' }}
                                                 </td>
                                             </tr>
                                         </table>

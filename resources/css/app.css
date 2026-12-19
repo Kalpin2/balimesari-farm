@@ -5219,10 +5219,22 @@ button {
 }
 
 .pby__badge--refund-req,
-.cek2__badge--refund-req {
+.cek2__badge--refund-req,
+.pby__badge--refund-proc,
+.cek2__badge--refund-proc,
+.pby__badge--partial,
+.cek2__badge--partial,
+.pby2__badge--refund-proc,
+.pby2__badge--partial {
     background: var(--warn-bg);
     color: var(--warn);
     border-color: var(--warn-border);
+}
+
+.pby__badge--anomaly {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger-border);
 }
 
 .cek2__badges {

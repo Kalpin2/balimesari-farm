@@ -239,13 +239,13 @@ export default function Create({
                             <FormField
                                 id="ulsn-nomor"
                                 name="nomor_tiket"
-                                label="Nomor tiket atau kode booking"
+                                label="Kode booking / e-tiket"
                                 value={inputNomor}
                                 onChange={(e) => setInputNomor(e.target.value)}
-                                placeholder={isLive ? 'TKT-0001 atau BMF-001' : 'TKT-CONTOH-002'}
+                                placeholder={isLive ? 'BMF48291736' : 'TKT-CONTOH-002'}
                                 hint={
                                     isLive
-                                        ? 'Masukkan nomor tiket atau kode booking kunjungan Anda.'
+                                        ? 'Masukkan kode booking/e-tiket Anda (kode lama tetap didukung).'
                                         : 'Contoh: TKT-CONTOH-002 (digunakan), TKT-CONTOH-003 (aktif), TKT-CONTOH-004 (batal).'
                                 }
                                 error={errorPencarian}
@@ -299,7 +299,7 @@ export default function Create({
                             <div className="ulsn__tiket-bar">
                                 <div>
                                     <p className="ulsn__label">Ringkasan tiket</p>
-                                    <p className="ulsn__tiket-nomor">{tiketAktif.nomor_tiket}</p>
+                                    <p className="ulsn__tiket-nomor">{isLive ? (tiketAktif.kode_booking || tiketAktif.nomor_tiket) : tiketAktif.nomor_tiket}</p>
                                     <p className="ulsn__tiket-meta">
                                         {`${tiketAktif.pemesan} · ${tiketAktif.paket} · ${tiketAktif.tanggal}`}
                                     </p>

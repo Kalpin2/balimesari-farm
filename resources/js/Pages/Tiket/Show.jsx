@@ -216,7 +216,7 @@ export default function Show({
                                 <div>
                                     <p className="tkt__merek">Bali Mesari Farm</p>
                                     <h2 id="tkt-nomor-judul" className="tkt__nomor">
-                                        {data.tiket.nomor_tiket}
+                                        {isLive ? (data.kode || data.tiket.nomor_tiket) : data.tiket.nomor_tiket}
                                     </h2>
                                 </div>
                                 <span className={`tkt__badge tkt__badge--${data.tiket.status}`}>
@@ -228,7 +228,7 @@ export default function Show({
                             <div className="tkt__body">
                                 <dl className="tkt__dl">
                                     <div className="tkt__dl-item">
-                                        <dt>Kode pemesanan</dt>
+                                        <dt>Kode booking &amp; e-tiket</dt>
                                         <dd>{data.kode}</dd>
                                     </div>
                                     <div className="tkt__dl-item">
@@ -270,6 +270,19 @@ export default function Show({
                                                 label={`Kode QR untuk e-tiket ${data.tiket.nomor_tiket}`}
                                             />
                                         </div>
+                                    ) : isLive ? (
+                                        <div
+                                            className="tkt__qr"
+                                            role="img"
+                                            aria-label={data.qr_hidden_reason || 'Kode QR disembunyikan sementara'}
+                                        >
+                                            <span className="tkt__qr-teks" aria-hidden="true">
+                                                QR
+                                            </span>
+                                            <span className="tkt__qr-tag" aria-hidden="true">
+                                                DITAHAN
+                                            </span>
+                                        </div>
                                     ) : (
                                         <div
                                             className="tkt__qr"
@@ -280,7 +293,7 @@ export default function Show({
                                                 QR
                                             </span>
                                             <span className="tkt__qr-tag" aria-hidden="true">
-                                                {isLive ? 'TERVERIFIKASI' : '[QR SEGERA]'}
+                                                [QR SEGERA]
                                             </span>
                                             <span className="tkt__qr-kode" aria-hidden="true">
                                                 {data.tiket.kode_qr}
@@ -288,10 +301,12 @@ export default function Show({
                                         </div>
                                     )}
                                     {isLive && data.tiket.kode_qr ? (
-                                        <p className="tkt__qr-kode">{data.tiket.kode_qr}</p>
+                                        <p className="tkt__qr-kode">{data.kode || data.tiket.nomor_tiket}</p>
                                     ) : null}
                                     <p className="tkt__qr-ket">
-                                        Tunjukkan kotak QR dan nomor tiket ini kepada petugas di pintu masuk.
+                                        {isLive && !data.tiket.kode_qr
+                                            ? (data.qr_hidden_reason || 'Kode QR disembunyikan sementara karena status pembayaran atau e-tiket tidak aktif.')
+                                            : 'Tunjukkan kode QR ini kepada petugas di pintu masuk.'}
                                     </p>
                                 </aside>
                             </div>

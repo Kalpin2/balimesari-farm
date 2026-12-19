@@ -56,12 +56,28 @@ function cariNamaPaket(jadwal, daftarPaket) {
     return sumber.find((p) => p.id_paket === jadwal.id_paket)?.nama_paket || '[ISI]';
 }
 
-export default function Jadwal({ jadwalList, paketList }) {
+export default function Jadwal({ jadwalList, paketList, serverTimeWita = null }) {
     const sectionRef = useRef(null);
     useJadwalScene(sectionRef);
 
     const isLive = Array.isArray(jadwalList);
-    const items = isLive ? jadwalList : JADWAL;
+    const items = useMemo(() => {
+        const raw = isLive ? jadwalList : JADWAL;
+        const todayWita = isLive ? serverTimeWita?.today : '';
+        const nowTimeWita = isLive ? serverTimeWita?.time : '';
+        if (!todayWita || !nowTimeWita) return raw;
+
+        return raw.filter((j) => {
+            const tgl = String(j?.tanggal || '').slice(0, 10);
+            if (tgl < todayWita) return false;
+            if (tgl === todayWita) {
+                const jam = String(j?.jam_mulai || '');
+                const jamFull = jam.length === 5 ? `${jam}:00` : jam;
+                return jamFull > nowTimeWita;
+            }
+            return true;
+        });
+    }, [isLive, jadwalList, serverTimeWita]);
 
     const dates = useMemo(() => {
         const seen = new Set();

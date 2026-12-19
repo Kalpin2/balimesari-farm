@@ -45,7 +45,7 @@ export function statusSesi(sisa) {
 
 function namaPaketDari(id, daftarPaket) {
     const p = daftarPaket.find((x) => Number(x.id_paket) === Number(id));
-    return p ? p.nama_paket : '[ISI]';
+    return p ? p.nama_paket : '-';
 }
 
 export function saringSesi(daftar, bulan, paket) {
@@ -96,10 +96,12 @@ function dayStatusClass(items) {
     return 'avail';
 }
 
-export default function Jadwal({ paketList, jadwalList, pagination }) {
+export default function Jadwal({ paketList, jadwalList, bulanAktif, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const flashError = page?.props?.flash?.error;
+    const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
     const isLive = Array.isArray(paketList) && Array.isArray(jadwalList);
 
     const sumberPaket = isLive ? paketList : PAKET;
@@ -116,8 +118,28 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
         [sumberJadwal, sumberPaket],
     );
 
-    const [bulan, setBulan] = useState(() => hitungBulanAwal(sesiList));
+    const [bulan, setBulan] = useState(() => (isLive && bulanAktif ? bulanAktif : hitungBulanAwal(sesiList)));
     const [paket, setPaket] = useState('semua');
+
+    useEffect(() => {
+        if (isLive && bulanAktif && bulanAktif !== bulan) {
+            setBulan(bulanAktif);
+        }
+    }, [isLive, bulanAktif]);
+
+    function gantiBulan(delta) {
+        const nextBulan = shiftMonth(bulan, delta);
+        setBulan(nextBulan);
+        setBukaFormSatuan(false);
+        setEditId(null);
+        if (isLive) {
+            router.get(
+                '/admin/jadwal',
+                { bulan: nextBulan },
+                { preserveScroll: true, preserveState: true, only: ['jadwalList', 'bulanAktif', 'pagination'], replace: true }
+            );
+        }
+    }
 
     const hasilBulan = useMemo(() => saringSesi(sesiList, bulan, paket), [sesiList, bulan, paket]);
 
@@ -241,8 +263,10 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
             onSuccess: () => {
                 setBukaBulk(false);
                 if (bulkMulai) {
-                    setBulan(bulkMulai.slice(0, 7));
+                    const targetBulan = bulkMulai.slice(0, 7);
+                    setBulan(targetBulan);
                     setSelectedDate(bulkMulai);
+                    router.get('/admin/jadwal', { bulan: targetBulan }, { preserveScroll: true, preserveState: true, only: ['jadwalList', 'bulanAktif', 'pagination'], replace: true });
                 }
             },
             onFinish: () => setSaving(false),
@@ -271,8 +295,12 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                 setBukaFormSatuan(false);
                 setEditId(null);
                 if (formTanggal) {
-                    setBulan(formTanggal.slice(0, 7));
+                    const targetBulan = formTanggal.slice(0, 7);
+                    setBulan(targetBulan);
                     setSelectedDate(formTanggal);
+                    if (targetBulan !== bulan) {
+                        router.get('/admin/jadwal', { bulan: targetBulan }, { preserveScroll: true, preserveState: true, only: ['jadwalList', 'bulanAktif', 'pagination'], replace: true });
+                    }
                 }
             },
             onFinish: () => setSaving(false),
@@ -316,14 +344,14 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
     return (
         <AdminLayout judul="Jadwal & Kuota">
             <div className="jdw-hub">
-                <header className="jdw-hub__head">
-                    <div>
-                        <h1 className="adm__h1">Jadwal &amp; Kuota</h1>
-                        <p className="jdwa__sub">
+                <header className="adm-head">
+                    <div className="adm-head__copy">
+                        <h1 className="adm-head__title">Jadwal &amp; Kuota</h1>
+                        <p className="adm-head__sub">
                             Pilih tanggal pada kalender untuk melihat, mengubah, atau menutup sesi kunjungan.
                         </p>
                     </div>
-                    <div className="jdw-hub__actions">
+                    <div className="adm-head__actions">
                         <label htmlFor="jdwa-paket" className="alr__sr">Filter paket</label>
                         <select
                             id="jdwa-paket"
@@ -337,7 +365,7 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                             ))}
                         </select>
                         <Button variant="primary" type="button" onClick={() => setBukaBulk(true)}>
-                            + Generate Jadwal Massal
+                            Buat Massal
                         </Button>
                     </div>
                 </header>
@@ -346,6 +374,13 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                     <p className="ui-flash" role="status">
                         <Icon name="check" size={16} />
                         {flashSuccess}
+                    </p>
+                ) : null}
+
+                {flashError ? (
+                    <p className="ui-flash ui-flash--error" role="alert">
+                        <Icon name="alert" size={16} />
+                        {flashError}
                     </p>
                 ) : null}
 
@@ -364,7 +399,7 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                                 type="button"
                                 className="jdw-cal-nav"
                                 aria-label="Bulan sebelumnya"
-                                onClick={() => setBulan((b) => shiftMonth(b, -1))}
+                                onClick={() => gantiBulan(-1)}
                             >
                                 ‹
                             </button>
@@ -375,7 +410,7 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                                 type="button"
                                 className="jdw-cal-nav"
                                 aria-label="Bulan berikutnya"
-                                onClick={() => setBulan((b) => shiftMonth(b, 1))}
+                                onClick={() => gantiBulan(1)}
                             >
                                 ›
                             </button>
@@ -451,7 +486,10 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                                     <strong>{totalTerisiHari} / {totalKuotaHari} orang ({pctTerisiHari}%)</strong>
                                 </div>
                                 <div className="jdw-bar" aria-hidden="true">
-                                    <span className="jdw-bar__fill" style={{ width: `${pctTerisiHari}%` }} />
+                                    <span
+                                        className={`jdw-bar__fill${pctTerisiHari >= 100 ? ' jdw-bar__fill--full' : pctTerisiHari >= 70 ? ' jdw-bar__fill--warn' : ''}`}
+                                        style={{ width: `${pctTerisiHari}%` }}
+                                    />
                                 </div>
                             </div>
                         ) : null}
@@ -459,14 +497,14 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                         {isLive ? (
                             <div className="jdw-detail-card__actions">
                                 <Button
-                                    variant="primary"
+                                    variant="secondary"
                                     size="sm"
                                     type="button"
                                     onClick={() => bukaTambahUntukTanggal(activeDate)}
                                 >
-                                    + Tambah Sesi
+                                    Tambah Sesi
                                 </Button>
-                                {sesiHariAktif.length > 0 ? (
+                                {sesiHariAktif.length > 0 && isSuperadmin ? (
                                     <Button
                                         variant="danger"
                                         size="sm"
@@ -588,7 +626,10 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                                             <div className="jdw-sesi-item__occ">
                                                 <span>Terisi {s.terisi}/{s.kuota} orang (sisa {s.sisa_kuota})</span>
                                                 <div className="jdw-bar jdw-bar--sm" aria-hidden="true">
-                                                    <span className="jdw-bar__fill" style={{ width: `${pct}%` }} />
+                                                    <span
+                                                        className={`jdw-bar__fill${s.sisa_kuota === 0 ? ' jdw-bar__fill--full' : pct >= 70 ? ' jdw-bar__fill--warn' : ''}`}
+                                                        style={{ width: `${pct}%` }}
+                                                    />
                                                 </div>
                                             </div>
                                             {isLive ? (
@@ -737,11 +778,11 @@ export default function Jadwal({ paketList, jadwalList, pagination }) {
                     </div>
                 ) : null}
 
-                <AdminPagination pagination={pagination} />
+                {pagination ? <AdminPagination pagination={pagination} /> : null}
 
                 <footer className="jdwa__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH]'}</span>
+                    <span>{isLive ? 'Sistem siap digunakan' : 'Data diperbarui [CONTOH]'}</span>
                 </footer>
             </div>
         </AdminLayout>

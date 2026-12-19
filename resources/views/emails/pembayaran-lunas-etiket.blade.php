@@ -38,9 +38,8 @@
                                                 style="display:block;width:210px;height:210px;border:1px solid #DDE3DC;border-radius:8px;background-color:#FFFFFF;padding:8px;"
                                             >
                                         @endif
-                                        <p style="margin:14px 0 2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#5A6B60;">Nomor Tiket</p>
-                                        <p style="margin:0;font-size:22px;font-weight:800;color:#1B6B33;letter-spacing:0.6px;">{{ $nomorTiket }}</p>
-                                        <p style="margin:4px 0 0;font-size:13px;font-weight:600;color:#415247;">Kode Booking: {{ $kodeBooking }}</p>
+                                        <p style="margin:14px 0 2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#5A6B60;">Kode Booking &amp; E-Tiket</p>
+                                        <p style="margin:0;font-size:22px;font-weight:800;color:#1B6B33;letter-spacing:0.6px;">{{ $kodeBooking }}</p>
                                     </td>
                                 </tr>
                                 <tr>

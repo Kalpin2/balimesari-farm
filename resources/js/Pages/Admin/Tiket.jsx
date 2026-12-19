@@ -39,26 +39,26 @@ const IKON_STATUS = {
 };
 
 export function labelStatus(status) {
-    return LABEL_STATUS[status] ?? '[ISI]';
+    return LABEL_STATUS[status] ?? '-';
 }
 
 export function kodeBooking(idPemesanan) {
-    if (idPemesanan == null) return '[ISI]';
+    if (idPemesanan == null) return '-';
     return `BMF-${String(idPemesanan).padStart(3, '0')}`;
 }
 
 export function tanggalPendek(iso) {
-    if (!iso) return '[ISI]';
+    if (!iso) return '-';
     const bagian = String(iso).slice(0, 10);
     const tahun = bagian.slice(0, 4);
     const bulan = BULAN[Number(bagian.slice(5, 7)) - 1];
     const hari = Number(bagian.slice(8, 10));
-    if (!bulan || Number.isNaN(hari)) return '[ISI]';
+    if (!bulan || Number.isNaN(hari)) return '-';
     return `${hari} ${bulan} ${tahun}`;
 }
 
 export function formatJam(jam) {
-    if (!jam) return '[ISI]';
+    if (!jam) return '-';
     return String(jam).slice(0, 5).replace(':', '.');
 }
 
@@ -67,14 +67,14 @@ export function detailTiket(tiket) {
     if (tiket.kode !== undefined && tiket.pemesan !== undefined) {
         return {
             kode: tiket.kode,
-            pemesan: tiket.pemesan || '[ISI]',
-            email: tiket.email || '[ISI]',
+            pemesan: tiket.pemesan || '-',
+            email: tiket.email || '-',
             jumlah: tiket.jumlah ?? null,
-            paket: tiket.paket || '[ISI]',
-            tanggal: tiket.tanggal ? tanggalPendek(tiket.tanggal) : '[ISI]',
+            paket: tiket.paket || '-',
+            tanggal: tiket.tanggal ? tanggalPendek(tiket.tanggal) : '-',
             jam: tiket.jam_mulai && tiket.jam_selesai
                 ? `${formatJam(tiket.jam_mulai)}–${formatJam(tiket.jam_selesai)}`
-                : '[ISI]',
+                : '-',
         };
     }
 
@@ -87,12 +87,12 @@ export function detailTiket(tiket) {
 
     return {
         kode: kodeBooking(tiket.id_pemesanan),
-        pemesan: pengunjung ? pengunjung.nama : '[ISI]',
-        email: pengunjung ? pengunjung.email : '[ISI]',
+        pemesan: pengunjung ? pengunjung.nama : '-',
+        email: pengunjung ? pengunjung.email : '-',
         jumlah: pemesanan ? pemesanan.jumlah_pengunjung : null,
-        paket: paket ? paket.nama_paket : '[ISI]',
-        tanggal: jadwal ? tanggalPendek(jadwal.tanggal) : '[ISI]',
-        jam: jadwal ? `${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)}` : '[ISI]',
+        paket: paket ? paket.nama_paket : '-',
+        tanggal: jadwal ? tanggalPendek(jadwal.tanggal) : '-',
+        jam: jadwal ? `${formatJam(jadwal.jam_mulai)}–${formatJam(jadwal.jam_selesai)}` : '-',
     };
 }
 
@@ -129,19 +129,35 @@ function formatTotalBiaya(nilai) {
     return `Rp ${ribuan}`;
 }
 
-export default function Tiket({ tiketList, pagination }) {
+export default function Tiket({ tiketList, statusCounts, filters, pagination }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const flashError = page?.props?.flash?.error;
     const isLive = Array.isArray(tiketList);
     const sumber = isLive ? tiketList : TIKET;
 
-    const [status, setStatus] = useState('semua');
-    const [kueri, setKueri] = useState('');
+    const [status, setStatus] = useState(() => (isLive && filters?.status ? filters.status : 'semua'));
+    const [kueri, setKueri] = useState(() => (isLive && typeof filters?.q === 'string' ? filters.q : ''));
     const [terpilihId, setTerpilihId] = useState(() => (sumber.length ? sumber[0].id_tiket : null));
     const [memproses, setMemproses] = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
+
+    useEffect(() => {
+        if (!isLive) return undefined;
+        const cleanQ = kueri.trim();
+        const serverQ = String(filters?.q || '').trim();
+        if (cleanQ === serverQ) return undefined;
+        const timer = setTimeout(() => {
+            router.get(
+                '/admin/tiket',
+                cleanQ ? { status, q: cleanQ } : { status },
+                { preserveState: true, preserveScroll: true, replace: true }
+            );
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [isLive, kueri, status, filters?.q]);
 
     useEffect(() => {
         if (!cancelModalOpen) return undefined;
@@ -154,14 +170,23 @@ export default function Tiket({ tiketList, pagination }) {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [cancelModalOpen, memproses]);
 
-    const hitungan = hitungStatus(sumber);
-    const daftar = saringTiket(sumber, status, kueri);
+    const hitungan = isLive && statusCounts ? statusCounts : hitungStatus(sumber);
+    const daftar = isLive ? sumber : saringTiket(sumber, status, kueri);
     const tabAktif = FILTER_STATUS.find((f) => f.key === status) ?? FILTER_STATUS[0];
     const terpilih = daftar.find((t) => t.id_tiket === terpilihId) ?? daftar[0] ?? null;
     const infoTerpilih = detailTiket(terpilih);
 
     function pilihStatus(key) {
         setStatus(key);
+        if (isLive) {
+            const cleanQ = kueri.trim();
+            router.get(
+                '/admin/tiket',
+                cleanQ ? { status: key, q: cleanQ } : { status: key },
+                { preserveState: true, preserveScroll: true, replace: true }
+            );
+            return;
+        }
         const baru = saringTiket(sumber, key, kueri);
         setTerpilihId(baru.length ? baru[0].id_tiket : null);
     }
@@ -169,8 +194,10 @@ export default function Tiket({ tiketList, pagination }) {
     function ubahKueri(e) {
         const nilai = e.target.value;
         setKueri(nilai);
-        const baru = saringTiket(sumber, status, nilai);
-        setTerpilihId(baru.length ? baru[0].id_tiket : null);
+        if (!isLive) {
+            const baru = saringTiket(sumber, status, nilai);
+            setTerpilihId(baru.length ? baru[0].id_tiket : null);
+        }
     }
 
     function ubahStatusTiket(targetStatus) {
@@ -189,53 +216,43 @@ export default function Tiket({ tiketList, pagination }) {
     return (
         <AdminLayout judul="Kelola tiket">
             <div className="tkta adm-page">
-                <header className="tkta__head">
-                    <div>
-                        <h1 className="adm__h1">Kelola tiket &amp; check-in</h1>
-                        <p className="tkta__sub">
+                <header className="adm-head">
+                    <div className="adm-head__copy">
+                        <h1 className="adm-head__title">Kelola tiket &amp; check-in</h1>
+                        <p className="adm-head__sub">
                             Verifikasi e-tiket pengunjung di pintu masuk dan pantau status penggunaan.
                         </p>
                     </div>
                     {isLive ? (
-                        <Button variant="primary" type="button" onClick={() => setScanModalOpen(true)}>
-                            <Icon name="camera" size={16} />
-                            Check-in / Scan QR
-                        </Button>
+                        <div className="adm-head__actions">
+                            <Button variant="primary" type="button" onClick={() => setScanModalOpen(true)}>
+                                <Icon name="camera" size={16} />
+                                Check-in / Scan QR
+                            </Button>
+                        </div>
                     ) : null}
                 </header>
 
-                <section className="adm-kpis" aria-label="Ringkasan e-tiket">
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Total E-Tiket</span>
-                            <p className="adm-kpi__val">{hitungan.semua}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Semua tiket terbit</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="ticket" size={18} /></span>
+                <section className="adm-metrics adm-metrics--4" aria-label="Ringkasan e-tiket">
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Total E-Tiket</span>
+                        <p className="adm-metric__val">{hitungan.semua}</p>
+                        <span className="adm-metric__sub">Semua tiket terbit</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Tiket Aktif</span>
-                            <p className="adm-kpi__val">{hitungan.aktif}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--ok">Siap check-in</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Tiket Aktif</span>
+                        <p className="adm-metric__val">{hitungan.aktif}</p>
+                        <span className="adm-metric__sub">Siap check-in</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Sudah Digunakan</span>
-                            <p className="adm-kpi__val">{hitungan.digunakan}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Sudah check-in</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="user" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Sudah Digunakan</span>
+                        <p className="adm-metric__val">{hitungan.digunakan}</p>
+                        <span className="adm-metric__sub">Sudah check-in</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Tiket Batal</span>
-                            <p className="adm-kpi__val">{hitungan.batal}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--danger">Refund / dibatalkan</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="alert" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Tiket Batal</span>
+                        <p className="adm-metric__val">{hitungan.batal}</p>
+                        <span className="adm-metric__sub">Refund / dibatalkan</span>
                     </article>
                 </section>
                 {!isLive ? (
@@ -250,55 +267,59 @@ export default function Tiket({ tiketList, pagination }) {
                     </p>
                 ) : null}
 
-                {isLive && errors.status ? (
+                {isLive && (errors.status || flashError) ? (
                     <p className="ui-flash ui-flash--error" role="alert">
                         <Icon name="alert" size={16} />
-                        {errors.status}
+                        {errors.status || flashError}
                     </p>
                 ) : null}
 
-                <div className="tkta__bar">
-                    <div className="tkta__tabs" role="tablist" aria-label="Saring status tiket">
-                        {FILTER_STATUS.map((f) => (
-                            <button
-                                key={f.key}
-                                type="button"
-                                role="tab"
-                                id={f.id}
-                                className={`tkta__tab${status === f.key ? ' tkta__tab--on' : ''}`}
-                                aria-selected={status === f.key}
-                                aria-controls="tkta-panel"
-                                onClick={() => pilihStatus(f.key)}
-                            >
-                                {f.label}
-                                <span className="tkta__tab-n">{hitungan[f.key]}</span>
-                            </button>
-                        ))}
+                <div className="adm-toolbar">
+                    <div className="adm-toolbar__tabs">
+                        <div className="tkta__tabs" role="tablist" aria-label="Saring status tiket">
+                            {FILTER_STATUS.map((f) => (
+                                <button
+                                    key={f.key}
+                                    type="button"
+                                    role="tab"
+                                    id={f.id}
+                                    className={`tkta__tab${status === f.key ? ' tkta__tab--on' : ''}`}
+                                    aria-selected={status === f.key}
+                                    aria-controls="tkta-panel"
+                                    onClick={() => pilihStatus(f.key)}
+                                >
+                                    {f.label}
+                                    <span className="tkta__tab-n">{hitungan[f.key]}</span>
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="tkta__search">
-                        <label htmlFor="tkta-cari" className="sr-only">
-                            Cari nomor tiket, kode, pemesan, atau paket
-                        </label>
-                        <input
-                            id="tkta-cari"
-                            type="search"
-                            className="tkta__input"
-                            value={kueri}
-                            onChange={ubahKueri}
-                            placeholder="Cari nomor tiket, kode, pemesan…"
-                            autoComplete="off"
-                        />
+                    <div className="adm-toolbar__controls">
+                        <div className="adm-toolbar__search">
+                            <label htmlFor="tkta-cari" className="sr-only">
+                                Cari nomor tiket, kode, pemesan, atau paket
+                            </label>
+                            <input
+                                id="tkta-cari"
+                                type="search"
+                                className="tkta__input"
+                                value={kueri}
+                                onChange={ubahKueri}
+                                placeholder="Cari nomor tiket, kode, pemesan…"
+                                autoComplete="off"
+                            />
+                        </div>
+                        <p className="adm-toolbar__count" aria-live="polite">
+                            Menampilkan {daftar.length} dari {isLive && pagination?.total != null ? pagination.total : sumber.length} tiket{isLive ? '' : ' contoh'}
+                        </p>
                     </div>
                 </div>
 
-                <p className="tkta__count" aria-live="polite">
-                    Menampilkan {daftar.length} dari {sumber.length} tiket{isLive ? '' : ' [CONTOH]'}
-                </p>
-
                 <div className="tkta__grid">
                     {daftar.length ? (
-                        <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
+                        <div className="adm-card adm-card--flush">
+                            <div className="tkta__scroll" tabIndex={0} role="region" aria-label="Tabel daftar e-tiket">
                             <table className="tkta__table">
                                 <caption className="sr-only">
                                     {isLive ? 'Daftar e-tiket kunjungan' : 'Daftar e-tiket kunjungan [CONTOH]'}
@@ -309,12 +330,10 @@ export default function Tiket({ tiketList, pagination }) {
                                     <col />
                                     <col />
                                     <col />
-                                    <col />
                                 </colgroup>
                                 <thead>
                                     <tr>
-                                        <th scope="col">NOMOR TIKET</th>
-                                        <th scope="col">KODE</th>
+                                        <th scope="col">KODE BOOKING</th>
                                         <th scope="col">PEMESAN</th>
                                         <th scope="col">PAKET</th>
                                         <th scope="col">JADWAL</th>
@@ -324,6 +343,7 @@ export default function Tiket({ tiketList, pagination }) {
                                 <tbody>
                                     {daftar.map((t) => {
                                         const d = detailTiket(t);
+                                        const kodeDisplay = isLive ? (d.kode || t.nomor_tiket) : t.nomor_tiket;
                                         const aktif = terpilih != null && terpilih.id_tiket === t.id_tiket;
                                         return (
                                             <tr
@@ -338,10 +358,9 @@ export default function Tiket({ tiketList, pagination }) {
                                                         aria-pressed={aktif}
                                                         onClick={() => setTerpilihId(t.id_tiket)}
                                                     >
-                                                        {t.nomor_tiket}
+                                                        {kodeDisplay}
                                                     </button>
                                                 </td>
-                                                <td>{d.kode}</td>
                                                 <td>{d.pemesan}</td>
                                                 <td>{d.paket}</td>
                                                 <td>{`${d.tanggal} · ${d.jam}`}</td>
@@ -356,6 +375,7 @@ export default function Tiket({ tiketList, pagination }) {
                                     })}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     ) : (
                         <div className="ui-empty" role="status">
@@ -379,7 +399,7 @@ export default function Tiket({ tiketList, pagination }) {
                                 <div className="tkta__panel-head">
                                     <div>
                                         <p className="tkta__merek">Bali Mesari Farm</p>
-                                        <p className="tkta__nomor">{terpilih.nomor_tiket}</p>
+                                        <p className="tkta__nomor">{isLive ? (infoTerpilih.kode || terpilih.nomor_tiket) : terpilih.nomor_tiket}</p>
                                     </div>
                                     <span className={`tkta__badge tkta__badge--${terpilih.status}`}>
                                         <Icon name={IKON_STATUS[terpilih.status] || 'info'} size={14} />
@@ -393,10 +413,10 @@ export default function Tiket({ tiketList, pagination }) {
                                             <QrCode
                                                 value={terpilih.kode_qr}
                                                 size={168}
-                                                label={`Kode QR untuk tiket ${terpilih.nomor_tiket}`}
+                                                label={`Kode QR untuk tiket ${infoTerpilih.kode || terpilih.nomor_tiket}`}
                                             />
                                         </div>
-                                        <p className="tkta__qr-kode">{terpilih.kode_qr}</p>
+                                        <p className="tkta__qr-kode">{infoTerpilih.kode || terpilih.nomor_tiket}</p>
                                     </>
                                 ) : (
                                     <div
@@ -553,7 +573,7 @@ export default function Tiket({ tiketList, pagination }) {
 
                 <footer className="tkta__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
+                    <span>{isLive ? 'Sistem siap digunakan' : 'Data diperbarui [CONTOH] 12.40 WITA'}</span>
                 </footer>
             </div>
         </AdminLayout>

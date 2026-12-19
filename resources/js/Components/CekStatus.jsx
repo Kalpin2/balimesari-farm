@@ -13,7 +13,7 @@ import Photo from './Photo';
  * - Tombol submit hover crisp fill-swap (180ms).
  * - Format kode: `BMF-001`. Fungsi `periksaKode` dipisah supaya bisa diuji tanpa browser.
  */
-const POLA = /^BMF-\d+$/;
+const POLA = /^(BMF\d{8,9}|BMF-\d+|TKT-\d+)$/i;
 
 export function periksaKode(nilai) {
     const kode = String(nilai || '').trim().toUpperCase();
@@ -26,7 +26,7 @@ export function periksaKode(nilai) {
         return {
             ok: false,
             kode,
-            pesan: 'Format kode: BMF diikuti angka, contoh BMF-001.',
+            pesan: 'Format kode: BMF diikuti angka tanpa strip, contoh BMF48291736.',
         };
     }
 
@@ -93,7 +93,7 @@ export default function CekStatus() {
                                 type="text"
                                 value={kode}
                                 onChange={(e) => setKode(e.target.value)}
-                                placeholder="BMF-001"
+                                placeholder="BMF48291736"
                                 autoComplete="off"
                                 spellCheck="false"
                                 autoCapitalize="characters"
@@ -107,7 +107,7 @@ export default function CekStatus() {
                                 </p>
                             ) : (
                                 <p className="ui-field__hint" id="cek-kode-hint">
-                                    Format: BMF diikuti angka, contoh BMF-001.
+                                    Format: BMF diikuti angka tanpa strip (kode lama tetap didukung).
                                 </p>
                             )}
                         </div>

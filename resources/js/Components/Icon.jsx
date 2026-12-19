@@ -21,6 +21,8 @@ const PATHS = {
     package: 'M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 12v10',
     'credit-card': 'M2 6h20v12H2V6Zm0 4h20M6 14h4',
     chart: 'M4 20h16M7 20v-7M12 20V8M17 20v-4',
+    trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
+    restore: 'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5',
 };
 
 /** Ikon garis 2px, ujung tajam (sesuai tokens: sudut 0px). Dekoratif → aria-hidden. */

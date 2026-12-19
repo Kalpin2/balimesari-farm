@@ -18,6 +18,7 @@ export default function Paket({ paketList }) {
     const page = usePage();
     const errors = page?.props?.errors || {};
     const flashSuccess = page?.props?.flash?.success;
+    const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
     const isLive = Array.isArray(paketList);
     const items = isLive ? paketList : PAKET;
 
@@ -82,44 +83,44 @@ export default function Paket({ paketList }) {
     return (
         <AdminLayout judul="Paket wisata">
             <div className="adm-page">
-                <header className="pkt__head">
-                    <div>
-                        <h1 className="adm__h1">Paket wisata</h1>
-                        <p className="adm__note">
+                <header className="adm-head">
+                    <div className="adm-head__copy">
+                        <h1 className="adm-head__title">Paket wisata</h1>
+                        <p className="adm-head__sub">
                             {isLive
                                 ? 'Kelola paket wisata aktif, deskripsi, dan tarif resmi Bali Mesari Farm.'
-                                : 'Daftar paket [CONTOH] — belum terhubung ke basis data.'}
+                                : 'Daftar contoh paket wisata.'}
                         </p>
                     </div>
-                    <Button onClick={() => buka()}>+ Tambah paket</Button>
+                    <div className="adm-head__actions">
+                        {(!isLive || isSuperadmin) ? (
+                            <Button variant="primary" onClick={() => buka()}>Tambah paket</Button>
+                        ) : (
+                            <span className="adm-readonly-note">
+                                <Icon name="info" size={14} />
+                                Mode lihat saja (khusus Superadmin)
+                            </span>
+                        )}
+                    </div>
                 </header>
 
-                <section className="adm-kpis adm-kpis--3" aria-label="Ringkasan paket wisata">
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Total Paket</span>
-                            <p className="adm-kpi__val">{items.length}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Katalog agrowisata</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="package" size={18} /></span>
+                <section className="adm-metrics adm-metrics--3" aria-label="Ringkasan paket wisata">
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Total Paket</span>
+                        <p className="adm-metric__val">{items.length}</p>
+                        <span className="adm-metric__sub">Katalog agrowisata</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Paket Aktif</span>
-                            <p className="adm-kpi__val">{aktifCount}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--ok">{nonaktifCount} nonaktif</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="check" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Paket Aktif</span>
+                        <p className="adm-metric__val">{aktifCount}</p>
+                        <span className="adm-metric__sub">{nonaktifCount} nonaktif</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Mulai Dari</span>
-                            <p className="adm-kpi__val">
-                                {hargaTerendah > 0 ? `Rp${Math.round(hargaTerendah).toLocaleString('id-ID')}` : '—'}
-                            </p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">Tarif per orang</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="credit-card" size={18} /></span>
+                    <article className="adm-metric">
+                        <span className="adm-metric__label">Mulai Dari</span>
+                        <p className="adm-metric__val">
+                            {hargaTerendah > 0 ? `Rp ${Math.round(hargaTerendah).toLocaleString('id-ID')}` : '—'}
+                        </p>
+                        <span className="adm-metric__sub">Tarif per orang</span>
                     </article>
                 </section>
 
@@ -136,7 +137,7 @@ export default function Paket({ paketList }) {
                 </p>
             ) : null}
 
-                <div className="adm-card">
+                <div className="adm-card adm-card--flush">
                     <div className="pkt__scroll" role="region" aria-label="Daftar paket wisata" tabIndex={0}>
                 <table className="pkt__table">
                     <caption className="sr-only">
@@ -183,25 +184,31 @@ export default function Paket({ paketList }) {
                                     </td>
                                     <td>
                                         <div className="pkt__row-aksi">
-                                            <Button
-                                                variant="secondary"
-                                                size="sm"
-                                                aria-label={`Ubah paket ${paket.nama_paket}`}
-                                                onClick={() => buka(paket)}
-                                            >
-                                                Ubah
-                                            </Button>
-                                            {isLive ? (
-                                                <Button
-                                                    variant="danger"
-                                                    size="sm"
-                                                    disabled={saving}
-                                                    aria-label={`Hapus paket ${paket.nama_paket}`}
-                                                    onClick={() => hapus(paket)}
-                                                >
-                                                    Hapus
-                                                </Button>
-                                            ) : null}
+                                            {(!isLive || isSuperadmin) ? (
+                                                <>
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        aria-label={`Ubah paket ${paket.nama_paket}`}
+                                                        onClick={() => buka(paket)}
+                                                    >
+                                                        Ubah
+                                                    </Button>
+                                                    {isLive ? (
+                                                        <Button
+                                                            variant="danger"
+                                                            size="sm"
+                                                            disabled={saving}
+                                                            aria-label={`Hapus paket ${paket.nama_paket}`}
+                                                            onClick={() => hapus(paket)}
+                                                        >
+                                                            Hapus
+                                                        </Button>
+                                                    ) : null}
+                                                </>
+                                            ) : (
+                                                <span className="adm-readonly-note">Khusus Superadmin</span>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

@@ -15,7 +15,7 @@ const ITEMS = [
     },
     {
         q: 'Bagaimana cara membayar?',
-        a: 'Setelah data reservasi dikirim, unggah bukti pembayaran. Admin memverifikasi bukti tersebut; selama belum diverifikasi, status pembayaran masih "menunggu". Metode pembayaran yang diterima: [ISI].',
+        a: 'Setelah data reservasi dikirim, selesaikan pembayaran secara online melalui Midtrans (QRIS, virtual account, atau e-wallet). Setelah pembayaran diterima, e-tiket kode QR langsung terbit otomatis.',
     },
     {
         q: 'Apa itu e-tiket dan kapan saya terima?',
@@ -46,7 +46,7 @@ export default function Faq() {
             ITEMS[0],
             {
                 q: ITEMS[1].q,
-                a: 'Setelah data reservasi dikirim, pilih metode pembayaran (Transfer Bank, QRIS, atau Bayar di Lokasi) dan unggah bukti transaksi. Admin memeriksa lalu memverifikasi pembayaran Anda.',
+                a: 'Setelah data reservasi dikirim, selesaikan pembayaran secara online melalui Midtrans (QRIS, virtual account, atau e-wallet). Setelah pembayaran diterima, e-tiket kode QR langsung terbit otomatis.',
             },
             ITEMS[2],
             {

@@ -25,7 +25,7 @@ export default function SyaratKetentuan() {
                         <p className="tkt__eyebrow">Dokumen Legal</p>
                         <h1 className="tkt__judul">Syarat &amp; Ketentuan Kunjungan</h1>
                         <p className="tkt__note">
-                            Ketentuan pemesanan, pembayaran manual, e-tiket, dan pembatalan di Bali Mesari Farm.
+                            Ketentuan pemesanan, pembayaran online, e-tiket, dan pembatalan di Bali Mesari Farm.
                         </p>
                     </header>
 
@@ -39,11 +39,11 @@ export default function SyaratKetentuan() {
                         </section>
 
                         <section className="legal__sec">
-                            <h2 className="tkt__panduan-judul">2. Pembayaran &amp; Verifikasi</h2>
+                            <h2 className="tkt__panduan-judul">2. Pembayaran &amp; E-Tiket</h2>
                             <ul className="tkt__panduan-list">
-                                <li>Pembayaran dilakukan melalui metode yang tersedia (Transfer Bank, QRIS, atau Bayar di Lokasi) sesuai rincian pada halaman pembayaran.</li>
-                                <li>E-tiket hanya diterbitkan setelah admin memverifikasi pembayaran dan status pemesanan menjadi lunas.</li>
-                                <li>Apabila bukti pembayaran ditolak oleh admin, pemesanan dibatalkan, kuota sesi dikembalikan, dan pengunjung dapat membuat reservasi baru.</li>
+                                <li>Pembayaran dilakukan secara online melalui Midtrans (QRIS, virtual account, atau e-wallet) sesuai rincian pada halaman pembayaran.</li>
+                                <li>E-tiket kode QR terbit otomatis setelah pembayaran diterima dan status pemesanan berubah menjadi lunas.</li>
+                                <li>Apabila batas waktu pembayaran habis atau pesanan dibatalkan, kuota sesi otomatis dikembalikan dan pengunjung dapat membuat reservasi baru.</li>
                             </ul>
                         </section>
 

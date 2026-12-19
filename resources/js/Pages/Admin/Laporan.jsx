@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
@@ -33,13 +33,13 @@ export function periodeDari(iso) {
 
 export function bulanLabel(periode) {
     if (typeof periode !== 'string' || !/^\d{4}-\d{2}$/.test(periode)) {
-        return { judul: '[ISI]', rentang: '[ISI]' };
+        return { judul: '-', rentang: '-' };
     }
     const tahun = Number(periode.slice(0, 4));
     const idx = Number(periode.slice(5, 7)) - 1;
     const panjang = BULAN_PANJANG[idx];
     const pendek = BULAN_PENDEK[idx];
-    if (!panjang || !pendek) return { judul: '[ISI]', rentang: '[ISI]' };
+    if (!panjang || !pendek) return { judul: '-', rentang: '-' };
     const hariAkhir = String(new Date(tahun, idx + 1, 0).getDate()).padStart(2, '0');
     return {
         judul: `${panjang} ${tahun}`,
@@ -86,8 +86,8 @@ export function perPaket(daftar) {
         const jadwal = jadwalById.get(p.id_jadwal);
         const idPaket = jadwal ? jadwal.id_paket : null;
         const paket = idPaket != null ? paketById.get(idPaket) : null;
-        const namaPaket = paket ? paket.nama_paket : '[ISI]';
-        const key = idPaket ?? '[ISI]';
+        const namaPaket = paket ? paket.nama_paket : '-';
+        const key = idPaket ?? '-';
         const entri = rekap.get(key) ?? {
             id_paket: idPaket,
             nama_paket: namaPaket,
@@ -118,8 +118,8 @@ export function rupiah() {
 
 function formatPendapatan(nilai) {
     const angka = Number(nilai);
-    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Rp0';
-    return `Rp${Math.round(angka).toLocaleString('id-ID')}`;
+    if (!angka || Number.isNaN(angka) || angka <= 0) return 'Rp 0';
+    return `Rp ${Math.round(angka).toLocaleString('id-ID')}`;
 }
 
 function formatRingkasRp(nilai) {
@@ -155,10 +155,10 @@ function InteractiveReportChart({ series, metric, isLive }) {
 
     // SVG coordinate space
     const W = 760;
-    const H = 270;
+    const H = 278;
     const padL = isCurrency ? 58 : 38;
     const padR = 20;
-    const padT = 18;
+    const padT = 28;
     const padB = 38;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -203,17 +203,6 @@ function InteractiveReportChart({ series, metric, isLive }) {
                 role="img"
                 aria-label={`Grafik ${isCurrency ? 'pendapatan' : 'pemesanan'}`}
             >
-                <defs>
-                    <linearGradient id="bmfBarGreen" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.95 }} />
-                        <stop offset="100%" style={{ stopColor: 'var(--primary-dark)', stopOpacity: 0.85 }} />
-                    </linearGradient>
-                    <linearGradient id="bmfBarGold" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.98 }} />
-                        <stop offset="100%" style={{ stopColor: 'var(--warn)', stopOpacity: 0.88 }} />
-                    </linearGradient>
-                </defs>
-
                 {/* Horizontal Gridlines & Y-Axis Labels */}
                 {ticks.map((tick) => {
                     const y = padT + plotH - (yMax > 0 ? (tick / yMax) * plotH : 0);
@@ -268,23 +257,23 @@ function InteractiveReportChart({ series, metric, isLive }) {
                                 rx="6"
                             />
 
-                            {/* Rounded data bar */}
+                            {/* Flat solid data bar (1 BMF accent for peak, calm neutral for others) */}
                             <rect
                                 x={xBar}
                                 y={yBar}
                                 width={barW}
                                 height={h}
-                                rx="6"
-                                fill={isPeak ? 'url(#bmfBarGold)' : 'url(#bmfBarGreen)'}
-                                opacity={activeIdx === null || isActive ? 1 : 0.6}
+                                rx="4"
+                                fill={isPeak ? 'var(--primary)' : 'var(--border-strong)'}
+                                opacity={activeIdx === null || isActive ? 1 : 0.45}
                                 className="lpr-svg__bar"
                             />
 
-                            {/* Value label above bar if space */}
+                            {/* Value label above bar */}
                             {val > 0 ? (
                                 <text
                                     x={xCenter}
-                                    y={Math.max(padT + 10, yBar - 6)}
+                                    y={yBar - 8}
                                     textAnchor="middle"
                                     className="lpr-svg__val"
                                 >
@@ -310,6 +299,8 @@ function InteractiveReportChart({ series, metric, isLive }) {
 }
 
 export default function Laporan({ laporan }) {
+    const page = usePage();
+    const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
     const isLive = Boolean(laporan);
     const [periodeMock, setPeriodeMock] = useState(DAFTAR_PERIODE[0] ?? '');
     const [metric, setMetric] = useState('pemesanan'); // 'pemesanan' | 'pendapatan'
@@ -357,15 +348,17 @@ export default function Laporan({ laporan }) {
     return (
         <AdminLayout judul="Laporan">
             <div className="lpr">
-                <header className="lpr__top">
-                    <div>
-                        <h1 className="adm__h1">Laporan &amp; Analitik</h1>
-                        <p className="lpr__sub">Rekap kunjungan &amp; pendapatan bersih · {subtitle}</p>
+                <header className="adm-head">
+                    <div className="adm-head__copy">
+                        <h1 className="adm-head__title">Laporan &amp; Analitik</h1>
+                        <p className="adm-head__sub">Rekap kunjungan &amp; pendapatan bersih · {subtitle}</p>
                     </div>
-                    {isLive ? (
-                        <a href={laporan.exportUrl} className="ui-btn ui-btn--primary">
-                            Unduh CSV
-                        </a>
+                    {isLive && isSuperadmin ? (
+                        <div className="adm-head__actions">
+                            <a href={laporan.exportUrl} className="ui-btn ui-btn--primary">
+                                Unduh Laporan
+                            </a>
+                        </div>
                     ) : null}
                 </header>
 
@@ -425,34 +418,32 @@ export default function Laporan({ laporan }) {
                     )}
                 </div>
 
-                {/* Summary KPI Cards (Unified BMF KPI System) */}
-                <section className="adm-kpis adm-kpis--3" aria-label="Ringkasan laporan">
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Total Pemesanan</span>
-                            <p className="adm-kpi__val">{total.reservasi}</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--neutral">{subtitle}</span>
-                        </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="ticket" size={18} /></span>
+                {/* Asymmetric Flat Summary (mirrors Dashboard hierarchy) */}
+                <section className="lpr-summary-grid" aria-label="Ringkasan laporan">
+                    <article className="lpr-hero-card">
+                        <span className="adm-metric__label">Pendapatan Bersih</span>
+                        <p className="lpr-hero-card__val">
+                            {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
+                        </p>
+                        <span className="adm-metric__sub">{subtitle} · Non-refund &amp; non-batal</span>
                     </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Total Pengunjung</span>
-                            <p className="adm-kpi__val">{total.pengunjung} org</p>
-                            <span className="adm-kpi__trend adm-kpi__trend--ok">Akumulasi peserta</span>
+
+                    <div className="lpr-sec-group">
+                        <div className="lpr-sec-row">
+                            <div className="dsh-sec-row__copy">
+                                <span className="adm-metric__label">Total Pemesanan</span>
+                                <span className="adm-metric__sub">Reservasi periode terpilih</span>
+                            </div>
+                            <strong className="lpr-sec-row__val">{total.reservasi}</strong>
                         </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="user" size={18} /></span>
-                    </article>
-                    <article className="adm-kpi">
-                        <div className="adm-kpi__main">
-                            <span className="adm-kpi__label">Pendapatan Bersih</span>
-                            <p className="adm-kpi__val">
-                                {isLive ? formatPendapatan(total.pendapatan) : rupiah(0)}
-                            </p>
-                            <span className="adm-kpi__trend adm-kpi__trend--ok">Non-refund / non-batal</span>
+                        <div className="lpr-sec-row">
+                            <div className="dsh-sec-row__copy">
+                                <span className="adm-metric__label">Total Pengunjung</span>
+                                <span className="adm-metric__sub">Akumulasi peserta</span>
+                            </div>
+                            <strong className="lpr-sec-row__val">{total.pengunjung} org</strong>
                         </div>
-                        <span className="adm-kpi__ico" aria-hidden="true"><Icon name="chart" size={18} /></span>
-                    </article>
+                    </div>
                 </section>
 
                 {/* Interactive SVG Chart */}
@@ -498,13 +489,13 @@ export default function Laporan({ laporan }) {
                     <InteractiveReportChart series={chartSeries} metric={metric} isLive={isLive} />
 
                     <p className="lpr__catatan">
-                        Arahkan kursor atau fokus ke batang grafik untuk detail pemesanan, pengunjung, dan pendapatan. Batang emas menandai periode tertinggi. Transaksi refund/batal dikecualikan dari pendapatan.
+                        Arahkan kursor atau fokus ke batang grafik untuk detail pemesanan, pengunjung, dan pendapatan. Batang hijau menandai periode tertinggi. Transaksi refund/batal dikecualikan dari pendapatan.
                     </p>
                 </section>
 
                 {/* Rekap per Paket */}
-                <section className="lpr__tabel-blok">
-                    <div className="lpr__tabel-head">
+                <section className="adm-card adm-card--flush lpr__tabel-blok">
+                    <div className="adm-card__meta-bar">
                         <h2 className="lpr__label">REKAP PER PAKET</h2>
                         <p className="lpr__total">
                             Total {total.reservasi} pemesanan · {total.pengunjung} pengunjung
@@ -551,7 +542,7 @@ export default function Laporan({ laporan }) {
 
                 <footer className="lpr__foot">
                     <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
-                    <span>{isLive ? 'Terhubung ke basis data' : 'Data diperbarui [CONTOH]'}</span>
+                    <span>{isLive ? 'Sistem siap digunakan' : 'Data diperbarui [CONTOH]'}</span>
                 </footer>
             </div>
         </AdminLayout>

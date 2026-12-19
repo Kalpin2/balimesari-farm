@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
@@ -8,181 +8,186 @@ import { JADWAL } from '../../mock/jadwal';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
 
 /*
- * H03 + B07 — Dashboard Admin (Bento Layout · 100% BMF Design Tokens).
- * Baris 1: 4 Kartu KPI dengan icon-badge & indikator tren.
- * Baris 2: Bento Grid 3 Kolom (Smooth SVG Area/Line Trend · Aktivitas Mingguan Radar · Peringatan Kuota & Aksi).
- * Baris 3: Tabel Reservasi Terbaru gaya Recent Orders.
+ * Admin Dashboard — Ringkasan Operasional Flat (100% BMF Design Tokens).
+ * - Header ringkas berkonteks tanpa sapaan generik.
+ * - Hierarki asimetris: 1 Hero Primary (Pendapatan + Sparkline SVG flat) + 3 Secondary bertumpuk.
+ * - Warna hanya untuk alarm yang butuh tindakan; permukaan flat tanpa box-shadow dekoratif.
+ * - Semua angka memakai tabular-nums tanpa desimal ",00".
  */
-const HARI_INI = '2026-11-09';
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const HARI_INI = '2026-12-19';
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN_PANJANG = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
 const tanggalID = (iso) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const parts = String(iso).slice(0, 10).split('-');
-    if (parts.length !== 3) return iso;
-    return `${parseInt(parts[2], 10)} ${BULAN[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+    if (parts.length !== 3) return String(iso);
+    const bln = BULAN_PENDEK[parseInt(parts[1], 10) - 1];
+    return bln ? `${parseInt(parts[2], 10)} ${bln} ${parts[0]}` : String(iso);
 };
+
+const bulanTahunID = (iso) => {
+    if (!iso) return '';
+    const parts = String(iso).slice(0, 10).split('-');
+    if (parts.length < 2) return '';
+    const bln = BULAN_PANJANG[parseInt(parts[1], 10) - 1];
+    return bln ? `${bln} ${parts[0]}` : '';
+};
+
 const jamID = (jam) => String(jam || '').slice(0, 5).replace(':', '.');
 
-function formatTotalRp(nilai) {
-    const angka = Number(nilai);
-    if (Number.isNaN(angka) || angka <= 0) return 'Rp0';
-    return `Rp${Math.round(angka).toLocaleString('id-ID')}`;
+function formatRupiah(nilai) {
+    const angka = Math.round(Number(nilai) || 0);
+    if (angka <= 0) return 'Rp 0';
+    return `Rp ${angka.toLocaleString('id-ID')}`;
 }
 
-function formatRingkasRp(nilai) {
-    const n = Number(nilai) || 0;
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}jt`;
-    if (n >= 1_000) return `${Math.round(n / 1_000)}rb`;
-    return String(Math.round(n));
+function formatHeroRupiah(nilai) {
+    const angka = Math.round(Number(nilai) || 0);
+    if (angka >= 10_000_000) {
+        const jt = (angka / 1_000_000).toFixed(1).replace('.', ',');
+        return `Rp ${jt} jt`;
+    }
+    return formatRupiah(angka);
 }
 
 function labelJadwalMock(idJadwal) {
     const j = JADWAL.find((x) => x.id_jadwal === idJadwal);
     const p = j && PAKET.find((x) => x.id_paket === j.id_paket);
-    if (!j || !p) return '[ISI]';
+    if (!j || !p) return '-';
     return `${tanggalID(j.tanggal)} · ${jamID(j.jam_mulai)}–${jamID(j.jam_selesai)} · ${p.nama_paket}`;
 }
 
 const idTampil = (id) => `PM-${String(id).padStart(3, '0')}`;
 
 const STATUS = {
-    menunggu: { label: 'Menunggu', icon: 'clock', cls: 'menunggu' },
-    lunas: { label: 'Lunas', icon: 'check', cls: 'lunas' },
-    batal: { label: 'Batal', icon: 'close', cls: 'batal' },
-    refund_requested: { label: 'Ajukan Refund', icon: 'alert', cls: 'menunggu' },
-    refunded: { label: 'Di-refund', icon: 'info', cls: 'batal' },
+    menunggu: { label: 'Menunggu', cls: 'neutral' },
+    lunas: { label: 'Lunas', cls: 'settled' },
+    batal: { label: 'Batal', cls: 'neutral' },
+    refund_requested: { label: 'Ajukan Refund', cls: 'warn' },
+    refund_processing: { label: 'Proses Refund', cls: 'warn' },
+    partially_refunded: { label: 'Refund Parsial', cls: 'warn' },
+    refunded: { label: 'Dikembalikan', cls: 'neutral' },
 };
 
 function BadgeStatus({ status, paymentStatus }) {
-    const key = paymentStatus === 'refund_requested'
-        ? 'refund_requested'
-        : paymentStatus === 'refunded'
-            ? 'refunded'
-            : status;
-    const s = STATUS[key] ?? { label: '[ISI]', icon: 'info', cls: '' };
+    const key = [
+        'refund_requested',
+        'refund_processing',
+        'partially_refunded',
+        'refunded',
+    ].includes(paymentStatus)
+        ? paymentStatus
+        : status;
+    const s = STATUS[key] ?? { label: '-', cls: 'neutral' };
     return (
-        <span className={`dsh__badge${s.cls ? ` dsh__badge--${s.cls}` : ''}`}>
-            <Icon name={s.icon} size={13} />
+        <span className={`dsh-op-badge dsh-op-badge--${s.cls}`}>
             {s.label}
         </span>
     );
 }
 
-/** Smooth SVG Line/Area Trend Chart (100% BMF CSS variables). */
-function RevenueAreaChart({ data }) {
+/** Flat 1-color SVG sparkline (no gradients, calm baseline, optional hover point). */
+function RevenueSparkline({ data, fallbackMonthly = [] }) {
     const [activeIdx, setActiveIdx] = useState(null);
-    const series = Array.isArray(data) && data.length > 0 ? data : [];
-    const values = series.map((d) => Number(d.pendapatan || 0));
-    const maxVal = Math.max(100000, ...values);
-    const niceMax = Math.ceil(maxVal / 100000) * 100000;
 
-    const W = 540;
-    const H = 220;
-    const padL = 52;
-    const padR = 18;
-    const padT = 18;
-    const padB = 30;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-    const count = Math.max(1, series.length);
+    const series = Array.isArray(data) && data.length > 0
+        ? data.map((d) => ({
+            key: d.date,
+            label: d.label,
+            value: Number(d.pendapatan || 0),
+            count: Number(d.pemesanan || 0),
+        }))
+        : (Array.isArray(fallbackMonthly) ? fallbackMonthly : []).map((d) => ({
+            key: d.ym,
+            label: d.label,
+            value: Number(d.pendapatan || 0),
+            count: Number(d.pemesanan || 0),
+        }));
+
+    if (series.length === 0) {
+        return null;
+    }
+
+    const values = series.map((d) => d.value);
+    const maxVal = Math.max(1, ...values);
+    const hasRevenue = values.some((v) => v > 0);
+
+    const W = 520;
+    const H = 96;
+    const padX = 4;
+    const padTop = 14;
+    const padBottom = 10;
+    const plotW = W - padX * 2;
+    const plotH = H - padTop - padBottom;
+    const baseY = padTop + plotH;
 
     const pts = series.map((d, idx) => {
-        const x = padL + (count > 1 ? (idx / (count - 1)) * plotW : plotW / 2);
-        const y = padT + plotH - (niceMax > 0 ? (Number(d.pendapatan || 0) / niceMax) * plotH : 0);
+        const x = padX + (series.length > 1 ? (idx / (series.length - 1)) * plotW : plotW / 2);
+        const y = hasRevenue ? baseY - (d.value / maxVal) * plotH : baseY - 2;
         return { x, y, item: d };
     });
 
-    // Smooth cubic bezier path
-    const linePath = pts.reduce((acc, pt, i) => {
-        if (i === 0) return `M ${pt.x} ${pt.y}`;
-        const prev = pts[i - 1];
-        const cx = (prev.x + pt.x) / 2;
-        return `${acc} C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
-    }, '');
+    const linePath = pts
+        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+        .join(' ');
 
-    const areaPath = pts.length > 0
-        ? `${linePath} L ${pts[pts.length - 1].x} ${padT + plotH} L ${pts[0].x} ${padT + plotH} Z`
-        : '';
-
-    const hovered = activeIdx !== null ? pts[activeIdx] : null;
-    const tooltipLeftPct = hovered ? Math.min(78, Math.max(22, (hovered.x / W) * 100)) : 50;
-    const ticks = [0, 0.33, 0.66, 1].map((r) => Math.round(niceMax * r));
+    const active = activeIdx !== null ? pts[activeIdx] : null;
+    const firstLabel = series[0]?.label || '';
+    const lastLabel = series[series.length - 1]?.label || '';
 
     return (
-        <div className="dsh-chart-wrap" onMouseLeave={() => setActiveIdx(null)}>
-            {hovered ? (
-                <div className="lpr-tooltip" style={{ left: `${tooltipLeftPct}%` }} role="status">
-                    <p className="lpr-tooltip__title">{hovered.item.fullLabel}</p>
-                    <p className="lpr-tooltip__row">
-                        <span>Pendapatan</span>
-                        <strong>{formatTotalRp(hovered.item.pendapatan)}</strong>
-                    </p>
-                    <p className="lpr-tooltip__row">
-                        <span>Pemesanan</span>
-                        <strong>{hovered.item.pemesanan} · {hovered.item.pengunjung} org</strong>
-                    </p>
-                </div>
-            ) : null}
+        <div className="dsh-spark" onMouseLeave={() => setActiveIdx(null)}>
+            <div className="dsh-spark__head">
+                <span className="dsh-spark__caption">
+                    {active
+                        ? `${active.item.label} · ${formatRupiah(active.item.value)} (${active.item.count} reservasi)`
+                        : hasRevenue
+                            ? 'Tren pendapatan 14 hari terakhir'
+                            : 'Belum ada transaksi lunas 14 hari terakhir'}
+                </span>
+                <span className="dsh-spark__range">{firstLabel} – {lastLabel}</span>
+            </div>
 
-            <svg className="lpr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Grafik tren pendapatan 6 bulan terakhir">
-                <defs>
-                    <linearGradient id="bmfAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.28 }} />
-                        <stop offset="100%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.02 }} />
-                    </linearGradient>
-                </defs>
-
-                {ticks.map((t) => {
-                    const y = padT + plotH - (niceMax > 0 ? (t / niceMax) * plotH : 0);
-                    return (
-                        <g key={t}>
-                            <line x1={padL} y1={y} x2={W - padR} y2={y} className="lpr-svg__grid" />
-                            <text x={padL - 8} y={y + 4} textAnchor="end" className="lpr-svg__y">
-                                {formatRingkasRp(t)}
-                            </text>
-                        </g>
-                    );
-                })}
-
-                {areaPath ? <path d={areaPath} fill="url(#bmfAreaGrad)" /> : null}
-                {linePath ? <path d={linePath} fill="none" className="dsh-area__line" /> : null}
-
+            <svg
+                className="dsh-spark__svg"
+                viewBox={`0 0 ${W} ${H}`}
+                role="img"
+                aria-label="Grafik tren pendapatan 14 hari terakhir"
+            >
+                <line x1={padX} y1={baseY} x2={W - padX} y2={baseY} className="dsh-spark__baseline" />
+                <path d={linePath} fill="none" className={hasRevenue ? 'dsh-spark__line' : 'dsh-spark__line dsh-spark__line--flat'} />
                 {pts.map((pt, idx) => {
-                    const isActive = activeIdx === idx;
+                    const isLast = idx === pts.length - 1 && activeIdx === null;
+                    const isHovered = activeIdx === idx;
+                    const colW = plotW / Math.max(1, pts.length);
                     return (
                         <g
-                            key={pt.item.ym}
-                            className="lpr-svg__col"
-                            tabIndex={0}
+                            key={pt.item.key || idx}
                             onMouseEnter={() => setActiveIdx(idx)}
-                            onClick={() => setActiveIdx((prev) => (prev === idx ? null : idx))}
                             onFocus={() => setActiveIdx(idx)}
                             onBlur={() => setActiveIdx(null)}
+                            tabIndex={0}
+                            className="dsh-spark__hit"
                         >
-                            {isActive ? (
-                                <line x1={pt.x} y1={padT} x2={pt.x} y2={padT + plotH} className="dsh-area__guide" />
+                            {(isHovered || isLast) && hasRevenue ? (
+                                <circle
+                                    cx={pt.x}
+                                    cy={pt.y}
+                                    r={isHovered ? 4.5 : 3.5}
+                                    className="dsh-spark__dot"
+                                />
                             ) : null}
-                            <circle
-                                cx={pt.x}
-                                cy={pt.y}
-                                r={isActive ? 5.5 : 3.5}
-                                className={`dsh-area__dot${isActive ? ' dsh-area__dot--on' : ''}`}
-                            />
                             <rect
-                                x={pt.x - (plotW / count) / 2}
-                                y={padT}
-                                width={plotW / count}
-                                height={plotH}
+                                x={pt.x - colW / 2}
+                                y={0}
+                                width={colW}
+                                height={H}
                                 fill="transparent"
                             />
-                            <text
-                                x={pt.x}
-                                y={H - 8}
-                                textAnchor="middle"
-                                className={`lpr-svg__x${isActive ? ' lpr-svg__x--on' : ''}`}
-                            >
-                                {pt.item.label}
-                            </text>
                         </g>
                     );
                 })}
@@ -191,327 +196,449 @@ function RevenueAreaChart({ data }) {
     );
 }
 
-/** Compact Radar Polygon for Weekly Day-of-Week Activity (100% BMF tokens). */
-function WeeklyRadarChart({ data }) {
-    const items = Array.isArray(data) && data.length === 7
-        ? data
-        : [
-            { label: 'Sen', n: 0 }, { label: 'Sel', n: 0 }, { label: 'Rab', n: 0 },
-            { label: 'Kam', n: 0 }, { label: 'Jum', n: 0 }, { label: 'Sab', n: 0 }, { label: 'Min', n: 0 },
-        ];
-    const maxN = Math.max(4, ...items.map((d) => Number(d.n || 0)));
-    const cx = 110;
-    const cy = 110;
-    const R = 72;
-
-    const pointFor = (idx, ratio) => {
-        const angle = (Math.PI * 2 * idx) / 7 - Math.PI / 2;
-        return [cx + Math.cos(angle) * R * ratio, cy + Math.sin(angle) * R * ratio];
-    };
-
-    const rings = [0.25, 0.5, 0.75, 1];
-    const dataPoly = items
-        .map((d, idx) => {
-            const ratio = Math.max(0.12, (Number(d.n || 0) / maxN));
-            return pointFor(idx, ratio).join(',');
-        })
-        .join(' ');
-
-    return (
-        <svg className="dsh-radar" viewBox="0 0 220 220" role="img" aria-label="Distribusi aktivitas pemesanan per hari">
-            {rings.map((r) => (
-                <polygon
-                    key={r}
-                    points={items.map((_, idx) => pointFor(idx, r).join(',')).join(' ')}
-                    className="dsh-radar__ring"
-                />
-            ))}
-            {items.map((d, idx) => {
-                const [x, y] = pointFor(idx, 1);
-                const [lx, ly] = pointFor(idx, 1.2);
-                return (
-                    <g key={d.label}>
-                        <line x1={cx} y1={cy} x2={x} y2={y} className="dsh-radar__axis" />
-                        <text x={lx} y={ly + 4} textAnchor="middle" className="lpr-svg__x">
-                            {d.label}
-                        </text>
-                    </g>
-                );
-            })}
-            <polygon points={dataPoly} className="dsh-radar__poly" />
-            {items.map((d, idx) => {
-                const ratio = Math.max(0.12, (Number(d.n || 0) / maxN));
-                const [x, y] = pointFor(idx, ratio);
-                return <circle key={`pt-${d.label}`} cx={x} cy={y} r="3" className="dsh-radar__dot" />;
-            })}
-        </svg>
-    );
-}
-
 export default function Dashboard({
     stats,
     revenueTrend = [],
-    aktivitasMingguan = [],
+    dailyRevenueTrend = [],
+    distribusiPaket = [],
     jadwalMendatang = [],
     pemesananTerbaru,
+    systemHealth = null,
 }) {
-    const page = usePage();
-    const adminName = page?.props?.auth?.admin?.nama || 'Admin';
     const isLive = Boolean(stats) && Array.isArray(pemesananTerbaru);
+    const todayIso = stats?.tanggal || HARI_INI;
+    const periodeLabel = bulanTahunID(todayIso);
 
     const pendapatanIni = Number(stats?.pendapatanBulanIni || 0);
     const pendapatanLalu = Number(stats?.pendapatanBulanLalu || 0);
     const trenPendapatan = pendapatanLalu > 0
         ? Math.round(((pendapatanIni - pendapatanLalu) / pendapatanLalu) * 100)
         : null;
+    const transaksiLunas = Number(stats?.transaksiLunasBulanIni ?? 0);
+    const refundBulanIni = Number(stats?.refundBulanIni ?? 0);
 
     const pesanIni = Number(stats?.pemesananBulanIni ?? stats?.pemesananHariIni ?? 0);
-    const pesanLalu = Number(stats?.pemesananBulanLalu ?? 0);
-    const trenPesan = pesanLalu > 0
-        ? Math.round(((pesanIni - pesanLalu) / pesanLalu) * 100)
-        : null;
+    const pengunjungIni = Number(stats?.totalPengunjungBulanIni ?? 0);
+    const tiketSiapCheckin = Number(stats?.tiketSiapCheckin ?? 0);
+    const pendingCount = Number(stats?.menungguVerifikasi || 0);
+    const sisaKuotaHariIni = Number(stats?.sisaKuotaHariIni || 0);
+    const totalKuotaHariIni = Number(stats?.totalKuotaHariIni || 0);
 
     const refundCount = Number(stats?.pengajuanRefund || 0);
-    const pendingCount = Number(stats?.menungguVerifikasi || 0);
+    const refundProcessingCount = Number(stats?.refundProcessing || 0);
+    const anomaliRefundCount = Number(stats?.anomaliRefundManual || 0);
+    const totalRefundQueue = anomaliRefundCount + refundProcessingCount + refundCount;
 
-    const kpiCards = isLive
-        ? [
-            {
-                label: 'Pendapatan Bulan Ini',
-                nilai: formatTotalRp(pendapatanIni),
-                trend: trenPendapatan !== null ? `${trenPendapatan >= 0 ? '↑' : '↓'} ${Math.abs(trenPendapatan)}% vs bln lalu` : 'Bersih non-refund',
-                trendTone: trenPendapatan === null ? 'neutral' : (trenPendapatan >= 0 ? 'ok' : 'danger'),
-                icon: 'chart',
-            },
-            {
-                label: 'Pemesanan Bulan Ini',
-                nilai: String(pesanIni),
-                trend: trenPesan !== null ? `${trenPesan >= 0 ? '↑' : '↓'} ${Math.abs(trenPesan)}% vs bln lalu` : `${stats.pemesananHariIni} hari ini`,
-                trendTone: trenPesan === null ? 'ok' : (trenPesan >= 0 ? 'ok' : 'danger'),
-                icon: 'ticket',
-            },
-            {
-                label: 'Menunggu & Refund',
-                nilai: String(pendingCount + refundCount),
-                trend: `${pendingCount} pending · ${refundCount} refund`,
-                trendTone: refundCount > 0 ? 'warn' : 'neutral',
-                icon: 'credit-card',
-            },
-            {
-                label: 'Total Pengunjung',
-                nilai: String(stats.totalPengunjungBulanIni ?? 0),
-                trend: stats.totalKuotaHariIni > 0
-                    ? `Okupansi hari ini ${stats.okupansiHariIniPct ?? 0}%`
-                    : `Sisa ${stats.sisaKuotaHariIni} kuota hari ini`,
-                trendTone: 'ok',
-                icon: 'user',
-            },
-        ]
-        : [
-            { label: 'Pendapatan Bulan Ini', nilai: 'Rp0', trend: 'Mode prototipe', trendTone: 'neutral', icon: 'chart' },
-            { label: 'Pemesanan Hari Ini', nilai: '2', trend: tanggalID(HARI_INI), trendTone: 'ok', icon: 'ticket' },
-            { label: 'Menunggu & Refund', nilai: '1', trend: '1 pending', trendTone: 'warn', icon: 'credit-card' },
-            { label: 'Sisa Kuota Hari Ini', nilai: '14/20', trend: '70% tersedia', trendTone: 'ok', icon: 'user' },
-        ];
+    const failedJobs = Number(systemHealth?.failed_jobs ?? 0);
+    const pendingJobs = Number(systemHealth?.pending_jobs ?? 0);
+    const schedulerHealthy = Boolean(systemHealth?.scheduler_healthy);
+    const stuckRefunds = Number(systemHealth?.stuck_refund_count ?? 0);
+    const manualAnomalies = Number(systemHealth?.manual_refund_anomaly_count ?? 0);
+    const healthHasWarning = isLive && systemHealth
+        ? (failedJobs > 0 || !schedulerHealthy || stuckRefunds > 0 || manualAnomalies > 0)
+        : false;
+
+    const activeAlarms = [];
+    if (isLive && anomaliRefundCount > 0) {
+        activeAlarms.push({
+            key: 'manual-refund',
+            tone: 'danger',
+            title: 'Perlu Refund Manual',
+            detail: `${anomaliRefundCount} kasus pembayaran telat atau ganda terdeteksi otomatis.`,
+            href: '/admin/pembayaran',
+            cta: 'Tindak lanjuti',
+        });
+    }
+    if (isLive && refundProcessingCount > 0) {
+        activeAlarms.push({
+            key: 'refund-processing',
+            tone: 'warn',
+            title: 'Proses Refund Terkunci',
+            detail: `${refundProcessingCount} transaksi menunggu konfirmasi akhir dari Midtrans.`,
+            href: '/admin/pembayaran?tab=refund_requested',
+            cta: 'Periksa status',
+        });
+    }
+    if (isLive && refundCount > 0) {
+        activeAlarms.push({
+            key: 'refund-request',
+            tone: 'warn',
+            title: 'Pengajuan Refund Menunggu',
+            detail: `${refundCount} pengajuan pengunjung menunggu keputusan pengelola.`,
+            href: '/admin/pembayaran?tab=refund_requested',
+            cta: 'Tinjau ajuan',
+        });
+    }
+    if (isLive && systemHealth && failedJobs > 0) {
+        activeAlarms.push({
+            key: 'failed-email',
+            tone: 'danger',
+            title: 'Email Gagal Terkirim',
+            detail: `${failedJobs} email belum berhasil terkirim ke pengunjung.`,
+            href: '/admin/pembayaran',
+            cta: 'Cek transaksi',
+        });
+    }
+    if (isLive && systemHealth && !schedulerHealthy) {
+        activeAlarms.push({
+            key: 'scheduler-down',
+            tone: 'warn',
+            title: 'Pemeriksaan Otomatis Perlu Dicek',
+            detail: systemHealth.scheduler_heartbeat_at
+                ? `Pembaruan terakhir ${tanggalID(systemHealth.scheduler_heartbeat_at)} · ${String(systemHealth.scheduler_heartbeat_at).slice(11, 16).replace(':', '.')} WITA.`
+                : 'Belum ada catatan pemeriksaan otomatis terbaru.',
+            href: '/admin/pembayaran',
+            cta: 'Buka pembayaran',
+        });
+    }
+
+    const maxPaketRev = Math.max(
+        1,
+        ...(Array.isArray(distribusiPaket) ? distribusiPaket.map((p) => Number(p.pendapatan || p.reservasi || 0)) : [0])
+    );
 
     const daftarPemesanan = isLive ? pemesananTerbaru : PEMESANAN;
+    const isHeroCompact = pendapatanIni >= 10_000_000;
 
     return (
-        <AdminLayout judul="Dashboard">
-            <div className="dsh-v2">
-                <header className="dsh-v2__hero">
+        <AdminLayout judul="Ringkasan">
+            <div className="dsh-op">
+                {/* 1. Header Ringkas Berkonteks */}
+                <header className="dsh-op__head">
                     <div>
-                        <h1 className="adm__h1">Selamat datang, {adminName}</h1>
-                        <p className="adm__note">
+                        <h1 className="dsh-op__title">Ringkasan</h1>
+                        <p className="dsh-op__period">
                             {isLive
-                                ? `Anda memiliki ${stats.pemesananHariIni} pemesanan hari ini dan ${refundCount} pengajuan refund menunggu tinjauan.`
-                                : 'Angka di halaman ini [CONTOH] — belum terhubung ke basis data.'}
+                                ? `${periodeLabel} · ${tanggalID(todayIso)} WITA`
+                                : `Data contoh · ${tanggalID(HARI_INI)}`}
                         </p>
                     </div>
                     {isLive ? (
-                        <div className="dsh-v2__hero-aksi">
-                            <Button variant="primary" href="/admin/jadwal">Kelola Jadwal</Button>
-                            <Button variant="secondary" href="/admin/laporan">Lihat Laporan</Button>
+                        <div className="dsh-op__actions">
+                            <Link href="/admin/laporan" className="dsh-op__link-quiet">
+                                Lihat laporan
+                            </Link>
+                            <Button variant="primary" href="/admin/jadwal">
+                                Kelola jadwal
+                            </Button>
                         </div>
                     ) : null}
                 </header>
 
-                {/* Baris 1: 4 Kartu KPI */}
-                <section className="adm-kpis" aria-label="Ringkasan metrik utama">
-                    {kpiCards.map((k) => (
-                        <article key={k.label} className="adm-kpi">
-                            <div className="adm-kpi__main">
-                                <span className="adm-kpi__label">{k.label}</span>
-                                <p className="adm-kpi__val">{k.nilai}</p>
-                                <span className={`adm-kpi__trend adm-kpi__trend--${k.trendTone}`}>
-                                    {k.trend}
+                {/* Alarm Prioritas — HANYA tampil bila benar-benar butuh tindakan */}
+                {activeAlarms.length > 0 ? (
+                    <section className="dsh-alarms" aria-label="Tindakan prioritas">
+                        {activeAlarms.map((alarm) => (
+                            <div key={alarm.key} className={`dsh-alarm dsh-alarm--${alarm.tone}`}>
+                                <div className="dsh-alarm__main">
+                                    <span className={`dsh-alarm__badge dsh-alarm__badge--${alarm.tone}`}>
+                                        Perlu tindakan
+                                    </span>
+                                    <div className="dsh-alarm__text">
+                                        <strong>{alarm.title}</strong>
+                                        <span>{alarm.detail}</span>
+                                    </div>
+                                </div>
+                                <Link href={alarm.href} className="dsh-alarm__link">
+                                    {alarm.cta} ›
+                                </Link>
+                            </div>
+                        ))}
+                    </section>
+                ) : null}
+
+                {/* 2. Hierarki Asimetris: 1 Hero Primary + 3 Secondary Bertumpuk */}
+                <section className="dsh-hero-grid" aria-label="Ringkasan metrik utama">
+                    <article className="dsh-primary">
+                        <div className="dsh-primary__top">
+                            <span className="dsh-label">Pendapatan Bulan Ini</span>
+                            {trenPendapatan !== null ? (
+                                <span className="dsh-delta">
+                                    {trenPendapatan > 0 ? '+' : trenPendapatan < 0 ? '−' : ''}
+                                    {Math.abs(trenPendapatan)}% vs bulan lalu
+                                </span>
+                            ) : null}
+                        </div>
+
+                        <p
+                            className="dsh-primary__val"
+                            title={formatRupiah(pendapatanIni)}
+                        >
+                            {isLive ? formatHeroRupiah(pendapatanIni) : 'Rp 0'}
+                        </p>
+
+                        <p className="dsh-primary__meta">
+                            {isLive ? (
+                                <>
+                                    {isHeroCompact ? <span>{formatRupiah(pendapatanIni)} · </span> : null}
+                                    <span>{transaksiLunas} transaksi lunas</span>
+                                    {refundBulanIni > 0 ? (
+                                        <span> · Refund {formatRupiah(refundBulanIni)}</span>
+                                    ) : (
+                                        <span> · Bersih non-refund</span>
+                                    )}
+                                </>
+                            ) : (
+                                'Belum terhubung ke data transaksi langsung'
+                            )}
+                        </p>
+
+                        <RevenueSparkline data={dailyRevenueTrend} fallbackMonthly={revenueTrend} />
+                    </article>
+
+                    <div className="dsh-secondary" role="region" aria-label="Metrik operasional harian">
+                        <Link href="/admin/pembayaran" className="dsh-sec-row">
+                            <div className="dsh-sec-row__copy">
+                                <span className="dsh-label">Kunjungan Bulan Ini</span>
+                                <span className="dsh-sec-row__sub">
+                                    {isLive
+                                        ? `${pengunjungIni} pengunjung · ${stats.pemesananHariIni} masuk hari ini`
+                                        : '2 masuk hari ini'}
                                 </span>
                             </div>
-                            <span className="adm-kpi__ico" aria-hidden="true">
-                                <Icon name={k.icon} size={18} />
-                            </span>
-                        </article>
-                    ))}
+                            <strong className="dsh-sec-row__val">{isLive ? pesanIni : 2}</strong>
+                        </Link>
+
+                        <Link href="/admin/tiket?status=aktif" className="dsh-sec-row">
+                            <div className="dsh-sec-row__copy">
+                                <span className="dsh-label">Tiket Siap Check-in</span>
+                                <span className="dsh-sec-row__sub">
+                                    {isLive
+                                        ? `${pendingCount} menunggu bayar · ${totalKuotaHariIni > 0 ? `Sisa ${sisaKuotaHariIni}/${totalKuotaHariIni} kuota` : 'Belum ada sesi hari ini'}`
+                                        : 'Sisa 14/20 kuota hari ini'}
+                                </span>
+                            </div>
+                            <strong className="dsh-sec-row__val">{isLive ? tiketSiapCheckin : 1}</strong>
+                        </Link>
+
+                        <Link
+                            href="/admin/pembayaran?tab=refund_requested"
+                            className={`dsh-sec-row${totalRefundQueue > 0 ? ' dsh-sec-row--attn' : ''}`}
+                        >
+                            <div className="dsh-sec-row__copy">
+                                <span className="dsh-sec-row__label-wrap">
+                                    <span className="dsh-label">Tindak Lanjut Refund</span>
+                                    {totalRefundQueue > 0 ? (
+                                        <span className="dsh-inline-badge">Perlu tindakan</span>
+                                    ) : null}
+                                </span>
+                                <span className="dsh-sec-row__sub">
+                                    {totalRefundQueue > 0
+                                        ? [
+                                            anomaliRefundCount > 0 ? `${anomaliRefundCount} manual` : null,
+                                            refundProcessingCount > 0 ? `${refundProcessingCount} proses` : null,
+                                            refundCount > 0 ? `${refundCount} ajuan` : null,
+                                        ].filter(Boolean).join(' · ')
+                                        : 'Tidak ada antrean refund'}
+                                </span>
+                            </div>
+                            <strong className={`dsh-sec-row__val${totalRefundQueue > 0 ? ' dsh-sec-row__val--warn' : ''}`}>
+                                {isLive ? totalRefundQueue : 0}
+                            </strong>
+                        </Link>
+                    </div>
                 </section>
 
-                {/* Baris 2: Bento Grid 3 Kolom (50% Trend · 25% Weekly Radar · 25% Peringatan Kuota & Aksi) */}
-                {isLive ? (
-                    <section className="dsh-bento" aria-label="Analitik dan peringatan operasional">
-                        <article className="adm-card dsh-bento__trend">
-                            <div className="adm-card__head">
-                                <div>
-                                    <h2 className="adm-card__title">Tren Pendapatan</h2>
-                                    <p className="adm-card__sub">6 bulan terakhir (bersih non-refund)</p>
-                                </div>
-                                <Link href="/admin/laporan?mode=bulanan" className="adm-card__link">
-                                    Detail ›
+                {/* 3. Grup Bawah: Distribusi Paket (Horizontal Bar Flat) + Reservasi Terbaru */}
+                <section className="dsh-lower-grid" aria-label="Distribusi paket dan reservasi terbaru">
+                    <article className="dsh-panel">
+                        <div className="dsh-panel__head">
+                            <div>
+                                <h2 className="dsh-panel__title">Distribusi Paket</h2>
+                                <p className="dsh-panel__sub">Kontribusi bulan berjalan</p>
+                            </div>
+                            {isLive ? (
+                                <Link href="/admin/laporan" className="dsh-panel__link">
+                                    Rincian ›
                                 </Link>
-                            </div>
-                            <RevenueAreaChart data={revenueTrend} />
-                        </article>
+                            ) : null}
+                        </div>
 
-                        <article className="adm-card dsh-bento__radar">
-                            <div className="adm-card__head">
-                                <div>
-                                    <h2 className="adm-card__title">Aktivitas Mingguan</h2>
-                                    <p className="adm-card__sub">Sebaran hari pemesanan</p>
-                                </div>
-                            </div>
-                            <WeeklyRadarChart data={aktivitasMingguan} />
-                        </article>
-
-                        <article className="adm-card dsh-bento__alerts">
-                            <div className="adm-card__head">
-                                <div>
-                                    <h2 className="adm-card__title">Peringatan Kuota &amp; Aksi</h2>
-                                    <p className="adm-card__sub">Sesi terbatas &amp; refund</p>
-                                </div>
-                                <Link href="/admin/jadwal" className="adm-card__link">
-                                    Atur ›
-                                </Link>
-                            </div>
-
-                            <ul className="dsh-alerts">
-                                {refundCount > 0 ? (
-                                    <li className="dsh-alert-row dsh-alert-row--warn">
-                                        <div>
-                                            <p className="dsh-alert-row__title">Pengajuan Refund</p>
-                                            <p className="dsh-alert-row__sub">Menunggu keputusan admin</p>
-                                        </div>
-                                        <Link href="/admin/pembayaran?tab=refund_requested" className="dsh-alert-pill dsh-alert-pill--danger">
-                                            {refundCount} ajuan
-                                        </Link>
-                                    </li>
-                                ) : null}
-
-                                {jadwalMendatang.length === 0 ? (
-                                    <li className="dsh-alert-row">
-                                        <p className="dsh-alert-row__sub">Belum ada sesi mendatang.</p>
-                                    </li>
-                                ) : jadwalMendatang.map((j) => {
-                                    const low = j.sisa_kuota <= 5;
+                        {!isLive || !Array.isArray(distribusiPaket) || distribusiPaket.length === 0 ? (
+                            <p className="dsh-empty-inline">Belum ada distribusi paket bulan ini.</p>
+                        ) : (
+                            <ul className="dsh-bars">
+                                {distribusiPaket.map((item, idx) => {
+                                    const metric = Number(item.pendapatan || item.reservasi || 0);
+                                    const widthPct = Math.max(metric > 0 ? 4 : 0, Math.round((metric / maxPaketRev) * 100));
                                     return (
-                                        <li key={j.id_jadwal} className="dsh-alert-row">
-                                            <div className="dsh-alert-row__info">
-                                                <p className="dsh-alert-row__title">{j.paket}</p>
-                                                <p className="dsh-alert-row__sub">
-                                                    {tanggalID(j.tanggal)} · {jamID(j.jam_mulai)}
-                                                </p>
+                                        <li key={item.nama_paket} className="dsh-bar-row">
+                                            <div className="dsh-bar-row__top">
+                                                <span className="dsh-bar-row__name">{item.nama_paket}</span>
+                                                <span className="dsh-bar-row__val">
+                                                    {formatRupiah(item.pendapatan)}
+                                                    <span className="dsh-bar-row__count"> · {item.reservasi} res</span>
+                                                </span>
                                             </div>
-                                            <span className={`dsh-alert-pill${low ? ' dsh-alert-pill--danger' : ' dsh-alert-pill--ok'}`}>
-                                                {j.sisa_kuota === 0 ? 'Penuh' : `Sisa ${j.sisa_kuota}`}
-                                            </span>
+                                            <div className="dsh-bar-track" aria-hidden="true">
+                                                <div
+                                                    className={`dsh-bar-fill${idx === 0 ? ' dsh-bar-fill--lead' : ''}`}
+                                                    style={{ width: `${widthPct}%` }}
+                                                />
+                                            </div>
                                         </li>
                                     );
                                 })}
                             </ul>
-                        </article>
+                        )}
+
+                        {isLive && jadwalMendatang.length > 0 ? (
+                            <div className="dsh-upcoming">
+                                <div className="dsh-upcoming__head">
+                                    <h3 className="dsh-upcoming__title">Kuota Sesi Terdekat</h3>
+                                    <Link href="/admin/jadwal" className="dsh-panel__link">Atur ›</Link>
+                                </div>
+                                <ul className="dsh-upcoming__list">
+                                    {jadwalMendatang.slice(0, 4).map((j) => {
+                                        const low = Number(j.sisa_kuota) <= 5;
+                                        return (
+                                            <li key={j.id_jadwal} className="dsh-upcoming__row">
+                                                <span className="dsh-upcoming__name">
+                                                    {j.paket}
+                                                    <span className="dsh-upcoming__time">
+                                                        {tanggalID(j.tanggal)} · {jamID(j.jam_mulai)}
+                                                    </span>
+                                                </span>
+                                                <span className={`dsh-quota-pill${low ? ' dsh-quota-pill--warn' : ''}`}>
+                                                    {j.sisa_kuota === 0 ? 'Penuh' : `Sisa ${j.sisa_kuota}`}
+                                                </span>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        ) : null}
+                    </article>
+
+                    <article className="dsh-panel dsh-panel--flush">
+                        <div className="dsh-panel__head dsh-panel__head--pad">
+                            <div>
+                                <h2 className="dsh-panel__title">Reservasi Terbaru</h2>
+                                <p className="dsh-panel__sub">Aktivitas pemesanan &amp; pembayaran terkini</p>
+                            </div>
+                            {isLive ? (
+                                <Link href="/admin/pembayaran" className="dsh-panel__link">
+                                    Semua reservasi ›
+                                </Link>
+                            ) : null}
+                        </div>
+
+                        {daftarPemesanan.length === 0 ? (
+                            <div className="dsh-empty-box">
+                                <Icon name="calendar" size={16} />
+                                <span>{isLive ? 'Belum ada pemesanan tercatat.' : 'Belum ada pemesanan pada contoh ini.'}</span>
+                            </div>
+                        ) : (
+                            <div className="dsh-table-wrap">
+                                <table className="dsh-table">
+                                    <caption className="sr-only">
+                                        Daftar pemesanan terbaru pengunjung Bali Mesari Farm.
+                                    </caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Kode</th>
+                                            <th scope="col">Pengunjung</th>
+                                            <th scope="col">Jadwal</th>
+                                            <th scope="col" className="num">Total</th>
+                                            <th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {daftarPemesanan.map((p) => {
+                                            if (isLive) {
+                                                const jdw = p.tanggal_kunjungan
+                                                    ? `${tanggalID(p.tanggal_kunjungan)} · ${jamID(p.jam_mulai)}`
+                                                    : p.paket;
+                                                return (
+                                                    <tr key={p.id_pemesanan}>
+                                                        <td>
+                                                            <Link
+                                                                href={`/admin/pembayaran?q=${encodeURIComponent(p.kode)}`}
+                                                                className="dsh-table__kode"
+                                                            >
+                                                                {p.kode}
+                                                            </Link>
+                                                        </td>
+                                                        <td>
+                                                            <span className="dsh-table__primary">{p.pengunjung}</span>
+                                                            <span className="dsh-table__sub">{p.paket} · {p.jumlah_pengunjung} org</span>
+                                                        </td>
+                                                        <td className="dsh-table__date">{jdw}</td>
+                                                        <td className="num">{formatRupiah(p.total_biaya)}</td>
+                                                        <td><BadgeStatus status={p.status} paymentStatus={p.payment_status} /></td>
+                                                    </tr>
+                                                );
+                                            }
+
+                                            const u = PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
+                                            return (
+                                                <tr key={p.id_pemesanan}>
+                                                    <td className="dsh-table__kode">{idTampil(p.id_pemesanan)}</td>
+                                                    <td>{u ? u.nama : '-'}</td>
+                                                    <td>{labelJadwalMock(p.id_jadwal)}</td>
+                                                    <td className="num">—</td>
+                                                    <td><BadgeStatus status={p.status} /></td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </article>
+                </section>
+
+                {/* 4. Strip Status Sistem Operasional — Tenang saat normal, tint lembut hanya bila perlu perhatian */}
+                {isLive && systemHealth ? (
+                    <section
+                        className={`dsh-health-strip${healthHasWarning ? ' dsh-health-strip--warn' : ''}`}
+                        aria-label="Status Sistem Operasional"
+                    >
+                        <div className="dsh-health-strip__lead">
+                            <span
+                                className={`dsh-health-dot${healthHasWarning ? ' dsh-health-dot--warn' : ''}`}
+                                aria-hidden="true"
+                            />
+                            <span className="dsh-health-strip__title">Status Sistem Operasional</span>
+                            <span className="dsh-health-strip__state">
+                                {healthHasWarning ? 'Perlu perhatian' : 'Semua normal'}
+                            </span>
+                        </div>
+
+                        <div className="dsh-health-strip__items">
+                            <span className={`dsh-health-kv${pendingJobs > 10 ? ' dsh-health-kv--warn' : ''}`}>
+                                Antrean email: <strong>{pendingJobs} menunggu</strong>
+                            </span>
+                            <span className={`dsh-health-kv${failedJobs > 0 ? ' dsh-health-kv--danger' : ''}`}>
+                                Email gagal: <strong>{failedJobs}</strong>
+                            </span>
+                            <span className={`dsh-health-kv${!schedulerHealthy ? ' dsh-health-kv--warn' : ''}`}>
+                                Pemeriksaan otomatis:{' '}
+                                <strong>
+                                    {schedulerHealthy ? 'Aktif' : 'Perlu cek'}
+                                    {systemHealth.scheduler_heartbeat_at
+                                        ? ` · ${String(systemHealth.scheduler_heartbeat_at).slice(11, 16).replace(':', '.')} WITA`
+                                        : ''}
+                                </strong>
+                            </span>
+                            {stuckRefunds > 0 ? (
+                                <span className="dsh-health-kv dsh-health-kv--warn">
+                                    Refund terkunci: <strong>{stuckRefunds} proses</strong>
+                                </span>
+                            ) : null}
+                            {manualAnomalies > 0 ? (
+                                <span className="dsh-health-kv dsh-health-kv--danger">
+                                    Perlu refund manual: <strong>{manualAnomalies} kasus</strong>
+                                </span>
+                            ) : null}
+                        </div>
                     </section>
                 ) : null}
 
-                {/* Baris 3: Reservasi Terbaru (Recent Orders style) */}
-                <section className="adm-card" aria-labelledby="dsh-terbaru">
-                    <div className="adm-card__head">
-                        <div>
-                            <h2 id="dsh-terbaru" className="adm-card__title">Reservasi Terbaru</h2>
-                            <p className="adm-card__sub">Aktivitas pemesanan &amp; pembayaran terkini</p>
-                        </div>
-                        {isLive ? (
-                            <Button variant="secondary" size="sm" href="/admin/pembayaran">
-                                Semua Reservasi
-                            </Button>
-                        ) : null}
-                    </div>
-
-                    {daftarPemesanan.length === 0 ? (
-                        <div className="ui-empty">
-                            <span className="ui-empty__icon" aria-hidden="true">
-                                <Icon name="calendar" size={18} />
-                            </span>
-                            <p className="ui-empty__text">
-                                {isLive ? 'Belum ada pemesanan tercatat.' : 'Belum ada pemesanan pada contoh ini.'}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="dsh__scroll">
-                            <table className="dsh__table">
-                                <caption className="sr-only">
-                                    Daftar pemesanan terbaru pengunjung Bali Mesari Farm.
-                                </caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">KODE</th>
-                                        <th scope="col">PENGUNJUNG</th>
-                                        <th scope="col">PAKET &amp; JADWAL</th>
-                                        <th scope="col" className="num">TAMU</th>
-                                        <th scope="col" className="num">TOTAL</th>
-                                        <th scope="col">STATUS</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {daftarPemesanan.map((p) => {
-                                        if (isLive) {
-                                            const jdw = p.tanggal_kunjungan
-                                                ? `${p.paket} · ${tanggalID(p.tanggal_kunjungan)} (${jamID(p.jam_mulai)})`
-                                                : p.paket;
-                                            return (
-                                                <tr key={p.id_pemesanan}>
-                                                    <td>
-                                                        <Link href={`/admin/pembayaran?q=${encodeURIComponent(p.kode)}`} className="dsh__kode-link">
-                                                            {p.kode}
-                                                        </Link>
-                                                    </td>
-                                                    <td><strong>{p.pengunjung}</strong></td>
-                                                    <td>
-                                                        {jdw}
-                                                        {p.catatan ? (
-                                                            <span className="dsh__catatan">Catatan: {p.catatan}</span>
-                                                        ) : null}
-                                                    </td>
-                                                    <td className="num">{p.jumlah_pengunjung} org</td>
-                                                    <td className="num">{formatTotalRp(p.total_biaya)}</td>
-                                                    <td><BadgeStatus status={p.status} paymentStatus={p.payment_status} /></td>
-                                                </tr>
-                                            );
-                                        }
-
-                                        const u = PENGUNJUNG.find((x) => x.id_pengunjung === p.id_pengunjung);
-                                        return (
-                                            <tr key={p.id_pemesanan}>
-                                                <td>{idTampil(p.id_pemesanan)}</td>
-                                                <td>{u ? u.nama : '[ISI]'}</td>
-                                                <td>{labelJadwalMock(p.id_jadwal)}</td>
-                                                <td className="num">{p.jumlah_pengunjung} org</td>
-                                                <td className="num">Harga menyusul</td>
-                                                <td><BadgeStatus status={p.status} /></td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
+                <footer className="dsh-op__foot">
+                    <span>Bali Mesari Farm · Panel Pengelola v1.0</span>
+                    <span>{isLive ? 'Sistem siap digunakan' : 'Data contoh'}</span>
+                </footer>
             </div>
         </AdminLayout>
     );

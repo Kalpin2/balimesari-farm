@@ -25,6 +25,8 @@ import { tutupMenu } from '../Components/Navigation';
  * Tombol "Keluar" berfungsi sungguhan (route logout tahap 1) — satu-satunya POST
  * di tahap UI, disetujui pemilik.
  */
+const LOGO_SRC = '/images/logo/bmf.png';
+
 const MENU = [
     { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
     { label: 'Paket', href: '/admin/paket', icon: 'package' },
@@ -32,15 +34,18 @@ const MENU = [
     { label: 'Reservasi & Pembayaran', href: '/admin/pembayaran', icon: 'credit-card' },
     { label: 'Tiket', href: '/admin/tiket', icon: 'ticket' },
     { label: 'Laporan', href: '/admin/laporan', icon: 'chart' },
+    { label: 'Tempat Sampah', href: '/admin/tempat-sampah', icon: 'trash', superadminOnly: true },
 ];
 
 function MenuAdmin({ ariaLabel, onKlik }) {
-    const { url } = usePage();
-    const currentPath = String(url || '').split('?')[0];
+    const page = usePage();
+    const currentPath = String(page?.url || '').split('?')[0];
+    const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
+    const items = MENU.filter((item) => !item.superadminOnly || isSuperadmin);
 
     return (
         <nav className="adm__nav" aria-label={ariaLabel}>
-            {MENU.map(({ label, href, icon }) =>
+            {items.map(({ label, href, icon }) =>
                 href ? (
                     <Link
                         key={label}
@@ -90,8 +95,11 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
             <div className="adm" data-8b-section="admin">
                 <aside className="adm__side">
                     <Link className="adm__brand" href="/admin/dashboard">
-                        <Logo height={36} />
-                        <span className="adm__brand-txt">Bali Mesari Farm</span>
+                        <Logo src={LOGO_SRC} height={38} />
+                        <span className="adm__brand-copy">
+                            <span className="adm__brand-txt">Bali Mesari Farm</span>
+                            <span className="adm__brand-sub">Panel Pengelola</span>
+                        </span>
                     </Link>
 
                     <MenuAdmin ariaLabel="Navigasi admin" />
@@ -105,7 +113,7 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
                                 href="/admin/dashboard"
                                 aria-label="Bali Mesari Farm — Dashboard Admin"
                             >
-                                <Logo height={28} />
+                                <Logo src={LOGO_SRC} height={32} />
                             </Link>
                             <p className="adm__crumb" aria-label="Lokasi halaman">
                                 <span className="adm__crumb-root">Panel Pengelola</span>

@@ -31,8 +31,8 @@
                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                             <tr>
                                                 <td>
-                                                    <span style="font-size:12px;color:#5A6B60;display:block;">Nomor Tiket</span>
-                                                    <strong style="font-size:20px;color:#1B6B33;letter-spacing:0.5px;">{{ $nomorTiket }}</strong>
+                                                    <span style="font-size:12px;color:#5A6B60;display:block;">Kode Booking &amp; E-Tiket</span>
+                                                    <strong style="font-size:20px;color:#1B6B33;letter-spacing:0.5px;">{{ $kodeBooking }}</strong>
                                                 </td>
                                                 <td align="right" valign="middle">
                                                     <span style="display:inline-block;background-color:#E4F2E8;color:#1B6B33;border:1px solid #A7D4B5;font-size:11px;font-weight:700;letter-spacing:0.6px;padding:4px 10px;border-radius:999px;">
@@ -46,10 +46,6 @@
                                 <tr>
                                     <td style="padding:12px 16px;">
                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.55;">
-                                            <tr>
-                                                <td style="padding:4px 0;color:#5A6B60;">Kode Booking</td>
-                                                <td align="right" style="padding:4px 0;font-weight:700;color:#1C2A21;">{{ $kodeBooking }}</td>
-                                            </tr>
                                             <tr>
                                                 <td style="padding:4px 0;color:#5A6B60;">Nama Pemesan</td>
                                                 <td align="right" style="padding:4px 0;font-weight:600;color:#1C2A21;">{{ $namaPemesan }}</td>

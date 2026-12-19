@@ -106,17 +106,43 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                     tiket: data.tiket || null,
                 });
             } else if (status === 422) {
+                const title = data.status === 'salah_tanggal'
+                    ? 'Tanggal Kunjungan Tidak Sesuai'
+                    : data.status === 'refund_requested'
+                        ? 'Tiket Sedang Proses Refund'
+                        : 'Tiket Dibatalkan / Tidak Valid';
                 setScanResult({
                     tone: 'danger',
-                    title: 'Tiket Dibatalkan / Tidak Valid',
+                    title,
                     message: data.message || err.message || 'Tiket ini sudah dibatalkan / di-refund.',
                     tiket: data.tiket || null,
                 });
-            } else {
+            } else if (status === 419) {
+                setScanResult({
+                    tone: 'warn',
+                    title: 'Halaman Perlu Dimuat Ulang',
+                    message: data.message || 'Halaman terlalu lama dibuka, silakan muat ulang lalu coba check-in kembali.',
+                    tiket: null,
+                });
+            } else if (status === 403) {
+                setScanResult({
+                    tone: 'danger',
+                    title: 'Akses Ditolak',
+                    message: data.message || 'Anda tidak memiliki izin untuk memproses check-in. Silakan masuk ulang sebagai admin.',
+                    tiket: null,
+                });
+            } else if (status === 404) {
                 setScanResult({
                     tone: 'danger',
                     title: 'E-Tiket Tidak Ditemukan',
                     message: data.message || err.message || 'E-tiket tidak ditemukan.',
+                    tiket: null,
+                });
+            } else {
+                setScanResult({
+                    tone: 'danger',
+                    title: 'Gangguan Koneksi Sementara',
+                    message: data.message || err.message || 'Gagal memeriksa tiket karena koneksi terganggu. Silakan coba lagi.',
                     tiket: null,
                 });
             }
@@ -249,6 +275,30 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
         if (!file) return;
         setCameraError(null);
 
+        const maxBytes = 5 * 1024 * 1024;
+        if (!String(file.type || '').startsWith('image/')) {
+            setScanResult({
+                tone: 'danger',
+                title: 'Format Berkas Tidak Didukung',
+                message: 'Pilih berkas gambar (PNG, JPG, atau WebP) yang berisi kode QR e-tiket.',
+                tiket: null,
+            });
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+        }
+        if (file.size === 0 || file.size > maxBytes) {
+            setScanResult({
+                tone: 'danger',
+                title: 'Ukuran Gambar Tidak Sesuai',
+                message: file.size === 0
+                    ? 'Berkas gambar kosong atau rusak.'
+                    : 'Ukuran gambar maksimal 5 MB. Kompres atau unggah tangkapan layar QR yang lebih ringan.',
+                tiket: null,
+            });
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+        }
+
         try {
             await stopScanner();
             const tempScanner = new Html5Qrcode(READER_ID);
@@ -351,8 +401,8 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         {scanResult.tiket ? (
                             <dl className="qrc-result__dl">
                                 <div>
-                                    <dt>Nomor Tiket</dt>
-                                    <dd>{scanResult.tiket.nomor_tiket} ({scanResult.tiket.kode})</dd>
+                                    <dt>Kode Booking &amp; E-Tiket</dt>
+                                    <dd>{scanResult.tiket.kode || scanResult.tiket.nomor_tiket}</dd>
                                 </div>
                                 <div>
                                     <dt>Pengunjung</dt>
@@ -425,7 +475,7 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                     <form onSubmit={handleManualSubmit} className="qrc-manual">
                         <div className="ui-field">
                             <label htmlFor="qrc-manual-input" className="ui-field__label">
-                                Nomor Tiket / Kode Booking / Token QR
+                                Kode Booking / E-Tiket
                             </label>
                             <input
                                 ref={manualInputRef}
@@ -434,7 +484,7 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                                 className="ui-field__control"
                                 value={manualInput}
                                 onChange={(e) => setManualInput(e.target.value)}
-                                placeholder="Contoh: TKT-0029 atau BMF-029"
+                                placeholder="Contoh: BMF48291736 (kode lama juga didukung)"
                                 autoComplete="off"
                                 spellCheck={false}
                                 required
