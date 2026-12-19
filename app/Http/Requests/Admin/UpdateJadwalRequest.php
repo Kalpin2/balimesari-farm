@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateJadwalRequest extends FormRequest
 {
@@ -22,7 +23,11 @@ class UpdateJadwalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id_paket' => ['required', 'integer', 'exists:paket_wisata,id_paket'],
+            'id_paket' => [
+                'required',
+                'integer',
+                Rule::exists('paket_wisata', 'id_paket')->whereNull('deleted_at'),
+            ],
             'tanggal' => ['required', 'date_format:Y-m-d'],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
@@ -34,7 +39,7 @@ class UpdateJadwalRequest extends FormRequest
     {
         return [
             'id_paket.required' => 'Paket wisata wajib dipilih.',
-            'id_paket.exists' => 'Paket wisata tidak ditemukan.',
+            'id_paket.exists' => 'Paket wisata tidak ditemukan atau berada di Tempat Sampah.',
             'tanggal.required' => 'Tanggal sesi wajib diisi.',
             'jam_selesai.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
             'kuota.required' => 'Kuota wajib diisi.',

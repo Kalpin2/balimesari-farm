@@ -71,7 +71,7 @@ class SeoService
             ],
             [
                 'q' => 'Bagaimana cara membayar?',
-                'a' => 'Setelah data reservasi dikirim, pilih metode pembayaran (Transfer Bank, QRIS, atau Bayar di Lokasi) dan unggah bukti transaksi. Admin memeriksa lalu memverifikasi pembayaran Anda.',
+                'a' => 'Setelah data reservasi dikirim, selesaikan pembayaran secara online melalui Midtrans (QRIS, virtual account, atau e-wallet). Setelah pembayaran diterima, e-tiket kode QR langsung terbit otomatis.',
             ],
             [
                 'q' => 'Apa itu e-tiket dan kapan saya terima?',
@@ -476,7 +476,7 @@ class SeoService
         $title = $label.' — Bali Mesari Farm';
         $description = $isPrivasi
             ? 'Kebijakan privasi pengelolaan data pengunjung, bukti pembayaran, dan ulasan terverifikasi pada sistem reservasi Bali Mesari Farm.'
-            : 'Syarat dan ketentuan pemesanan, kuota sesi, verifikasi pembayaran manual, e-tiket, dan pembatalan kunjungan Bali Mesari Farm.';
+            : 'Syarat dan ketentuan pemesanan, kuota sesi, pembayaran online otomatis, e-tiket, dan pembatalan kunjungan Bali Mesari Farm.';
 
         return $this->payload(
             title: $title,
@@ -540,7 +540,7 @@ class SeoService
             return $this->forNoIndex(
                 $request,
                 'Pembayaran Reservasi — Bali Mesari Farm',
-                'Halaman unggah bukti dan konfirmasi pembayaran reservasi Bali Mesari Farm.'
+                'Halaman pembayaran online reservasi kunjungan Bali Mesari Farm.'
             );
         }
 

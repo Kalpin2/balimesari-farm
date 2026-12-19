@@ -46,6 +46,8 @@ RUN { \
         echo "post_max_size=25M"; \
         echo "memory_limit=256M"; \
         echo "date.timezone=Asia/Makassar"; \
+        echo "expose_php=Off"; \
+        echo "display_errors=Off"; \
     } > /usr/local/etc/php/conf.d/99-bmf-prod.ini
 
 WORKDIR /var/www/html

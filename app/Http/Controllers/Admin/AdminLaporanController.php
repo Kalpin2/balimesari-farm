@@ -22,7 +22,7 @@ class AdminLaporanController extends Controller
             return '';
         }
 
-        if (preg_match('/^[\s\x00-\x1F]*[=+\-@]|^[\t\r\n]/', $str) === 1) {
+        if (preg_match('/^[\s\x00-\x1F]*[=+\-@|]|^[\t\r\n]/u', $str) === 1) {
             return "'".$str;
         }
 
@@ -32,11 +32,12 @@ class AdminLaporanController extends Controller
     public function index(Request $request): Response
     {
         $daftarPeriode = DB::table('pemesanan')
+            ->whereNull('deleted_at')
             ->whereNotNull('tanggal_pemesanan')
             ->selectRaw('DISTINCT SUBSTR(tanggal_pemesanan, 1, 7) as ym')
             ->orderByDesc('ym')
             ->pluck('ym')
-            ->filter(fn ($ym): bool => is_string($ym) && preg_match('/^\d{4}-\d{2}$/', $ym) === 1)
+            ->filter(fn ($ym): bool => is_string($ym) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $ym) === 1)
             ->values()
             ->all();
 
@@ -46,6 +47,7 @@ class AdminLaporanController extends Controller
         }
 
         $daftarTahun = DB::table('pemesanan')
+            ->whereNull('deleted_at')
             ->whereNotNull('tanggal_pemesanan')
             ->selectRaw('DISTINCT SUBSTR(tanggal_pemesanan, 1, 4) as yr')
             ->orderByDesc('yr')
@@ -74,7 +76,11 @@ class AdminLaporanController extends Controller
 
         // P2: Scope filtering & aggregation directly in SQL.
         $baseQuery = DB::table('pemesanan')
-            ->leftJoin('pembayaran', 'pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan');
+            ->leftJoin('pembayaran', function ($join): void {
+                $join->on('pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+                    ->whereNull('pembayaran.deleted_at');
+            })
+            ->whereNull('pemesanan.deleted_at');
 
         if ($mode === 'bulanan') {
             $start = Carbon::createFromFormat('Y-m-d', "{$tahunAktif}-01-01")->startOfDay()->toDateTimeString();
@@ -111,7 +117,7 @@ class AdminLaporanController extends Controller
             $bucketExpr = "CASE WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '07' THEN 'w1' WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '14' THEN 'w2' WHEN SUBSTR(pemesanan.tanggal_pemesanan, 9, 2) <= '21' THEN 'w3' ELSE 'w4' END";
         }
 
-        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN pemesanan.total_biaya ELSE 0 END), 0)";
+        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN CASE WHEN pembayaran.status = 'partially_refunded' THEN CASE WHEN (pemesanan.total_biaya - COALESCE(pembayaran.refund_amount, 0)) > 0 THEN (pemesanan.total_biaya - COALESCE(pembayaran.refund_amount, 0)) ELSE 0 END ELSE pemesanan.total_biaya END ELSE 0 END), 0)";
 
         $seriesRows = (clone $baseQuery)
             ->selectRaw("{$bucketExpr} as bucket, COUNT(*) as n, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
@@ -142,8 +148,8 @@ class AdminLaporanController extends Controller
         $rekapPaket = (clone $baseQuery)
             ->leftJoin('jadwal', 'jadwal.id_jadwal', '=', 'pemesanan.id_jadwal')
             ->leftJoin('paket_wisata', 'paket_wisata.id_paket', '=', 'jadwal.id_paket')
-            ->selectRaw("COALESCE(paket_wisata.id_paket, 0) as id_paket, COALESCE(paket_wisata.nama_paket, '[ISI]') as nama_paket, COUNT(*) as reservasi, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
-            ->groupByRaw("COALESCE(paket_wisata.id_paket, 0), COALESCE(paket_wisata.nama_paket, '[ISI]')")
+            ->selectRaw("COALESCE(paket_wisata.id_paket, 0) as id_paket, COALESCE(NULLIF(pemesanan.nama_paket_snapshot, ''), paket_wisata.nama_paket, '-') as nama_paket, COUNT(*) as reservasi, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
+            ->groupByRaw("COALESCE(paket_wisata.id_paket, 0), COALESCE(NULLIF(pemesanan.nama_paket_snapshot, ''), paket_wisata.nama_paket, '-')")
             ->orderByDesc('reservasi')
             ->orderByDesc('pengunjung')
             ->get()
@@ -187,13 +193,13 @@ class AdminLaporanController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $periode = trim((string) $request->query('periode', ''));
-        $validPeriode = preg_match('/^\d{4}-\d{2}$/', $periode) === 1 ? $periode : null;
+        $validPeriode = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode) === 1 ? $periode : null;
 
         $tahun = trim((string) $request->query('tahun', ''));
         $validTahun = preg_match('/^\d{4}$/', $tahun) === 1 ? $tahun : null;
 
         $query = Pemesanan::query()
-            ->with(['pengunjung', 'jadwal.paketWisata'])
+            ->with(['pengunjung', 'jadwal.paketWisataWithTrashed'])
             ->orderByDesc('tanggal_pemesanan');
 
         if ($validPeriode !== null) {
@@ -223,16 +229,13 @@ class AdminLaporanController extends Controller
 
             // P2: Stream rows in bounded chunks instead of loading the entire table into RAM.
             foreach ($query->lazyByIdDesc(200, 'id_pemesanan') as $row) {
-                $jadwal = $row->jadwal;
-                $paket = $jadwal?->paketWisata;
-
                 fputcsv($out, array_map([self::class, 'sanitizeCsvCell'], [
                     $row->kode_booking,
                     (string) $row->tanggal_pemesanan,
-                    $row->pengunjung?->nama ?? '',
-                    $row->pengunjung?->email ?? '',
-                    $paket?->nama_paket ?? '',
-                    $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
+                    $row->snapshotNamaPengunjung(),
+                    $row->snapshotEmail(),
+                    $row->snapshotNamaPaket(),
+                    $row->snapshotTanggalKunjungan(),
                     (int) $row->jumlah_pengunjung,
                     (string) $row->total_biaya,
                     $row->status,
@@ -242,6 +245,7 @@ class AdminLaporanController extends Controller
             fclose($out);
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

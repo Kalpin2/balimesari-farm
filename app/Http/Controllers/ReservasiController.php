@@ -9,6 +9,7 @@ use App\Models\Pemesanan;
 use App\Models\Pengunjung;
 use App\Services\EmailNotificationService;
 use App\Services\SeoService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -88,6 +89,8 @@ class ReservasiController extends Controller
             $jumlah = max(1, $selectedJadwal['sisa_kuota']);
         }
 
+        $nowWita = now()->timezone('Asia/Makassar');
+
         return Inertia::render('Reservasi', [
             'paketList' => $paketList,
             'jadwalList' => $jadwalList,
@@ -95,6 +98,10 @@ class ReservasiController extends Controller
                 'id_paket' => $selectedPaket['id_paket'] ?? null,
                 'id_jadwal' => $selectedJadwal['id_jadwal'] ?? null,
                 'jumlah' => $jumlah,
+            ],
+            'serverTimeWita' => [
+                'today' => $nowWita->toDateString(),
+                'time' => $nowWita->format('H:i:s'),
             ],
             'submissionToken' => (string) Str::uuid(),
             'seo' => $this->seo->forReservasi($request),
@@ -119,9 +126,9 @@ class ReservasiController extends Controller
         $hash = hash('sha256', $effectiveKey);
         $idemCacheKey = "reservasi:idem:{$hash}";
         $sessionId = (string) $request->session()->getId();
-        $existingEntry = Cache::get($idemCacheKey);
+        $existingEntry = $this->resolveReusableIdempotencyEntry($idemCacheKey);
 
-        if (is_array($existingEntry) && is_string($existingEntry['kode'] ?? null) && $existingEntry['kode'] !== '') {
+        if ($existingEntry !== null) {
             if (($existingEntry['session'] ?? null) === $sessionId && $sessionId !== '') {
                 $this->rememberVerifiedBooking($request, $existingEntry['kode']);
             }
@@ -133,21 +140,27 @@ class ReservasiController extends Controller
 
         $createdPemesanan = null;
         $ownerSession = $sessionId;
-        $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl, $sessionId, &$createdPemesanan, &$ownerSession): string {
-            $cachedEntry = Cache::get($idemCacheKey);
-            if (is_array($cachedEntry) && is_string($cachedEntry['kode'] ?? null) && $cachedEntry['kode'] !== '') {
-                $ownerSession = (string) ($cachedEntry['session'] ?? '');
+        try {
+            $kodeBooking = Cache::lock("reservasi:lock:{$hash}", 10)->block(5, function () use ($idemCacheKey, $validated, $ttl, $sessionId, &$createdPemesanan, &$ownerSession): string {
+                $cachedEntry = $this->resolveReusableIdempotencyEntry($idemCacheKey);
+                if ($cachedEntry !== null) {
+                    $ownerSession = (string) ($cachedEntry['session'] ?? '');
 
-                return $cachedEntry['kode'];
-            }
+                    return $cachedEntry['kode'];
+                }
 
-            $pemesanan = $this->createReservationTransaction($validated);
-            $createdPemesanan = $pemesanan;
-            $kode = $pemesanan->kode_booking;
-            Cache::put($idemCacheKey, ['kode' => $kode, 'session' => $sessionId], $ttl);
+                $pemesanan = $this->createReservationTransaction($validated);
+                $createdPemesanan = $pemesanan;
+                $kode = $pemesanan->kode_booking;
+                Cache::put($idemCacheKey, ['kode' => $kode, 'session' => $sessionId], $ttl);
 
-            return $kode;
-        });
+                return $kode;
+            });
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'id_jadwal' => 'Permintaan Anda sedang diproses. Silakan tunggu beberapa detik lalu coba lagi.',
+            ]);
+        }
 
         if ($createdPemesanan instanceof Pemesanan) {
             $this->emailNotifications->sendReservasiDibuat($createdPemesanan);
@@ -171,6 +184,38 @@ class ReservasiController extends Controller
         }
     }
 
+    /**
+     * @return array{kode: string, session: string}|null
+     */
+    private function resolveReusableIdempotencyEntry(string $idemCacheKey): ?array
+    {
+        $entry = Cache::get($idemCacheKey);
+        if (! is_array($entry) || ! is_string($entry['kode'] ?? null) || $entry['kode'] === '') {
+            return null;
+        }
+
+        $existing = Pemesanan::withTrashed()
+            ->with('pembayaran')
+            ->where('kode_booking', $entry['kode'])
+            ->first();
+
+        if (
+            ! $existing
+            || $existing->trashed()
+            || $existing->status === 'batal'
+            || in_array($existing->pembayaran?->status, ['expired', 'cancelled', 'ditolak'], true)
+        ) {
+            Cache::forget($idemCacheKey);
+
+            return null;
+        }
+
+        return [
+            'kode' => $entry['kode'],
+            'session' => (string) ($entry['session'] ?? ''),
+        ];
+    }
+
     private function createReservationTransaction(array $validated): Pemesanan
     {
         $idJadwal = (int) $validated['id_jadwal'];
@@ -182,17 +227,33 @@ class ReservasiController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (! $jadwal || substr((string) $jadwal->tanggal, 0, 10) < now()->toDateString()) {
+            if (! $jadwal || $jadwal->isSudahLewat()) {
                 throw ValidationException::withMessages([
                     'id_jadwal' => 'Jadwal kunjungan sudah lewat atau tidak tersedia.',
                 ]);
             }
 
-            $paket = $jadwal->paketWisata;
+            // Exclude soft-deleted packages explicitly and lock package row during price verification.
+            $paket = PaketWisata::query()
+                ->where('id_paket', $jadwal->id_paket)
+                ->lockForUpdate()
+                ->first();
+
             if (! $paket || ! $paket->status_aktif) {
                 throw ValidationException::withMessages([
-                    'id_jadwal' => 'Paket wisata untuk jadwal ini sedang tidak aktif.',
+                    'id_jadwal' => 'Paket wisata untuk jadwal ini sedang tidak aktif atau tidak tersedia.',
                 ]);
+            }
+
+            $totalBiaya = round(((float) $paket->harga) * $jumlah, 2);
+
+            if (array_key_exists('expected_total', $validated) && $validated['expected_total'] !== null) {
+                $expectedTotal = round((float) $validated['expected_total'], 2);
+                if (abs($expectedTotal - $totalBiaya) > 0.01) {
+                    throw ValidationException::withMessages([
+                        'harga' => 'Harga paket baru saja diperbarui menjadi Rp '.number_format($totalBiaya, 0, ',', '.').'. Silakan periksa kembali rincian total Anda sebelum melanjutkan.',
+                    ]);
+                }
             }
 
             if ((int) $jadwal->sisa_kuota < $jumlah) {
@@ -213,23 +274,31 @@ class ReservasiController extends Controller
             }
 
             // S10: Never overwrite existing visitor profile from an unauthenticated reservation.
+            $instansi = ($validated['instansi'] ?? '') !== '' ? $validated['instansi'] : null;
             $pengunjung = Pengunjung::firstOrCreate(
                 ['email' => $validated['email']],
                 [
                     'nama' => $validated['nama'],
                     'no_hp' => $validated['no_hp'],
-                    'instansi' => ($validated['instansi'] ?? '') !== '' ? $validated['instansi'] : null,
+                    'instansi' => $instansi,
                 ]
             );
-
-            $totalBiaya = round(((float) $paket->harga) * $jumlah, 2);
 
             return Pemesanan::create([
                 'id_pengunjung' => $pengunjung->id_pengunjung,
                 'id_jadwal' => $jadwal->id_jadwal,
-                'tanggal_pemesanan' => now(),
+                'tanggal_pemesanan' => now()->timezone('Asia/Makassar'),
                 'jumlah_pengunjung' => $jumlah,
                 'total_biaya' => $totalBiaya,
+                'nama_paket_snapshot' => (string) $paket->nama_paket,
+                'harga_satuan_snapshot' => (float) $paket->harga,
+                'tanggal_kunjungan_snapshot' => substr((string) $jadwal->tanggal, 0, 10),
+                'jam_mulai_snapshot' => $jadwal->jam_mulai,
+                'jam_selesai_snapshot' => $jadwal->jam_selesai,
+                'nama_pengunjung_snapshot' => (string) $validated['nama'],
+                'email_snapshot' => (string) $validated['email'],
+                'no_hp_snapshot' => (string) $validated['no_hp'],
+                'instansi_snapshot' => $instansi,
                 'catatan' => ($validated['catatan'] ?? '') !== '' ? $validated['catatan'] : null,
                 'status' => 'menunggu',
             ]);

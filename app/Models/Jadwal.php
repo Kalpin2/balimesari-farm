@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Jadwal extends Model
 {
+    use SoftDeletes;
     protected $table = 'jadwal';
 
     protected $primaryKey = 'id_jadwal';
@@ -28,6 +30,11 @@ class Jadwal extends Model
         return $this->belongsTo(PaketWisata::class, 'id_paket', 'id_paket');
     }
 
+    public function paketWisataWithTrashed()
+    {
+        return $this->belongsTo(PaketWisata::class, 'id_paket', 'id_paket')->withTrashed();
+    }
+
     public function pemesanan()
     {
         return $this->hasMany(Pemesanan::class, 'id_jadwal', 'id_jadwal');
@@ -35,7 +42,38 @@ class Jadwal extends Model
 
     public function scopeMendatang(Builder $query): Builder
     {
-        return $query->where('tanggal', '>=', now()->toDateString());
+        $nowWita = now()->timezone('Asia/Makassar');
+        $today = $nowWita->toDateString();
+        $nowTime = $nowWita->format('H:i:s');
+
+        return $query->where(function (Builder $q) use ($today, $nowTime): void {
+            $q->where('tanggal', '>', $today)
+                ->orWhere(function (Builder $todayQuery) use ($today, $nowTime): void {
+                    $todayQuery->where('tanggal', $today)
+                        ->where('jam_mulai', '>', $nowTime);
+                });
+        });
+    }
+
+    public function isSudahLewat(): bool
+    {
+        $nowWita = now()->timezone('Asia/Makassar');
+        $tanggal = substr((string) $this->tanggal, 0, 10);
+        $today = $nowWita->toDateString();
+
+        if ($tanggal < $today) {
+            return true;
+        }
+
+        if ($tanggal === $today) {
+            $jamMulai = strlen((string) $this->jam_mulai) === 5
+                ? ((string) $this->jam_mulai).':00'
+                : (string) $this->jam_mulai;
+
+            return $jamMulai <= $nowWita->format('H:i:s');
+        }
+
+        return false;
     }
 
     public function formattedJamMulai(): string

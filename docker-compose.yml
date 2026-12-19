@@ -9,6 +9,7 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
+    image: bmf-php:local
     container_name: bmf-app
     restart: unless-stopped
     mem_limit: 512m
@@ -38,6 +39,58 @@ services:
       retries: 10
       start_period: 20s
 
+  queue:
+    image: bmf-php:local
+    container_name: bmf-queue
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *default-logging
+    working_dir: /var/www/html
+    entrypoint: []
+    command: ["php", "artisan", "queue:work", "--tries=3", "--sleep=3", "--timeout=60", "--max-time=3600"]
+    environment:
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-bali_mesari}
+      DB_USERNAME: ${DB_USERNAME:-mesari}
+      DB_PASSWORD: ${DB_PASSWORD:-balimesari123}
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  scheduler:
+    image: bmf-php:local
+    container_name: bmf-scheduler
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *default-logging
+    working_dir: /var/www/html
+    entrypoint: []
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-bali_mesari}
+      DB_USERNAME: ${DB_USERNAME:-mesari}
+      DB_PASSWORD: ${DB_PASSWORD:-balimesari123}
+      TZ: ${APP_TIMEZONE:-Asia/Makassar}
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
   vite:
     image: node:22-alpine
     container_name: bmf-vite
@@ -47,7 +100,7 @@ services:
     logging: *default-logging
     working_dir: /var/www/html
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     environment:
       NODE_OPTIONS: "--max-old-space-size=512"
       VITE_HOST: 0.0.0.0
@@ -84,7 +137,7 @@ services:
     mem_limit: 512m
     logging: *default-logging
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     command:
       - --performance-schema=OFF
       - --innodb-buffer-pool-size=64M
@@ -117,7 +170,7 @@ services:
     mem_limit: 256m
     logging: *default-logging
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       PMA_HOST: db
       PMA_PORT: 3306

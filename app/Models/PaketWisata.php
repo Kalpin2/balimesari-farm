@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class PaketWisata extends Model
 {
+    use SoftDeletes;
     public const SLUG_MAP = [
         'Wisata Anggur' => 'kebun-anggur',
         'Wisata Sayur' => 'kebun-sayur',

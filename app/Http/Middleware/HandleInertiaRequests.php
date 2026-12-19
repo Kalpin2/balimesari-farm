@@ -26,6 +26,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
             ],
             'bmf' => fn () => config('bmf'),
             'demo' => function () use ($request): ?array {
@@ -36,9 +37,6 @@ class HandleInertiaRequests extends Middleware
                 if (! $isDemoAllowed) {
                     return null;
                 }
-
-                $demoAdminUser = (string) config('app.demo_admin.username', '');
-                $demoAdminPass = (string) config('app.demo_admin.password', '');
 
                 return [
                     'enabled' => true,
@@ -58,12 +56,8 @@ class HandleInertiaRequests extends Middleware
                         'catatan' => 'Kunjungan keluarga, ingin ikut tur kebun anggur dan edukasi anak.',
                         'jumlah' => '2',
                     ],
-                    'admin' => ($request->routeIs('login') && $demoAdminUser !== '' && $demoAdminPass !== '')
-                        ? [
-                            'username' => $demoAdminUser,
-                            'password' => $demoAdminPass,
-                        ]
-                        : null,
+                    // SEC-06: Never expose admin credentials/passwords in Inertia props on any environment.
+                    'admin' => null,
                 ];
             },
             'seo' => fn () => $this->seo->forDefault($request),

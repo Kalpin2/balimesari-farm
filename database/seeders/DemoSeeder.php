@@ -140,11 +140,11 @@ class DemoSeeder extends Seeder
             }
 
             if ($item['tiket_status'] !== null) {
-                $nomorTiket = sprintf('TKT-%04d', $pemesanan->id_pemesanan);
+                $unifiedCode = $pemesanan->kode_booking;
                 Tiket::create([
                     'id_pemesanan' => $pemesanan->id_pemesanan,
-                    'nomor_tiket' => $nomorTiket,
-                    'kode_qr' => hash('sha256', 'BMF-DEMO-'.$nomorTiket),
+                    'nomor_tiket' => $unifiedCode,
+                    'kode_qr' => $unifiedCode,
                     'status' => $item['tiket_status'],
                 ]);
 
@@ -154,7 +154,7 @@ class DemoSeeder extends Seeder
                         'id_admin' => null,
                         'jenis' => 'ulasan_pengunjung',
                         'isi_pesan' => json_encode([
-                            'nomor_tiket' => $nomorTiket,
+                            'nomor_tiket' => $unifiedCode,
                             'nama' => $pengunjung->nama,
                             'paket' => $jadwal->paketWisata?->nama_paket ?? 'Wisata Kebun',
                             'rating' => $item['ulasan']['rating'],

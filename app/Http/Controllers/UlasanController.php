@@ -20,7 +20,8 @@ class UlasanController extends Controller
     {
         $sessionLookup = (array) $request->session()->get('ulasan_lookup', []);
         $kodeQuery = strtoupper(trim((string) ($request->query('kode') ?: ($sessionLookup['kode'] ?? ''))));
-        $emailQuery = strtolower(trim((string) ($request->query('email') ?: ($sessionLookup['email'] ?? ''))));
+        // SEC-09 / P2-11: Never accept or reflect visitor email from URL query string.
+        $emailQuery = strtolower(trim((string) ($sessionLookup['email'] ?? '')));
 
         $tiketVerif = null;
         $sudahDiulas = false;
@@ -28,11 +29,9 @@ class UlasanController extends Controller
 
         if ($kodeQuery !== '' && $emailQuery !== '') {
             $pemesanan = $this->findPemesananByKodeOrTiket($kodeQuery);
-            if ($pemesanan && strtolower((string) $pemesanan->pengunjung?->email) === $emailQuery) {
-                $tiket = $pemesanan->tiket->first();
+            if ($pemesanan && hash_equals(strtolower($pemesanan->snapshotEmail()), $emailQuery)) {
+                $tiket = $pemesanan->tiket->first(fn ($t) => ! $t->trashed());
                 if ($tiket) {
-                    $jadwal = $pemesanan->jadwal;
-                    $paket = $jadwal?->paketWisata;
                     $sudahDiulas = LogNotifikasi::query()
                         ->where('id_pemesanan', $pemesanan->id_pemesanan)
                         ->where('jenis', 'ulasan_pengunjung')
@@ -41,9 +40,9 @@ class UlasanController extends Controller
                     $tiketVerif = [
                         'nomor_tiket' => $tiket->nomor_tiket,
                         'kode_booking' => $pemesanan->kode_booking,
-                        'pemesan' => $pemesanan->pengunjung?->nama ?? '',
-                        'paket' => $paket?->nama_paket ?? '',
-                        'tanggal' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
+                        'pemesan' => $pemesanan->snapshotNamaPengunjung(),
+                        'paket' => $pemesanan->snapshotNamaPaket(),
+                        'tanggal' => $pemesanan->snapshotTanggalKunjungan(),
                         'status' => $tiket->status,
                     ];
                 } else {
@@ -90,13 +89,13 @@ class UlasanController extends Controller
         DB::transaction(function () use ($validated): void {
             $pemesanan = $this->findPemesananByKodeOrTiket($validated['kode'], true);
 
-            if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $validated['email']) {
+            if (! $pemesanan || ! hash_equals(strtolower($pemesanan->snapshotEmail()), $validated['email'])) {
                 throw ValidationException::withMessages([
                     'kode' => 'Nomor tiket atau email pemesan tidak ditemukan.',
                 ]);
             }
 
-            $tiket = $pemesanan->tiket->first();
+            $tiket = $pemesanan->tiket->first(fn ($t) => ! $t->trashed());
             if ($pemesanan->status !== 'lunas' || ! $tiket || $tiket->status !== 'digunakan') {
                 throw ValidationException::withMessages([
                     'kode' => 'Ulasan hanya dapat dikirim setelah kunjungan selesai dan tiket berstatus digunakan.',
@@ -115,13 +114,10 @@ class UlasanController extends Controller
                 ]);
             }
 
-            $jadwal = $pemesanan->jadwal;
-            $paket = $jadwal?->paketWisata;
-
             $payload = [
                 'nomor_tiket' => $tiket->nomor_tiket,
-                'nama' => $pemesanan->pengunjung?->nama ?? 'Pengunjung',
-                'paket' => $paket?->nama_paket ?? 'Bali Mesari Farm',
+                'nama' => $pemesanan->snapshotNamaPengunjung() ?: 'Pengunjung',
+                'paket' => $pemesanan->snapshotNamaPaket() ?: 'Bali Mesari Farm',
                 'rating' => (int) $validated['rating'],
                 'komentar' => $validated['komentar'],
             ];
@@ -146,24 +142,11 @@ class UlasanController extends Controller
 
     private function findPemesananByKodeOrTiket(string $kode, bool $lock = false): ?Pemesanan
     {
-        $idPemesanan = Pemesanan::parseKodeBooking($kode);
-        if (! $idPemesanan) {
-            $tiketRow = Tiket::query()->where('nomor_tiket', $kode)->first();
-            $idPemesanan = $tiketRow?->id_pemesanan;
-        }
-
-        if (! $idPemesanan) {
-            return null;
-        }
-
-        $query = Pemesanan::query()
-            ->with(['pengunjung', 'jadwal.paketWisata', 'tiket'])
-            ->where('id_pemesanan', $idPemesanan);
-
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        return $query->first();
+        return Pemesanan::findByAnyCode(
+            $kode,
+            false,
+            ['pengunjung', 'jadwal.paketWisataWithTrashed', 'tiket'],
+            $lock
+        );
     }
 }

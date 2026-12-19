@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
+use App\Models\Tiket;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class AdminDashboardController extends Controller
 {
@@ -50,6 +55,36 @@ class AdminDashboardController extends Controller
             ->where('status', 'refund_requested')
             ->count();
 
+        $refundProcessing = Pembayaran::query()
+            ->where('status', 'refund_processing')
+            ->count();
+
+        $anomaliRefundManual = DB::table('log_notifikasi')
+            ->where('jenis', 'webhook_anomali_pembayaran')
+            ->whereNotNull('id_pemesanan')
+            ->distinct()
+            ->count('id_pemesanan');
+
+        $tiketSiapCheckin = Tiket::query()
+            ->where('status', 'aktif')
+            ->whereHas('pemesanan', fn ($q) => $q->where('status', 'lunas'))
+            ->count();
+
+        $pendingJobs = Schema::hasTable('jobs') ? (int) DB::table('jobs')->count() : 0;
+        $failedJobs = Schema::hasTable('failed_jobs') ? (int) DB::table('failed_jobs')->count() : 0;
+        $heartbeatRaw = Cache::get('bmf:scheduler:last_heartbeat');
+        $heartbeatAt = is_string($heartbeatRaw) && $heartbeatRaw !== '' ? $heartbeatRaw : null;
+        $schedulerHealthy = false;
+        if ($heartbeatAt !== null) {
+            try {
+                $schedulerHealthy = Carbon::parse($heartbeatAt)
+                    ->timezone('Asia/Makassar')
+                    ->gt(now()->timezone('Asia/Makassar')->subMinutes(3));
+            } catch (Throwable) {
+                $schedulerHealthy = false;
+            }
+        }
+
         // Build 6-month revenue & booking trend buckets
         $trendMap = [];
         for ($i = 5; $i >= 0; $i--) {
@@ -74,11 +109,16 @@ class AdminDashboardController extends Controller
         }
 
         // P2: Aggregate 6-month trend & monthly KPIs directly in SQL (max 6 rows returned).
+        // Subtract refund_amount for partially_refunded using dialect-safe CASE (SQLite + MySQL).
         $sixMonthsStart = $now->copy()->startOfMonth()->subMonths(5)->startOfDay()->toDateTimeString();
-        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN pemesanan.total_biaya ELSE 0 END), 0)";
+        $netRevExpr = "COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN CASE WHEN pembayaran.status = 'partially_refunded' THEN CASE WHEN (pemesanan.total_biaya - COALESCE(pembayaran.refund_amount, 0)) > 0 THEN (pemesanan.total_biaya - COALESCE(pembayaran.refund_amount, 0)) ELSE 0 END ELSE pemesanan.total_biaya END ELSE 0 END), 0)";
 
         $monthlyRows = DB::table('pemesanan')
-            ->leftJoin('pembayaran', 'pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+            ->leftJoin('pembayaran', function ($join): void {
+                $join->on('pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+                    ->whereNull('pembayaran.deleted_at');
+            })
+            ->whereNull('pemesanan.deleted_at')
             ->where('pemesanan.tanggal_pemesanan', '>=', $sixMonthsStart)
             ->selectRaw("SUBSTR(pemesanan.tanggal_pemesanan, 1, 7) as ym, COUNT(*) as pemesanan, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
             ->groupByRaw('SUBSTR(pemesanan.tanggal_pemesanan, 1, 7)')
@@ -112,6 +152,81 @@ class AdminDashboardController extends Controller
             }
         }
 
+        $monthStart = $now->copy()->startOfMonth()->startOfDay()->toDateTimeString();
+        $monthEnd = $now->copy()->endOfMonth()->endOfDay()->toDateTimeString();
+
+        $bulanIniDetail = DB::table('pemesanan')
+            ->leftJoin('pembayaran', function ($join): void {
+                $join->on('pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+                    ->whereNull('pembayaran.deleted_at');
+            })
+            ->whereNull('pemesanan.deleted_at')
+            ->whereBetween('pemesanan.tanggal_pemesanan', [$monthStart, $monthEnd])
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN pemesanan.status = 'lunas' AND (pembayaran.status IS NULL OR pembayaran.status NOT IN ('refunded', 'cancelled', 'expired', 'ditolak')) THEN 1 ELSE 0 END), 0) as transaksi_lunas,
+                COALESCE(SUM(CASE WHEN pembayaran.status IN ('refunded', 'partially_refunded') THEN COALESCE(pembayaran.refund_amount, CASE WHEN pembayaran.status = 'refunded' THEN pemesanan.total_biaya ELSE 0 END) ELSE 0 END), 0) as total_refund
+            ")
+            ->first();
+
+        $transaksiLunasBulanIni = (int) ($bulanIniDetail->transaksi_lunas ?? 0);
+        $refundBulanIni = (float) ($bulanIniDetail->total_refund ?? 0);
+
+        // Lightweight 14-day daily net revenue series for hero sparkline (SQLite + MySQL safe).
+        $sparkMap = [];
+        for ($i = 13; $i >= 0; $i--) {
+            $dt = $now->copy()->timezone('Asia/Makassar')->subDays($i);
+            $iso = $dt->toDateString();
+            $sparkMap[$iso] = [
+                'date' => $iso,
+                'label' => $dt->format('j').' '.self::BULAN_PENDEK[(int) $dt->format('n') - 1],
+                'pendapatan' => 0.0,
+                'pemesanan' => 0,
+            ];
+        }
+        $sparkStart = $now->copy()->timezone('Asia/Makassar')->subDays(13)->startOfDay()->toDateTimeString();
+        $sparkRows = DB::table('pemesanan')
+            ->leftJoin('pembayaran', function ($join): void {
+                $join->on('pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+                    ->whereNull('pembayaran.deleted_at');
+            })
+            ->whereNull('pemesanan.deleted_at')
+            ->where('pemesanan.tanggal_pemesanan', '>=', $sparkStart)
+            ->selectRaw("SUBSTR(pemesanan.tanggal_pemesanan, 1, 10) as d, COUNT(*) as pemesanan, {$netRevExpr} as pendapatan")
+            ->groupByRaw('SUBSTR(pemesanan.tanggal_pemesanan, 1, 10)')
+            ->get();
+
+        foreach ($sparkRows as $row) {
+            $d = (string) $row->d;
+            if (isset($sparkMap[$d])) {
+                $sparkMap[$d]['pemesanan'] = (int) $row->pemesanan;
+                $sparkMap[$d]['pendapatan'] = (float) $row->pendapatan;
+            }
+        }
+
+        // Flat horizontal package distribution for current month (snapshot-safe, soft-delete safe).
+        $distribusiPaket = DB::table('pemesanan')
+            ->leftJoin('pembayaran', function ($join): void {
+                $join->on('pembayaran.id_pemesanan', '=', 'pemesanan.id_pemesanan')
+                    ->whereNull('pembayaran.deleted_at');
+            })
+            ->leftJoin('jadwal', 'jadwal.id_jadwal', '=', 'pemesanan.id_jadwal')
+            ->leftJoin('paket_wisata', 'paket_wisata.id_paket', '=', 'jadwal.id_paket')
+            ->whereNull('pemesanan.deleted_at')
+            ->whereBetween('pemesanan.tanggal_pemesanan', [$monthStart, $monthEnd])
+            ->selectRaw("COALESCE(NULLIF(pemesanan.nama_paket_snapshot, ''), paket_wisata.nama_paket, '-') as nama_paket, COUNT(*) as reservasi, COALESCE(SUM(pemesanan.jumlah_pengunjung), 0) as pengunjung, {$netRevExpr} as pendapatan")
+            ->groupByRaw("COALESCE(NULLIF(pemesanan.nama_paket_snapshot, ''), paket_wisata.nama_paket, '-')")
+            ->orderByDesc('pendapatan')
+            ->orderByDesc('reservasi')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row): array => [
+                'nama_paket' => (string) $row->nama_paket,
+                'reservasi' => (int) $row->reservasi,
+                'pengunjung' => (int) $row->pengunjung,
+                'pendapatan' => (float) $row->pendapatan,
+            ])
+            ->values();
+
         // P2: Aggregate weekly day-of-week activity in SQL (max 7 rows returned).
         $driver = DB::getDriverName();
         $dowExpr = $driver === 'sqlite'
@@ -119,6 +234,7 @@ class AdminDashboardController extends Controller
             : '(DAYOFWEEK(tanggal_pemesanan) - 1)';
 
         $dowRows = DB::table('pemesanan')
+            ->whereNull('deleted_at')
             ->whereNotNull('tanggal_pemesanan')
             ->selectRaw("{$dowExpr} as dow, COUNT(*) as n")
             ->groupByRaw($dowExpr)
@@ -133,7 +249,7 @@ class AdminDashboardController extends Controller
 
         // Upcoming sessions sorted by lowest remaining quota first (Low Quota Alerts)
         $jadwalMendatang = Jadwal::mendatang()
-            ->with('paketWisata:id_paket,nama_paket')
+            ->with('paketWisataWithTrashed:id_paket,nama_paket')
             ->orderBy('sisa_kuota')
             ->orderBy('tanggal')
             ->orderBy('jam_mulai')
@@ -145,7 +261,7 @@ class AdminDashboardController extends Controller
 
                 return [
                     'id_jadwal' => (int) $j->id_jadwal,
-                    'paket' => $j->paketWisata?->nama_paket ?? '[ISI]',
+                    'paket' => $j->paketWisataWithTrashed?->nama_paket ?? '-',
                     'tanggal' => substr((string) $j->tanggal, 0, 10),
                     'jam_mulai' => $j->formattedJamMulai(),
                     'jam_selesai' => $j->formattedJamSelesai(),
@@ -157,27 +273,26 @@ class AdminDashboardController extends Controller
             ->values();
 
         $pemesananTerbaru = Pemesanan::query()
-            ->with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])
+            ->with(['pengunjung', 'jadwal.paketWisataWithTrashed', 'pembayaran'])
             ->orderByDesc('id_pemesanan')
             ->limit(8)
             ->get()
             ->map(function (Pemesanan $row): array {
-                $jadwal = $row->jadwal;
-                $paket = $jadwal?->paketWisata;
+                $bayar = $row->pembayaran && ! $row->pembayaran->trashed() ? $row->pembayaran : null;
 
                 return [
                     'id_pemesanan' => (int) $row->id_pemesanan,
                     'kode' => $row->kode_booking,
-                    'pengunjung' => $row->pengunjung?->nama ?? '[ISI]',
-                    'paket' => $paket?->nama_paket ?? '[ISI]',
-                    'tanggal_kunjungan' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
-                    'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
-                    'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                    'pengunjung' => $row->snapshotNamaPengunjung() ?: '-',
+                    'paket' => $row->snapshotNamaPaket() ?: '-',
+                    'tanggal_kunjungan' => $row->snapshotTanggalKunjungan(),
+                    'jam_mulai' => $row->snapshotJamMulai(),
+                    'jam_selesai' => $row->snapshotJamSelesai(),
                     'jumlah_pengunjung' => (int) $row->jumlah_pengunjung,
                     'total_biaya' => (float) $row->total_biaya,
                     'catatan' => $row->catatan,
                     'status' => $row->status,
-                    'payment_status' => $row->pembayaran?->status,
+                    'payment_status' => $bayar?->status,
                 ];
             })
             ->values();
@@ -191,16 +306,31 @@ class AdminDashboardController extends Controller
                 'okupansiHariIniPct' => $okupansiHariIniPct,
                 'menungguVerifikasi' => $menungguVerifikasi,
                 'pengajuanRefund' => $pengajuanRefund,
+                'refundProcessing' => $refundProcessing,
+                'anomaliRefundManual' => $anomaliRefundManual,
                 'pendapatanBulanIni' => $pendapatanBulanIni,
                 'pendapatanBulanLalu' => $pendapatanBulanLalu,
                 'pemesananBulanIni' => $pemesananBulanIni,
                 'pemesananBulanLalu' => $pemesananBulanLalu,
                 'totalPengunjungBulanIni' => $totalPengunjungBulanIni,
+                'tiketSiapCheckin' => $tiketSiapCheckin,
+                'transaksiLunasBulanIni' => $transaksiLunasBulanIni,
+                'refundBulanIni' => $refundBulanIni,
             ],
             'revenueTrend' => array_values($trendMap),
+            'dailyRevenueTrend' => array_values($sparkMap),
+            'distribusiPaket' => $distribusiPaket,
             'aktivitasMingguan' => array_values($aktivitasMingguan),
             'jadwalMendatang' => $jadwalMendatang,
             'pemesananTerbaru' => $pemesananTerbaru,
+            'systemHealth' => [
+                'pending_jobs' => $pendingJobs,
+                'failed_jobs' => $failedJobs,
+                'scheduler_heartbeat_at' => $heartbeatAt,
+                'scheduler_healthy' => $schedulerHealthy,
+                'stuck_refund_count' => $refundProcessing,
+                'manual_refund_anomaly_count' => $anomaliRefundManual,
+            ],
         ]);
     }
 }

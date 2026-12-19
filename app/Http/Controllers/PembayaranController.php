@@ -28,10 +28,11 @@ class PembayaranController extends Controller
             ]);
         }
 
-        $id = Pemesanan::parseKodeBooking($kode);
-        $pemesanan = $id
-            ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])->find($id)
-            : null;
+        $pemesanan = Pemesanan::findByAnyCode(
+            $kode,
+            false,
+            ['pengunjung', 'jadwal.paketWisataWithTrashed', 'pembayaran']
+        );
 
         $isAdmin = $request->user('admin') !== null;
 
@@ -56,7 +57,7 @@ class PembayaranController extends Controller
 
         if (! $authorized) {
             return Inertia::render('Reservasi/Pembayaran', [
-                'kode' => $kodeResmi,
+                'kode' => strtoupper(trim($kode)),
                 'pesanan' => null,
                 'needsVerification' => true,
                 'verificationFailed' => false,
@@ -64,9 +65,14 @@ class PembayaranController extends Controller
             ]);
         }
 
-        $jadwal = $pemesanan->jadwal;
-        $paket = $jadwal?->paketWisata;
-        $pembayaran = $pemesanan->pembayaran;
+        $pembayaran = $pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+            ? $pemesanan->pembayaran
+            : null;
+        $effectiveExpiredAt = $pembayaran?->expired_at
+            ? $pembayaran->expired_at->copy()->timezone('Asia/Makassar')
+            : ($pemesanan->status === 'menunggu' && $pemesanan->tanggal_pemesanan
+                ? $pemesanan->tanggal_pemesanan->copy()->timezone('Asia/Makassar')->addMinutes(60)
+                : null);
 
         return Inertia::render('Reservasi/Pembayaran', [
             'kode' => $kodeResmi,
@@ -77,26 +83,31 @@ class PembayaranController extends Controller
                 'id_pemesanan' => (int) $pemesanan->id_pemesanan,
                 'kode' => $kodeResmi,
                 'status' => $pemesanan->status,
-                'pemesan' => $pemesanan->pengunjung?->nama ?? '',
-                'email' => $pemesanan->pengunjung?->email ?? '',
+                'pemesan' => $pemesanan->snapshotNamaPengunjung(),
+                'email' => $pemesanan->snapshotEmail(),
                 'jumlah' => (int) $pemesanan->jumlah_pengunjung,
                 'total_biaya' => (float) $pemesanan->total_biaya,
-                'paket' => $paket?->nama_paket ?? '',
-                'tanggal' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
-                'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
-                'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                'paket' => $pemesanan->snapshotNamaPaket(),
+                'tanggal' => $pemesanan->snapshotTanggalKunjungan(),
+                'jam_mulai' => $pemesanan->snapshotJamMulai(),
+                'jam_selesai' => $pemesanan->snapshotJamSelesai(),
+                'expired_at' => $effectiveExpiredAt?->toIso8601String(),
+                'expired_at_label' => $effectiveExpiredAt?->locale('id')->translatedFormat('d M Y, H.i'),
                 'pembayaran' => $pembayaran ? [
                     'metode' => $pembayaran->metode,
                     'is_midtrans' => $pembayaran->isMidtrans(),
                     'jumlah_bayar' => (float) $pembayaran->jumlah_bayar,
                     'status' => $pembayaran->status,
                     'waktu_bayar' => $pembayaran->waktu_bayar?->toIso8601String(),
+                    'expired_at' => $effectiveExpiredAt?->toIso8601String(),
+                    'expired_at_label' => $effectiveExpiredAt?->locale('id')->translatedFormat('d M Y, H.i'),
                     'has_bukti' => (bool) $pembayaran->bukti_bayar,
                     'payment_type' => $pembayaran->payment_type,
                     'midtrans_order_id' => $pembayaran->midtrans_order_id,
                     'midtrans_transaction_id' => $pembayaran->midtrans_transaction_id,
                     'paid_at' => $pembayaran->paid_at?->toIso8601String(),
                     'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
+                    'refund_amount' => $pembayaran->refund_amount !== null ? (float) $pembayaran->refund_amount : null,
                     'refund_reason' => $pembayaran->refund_reason,
                     'refund_requested_at' => $pembayaran->refund_requested_at?->toIso8601String(),
                     'refund_rejected_reason' => $pembayaran->refund_rejected_reason,
@@ -114,11 +125,10 @@ class PembayaranController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $id = Pemesanan::parseKodeBooking($kode);
-        $pemesanan = $id ? Pemesanan::with('pengunjung')->find($id) : null;
+        $pemesanan = Pemesanan::findByAnyCode($kode, false, ['pengunjung']);
         $emailInput = strtolower(trim($validated['email']));
 
-        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+        if (! $pemesanan || ! hash_equals(strtolower($pemesanan->snapshotEmail()), $emailInput)) {
             throw ValidationException::withMessages([
                 'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
             ]);
@@ -136,15 +146,19 @@ class PembayaranController extends Controller
 
     public function store(StorePembayaranRequest $request, string $kode): RedirectResponse
     {
-        $id = Pemesanan::parseKodeBooking($kode);
-        if (! $id) {
-            abort(404);
+        $resolved = Pemesanan::findByAnyCode($kode);
+        if (! $resolved) {
+            throw ValidationException::withMessages([
+                'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
+            ]);
         }
+        $id = (int) $resolved->id_pemesanan;
+        $fallbackKode = $resolved->kode_booking;
 
         $validated = $request->validated();
         $idemKey = trim((string) ($validated['idempotency_key'] ?? ''));
         $effectiveKey = $idemKey !== ''
-            ? "key:{$kode}|{$idemKey}"
+            ? "key:{$fallbackKode}|{$idemKey}"
             : sprintf('auto:%d|%s|%s|%s', $id, $validated['email'], $validated['metode'], (string) $request->ip());
         $ttl = $idemKey !== '' ? now()->addMinutes(15) : now()->addSeconds(15);
 
@@ -153,13 +167,13 @@ class PembayaranController extends Controller
 
         if (Cache::get($cacheKey) === true) {
             return redirect()
-                ->route('pembayaran.kode', ['kode' => Pemesanan::formatKodeBooking($id)])
+                ->route('pembayaran.kode', ['kode' => $fallbackKode])
                 ->with('success', 'Konfirmasi pembayaran sudah tercatat.');
         }
 
-        $kodeResmi = Cache::lock("pembayaran:lock:{$hash}", 10)->block(5, function () use ($cacheKey, $id, $validated, $request, $ttl): string {
+        $kodeResmi = Cache::lock("pembayaran:lock:{$hash}", 10)->block(5, function () use ($cacheKey, $id, $fallbackKode, $validated, $request, $ttl): string {
             if (Cache::get($cacheKey) === true) {
-                return Pemesanan::formatKodeBooking($id);
+                return $fallbackKode;
             }
 
             $kodeSaved = $this->processPaymentUpload($id, $validated, $request);
@@ -176,74 +190,99 @@ class PembayaranController extends Controller
     private function processPaymentUpload(int $idPemesanan, array $validated, StorePembayaranRequest $request): string
     {
         $file = $request->file('bukti_bayar');
+        $oldPathToDelete = null;
+        $newStoredPath = null;
 
-        $kodeResmi = DB::transaction(function () use ($idPemesanan, $validated, $file): string {
-            $pemesanan = Pemesanan::query()
-                ->with(['pengunjung', 'pembayaran'])
-                ->where('id_pemesanan', $idPemesanan)
-                ->lockForUpdate()
-                ->first();
+        try {
+            $kodeResmi = DB::transaction(function () use ($idPemesanan, $validated, $file, &$oldPathToDelete, &$newStoredPath): string {
+                $pemesanan = Pemesanan::query()
+                    ->with(['pengunjung', 'pembayaran'])
+                    ->where('id_pemesanan', $idPemesanan)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (! $pemesanan) {
-                abort(404);
-            }
-
-            if (strtolower((string) $pemesanan->pengunjung?->email) !== $validated['email']) {
-                throw ValidationException::withMessages([
-                    'email' => 'Email tidak cocok dengan data pemesanan ini.',
-                ]);
-            }
-
-            $existingBayar = $pemesanan->pembayaran;
-            if (
-                $pemesanan->status === 'lunas'
-                || $pemesanan->status === 'batal'
-                || $existingBayar?->isPaid()
-                || in_array($existingBayar?->status, ['refunded', 'refund_requested', 'refund_processing', 'expired', 'cancelled', 'ditolak'], true)
-            ) {
-                throw ValidationException::withMessages([
-                    'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, kedaluwarsa, atau telah diverifikasi.',
-                ]);
-            }
-
-            // S11: Do not overwrite an active Midtrans payment with manual upload.
-            if ($existingBayar && $existingBayar->isMidtrans()) {
-                throw ValidationException::withMessages([
-                    'pembayaran' => 'Pemesanan ini sudah memiliki sesi pembayaran Midtrans. Selesaikan lewat Midtrans atau batalkan terlebih dahulu.',
-                ]);
-            }
-
-            $oldPath = $pemesanan->pembayaran?->bukti_bayar;
-            $storedPath = $oldPath;
-
-            if ($file !== null) {
-                $ext = $file->extension() ?: 'bin';
-                $filename = (string) Str::uuid().'.'.$ext;
-                $storedPath = $file->storeAs('bukti-bayar', $filename, 'local');
-
-                if ($oldPath && Storage::disk('local')->exists($oldPath)) {
-                    Storage::disk('local')->delete($oldPath);
+                if (! $pemesanan) {
+                    abort(404);
                 }
-            } elseif ($validated['metode'] === 'lokasi') {
-                $storedPath = null;
-                if ($oldPath && Storage::disk('local')->exists($oldPath)) {
-                    Storage::disk('local')->delete($oldPath);
+
+                if (! hash_equals(strtolower($pemesanan->snapshotEmail()), $validated['email'])) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
+                    ]);
                 }
+
+                $existingBayar = $pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+                    ? $pemesanan->pembayaran
+                    : null;
+                if (
+                    $pemesanan->status === 'lunas'
+                    || $pemesanan->status === 'batal'
+                    || $existingBayar?->isPaid()
+                    || in_array($existingBayar?->status, ['refunded', 'refund_requested', 'refund_processing', 'expired', 'cancelled', 'ditolak'], true)
+                ) {
+                    throw ValidationException::withMessages([
+                        'pembayaran' => 'Pemesanan ini sudah lunas, dibatalkan, kedaluwarsa, atau telah diverifikasi.',
+                    ]);
+                }
+
+                // S11: Do not overwrite an active Midtrans payment with manual upload.
+                if ($existingBayar && $existingBayar->isMidtrans()) {
+                    throw ValidationException::withMessages([
+                        'pembayaran' => 'Pemesanan ini sudah memiliki sesi pembayaran Midtrans. Selesaikan lewat Midtrans atau batalkan terlebih dahulu.',
+                    ]);
+                }
+
+                $oldPath = $pemesanan->pembayaran?->bukti_bayar;
+                $storedPath = $oldPath;
+
+                if ($file !== null) {
+                    $ext = $file->extension() ?: 'bin';
+                    $filename = (string) Str::uuid().'.'.$ext;
+                    $storedPath = $file->storeAs('bukti-bayar', $filename, 'local');
+                    $newStoredPath = $storedPath;
+
+                    if ($oldPath && $oldPath !== $storedPath) {
+                        $oldPathToDelete = $oldPath;
+                    }
+                } elseif ($validated['metode'] === 'lokasi') {
+                    $storedPath = null;
+                    if ($oldPath) {
+                        $oldPathToDelete = $oldPath;
+                    }
+                }
+
+                $baseTime = $pemesanan->tanggal_pemesanan
+                    ? $pemesanan->tanggal_pemesanan->copy()->timezone('Asia/Makassar')
+                    : now()->timezone('Asia/Makassar');
+                $expiredAt = in_array($validated['metode'], ['transfer', 'qris'], true)
+                    ? $baseTime->addHours(24)
+                    : $baseTime->addMinutes(60);
+
+                Pembayaran::updateOrCreate(
+                    ['id_pemesanan' => $pemesanan->id_pemesanan],
+                    [
+                        'metode' => $validated['metode'],
+                        'jumlah_bayar' => (float) $pemesanan->total_biaya,
+                        'waktu_bayar' => now()->timezone('Asia/Makassar'),
+                        'expired_at' => $existingBayar?->expired_at ?? $expiredAt,
+                        'bukti_bayar' => $storedPath,
+                        'status' => 'menunggu',
+                    ]
+                );
+
+                return $pemesanan->kode_booking;
+            });
+        } catch (\Throwable $e) {
+            if ($newStoredPath && Storage::disk('local')->exists($newStoredPath)) {
+                Storage::disk('local')->delete($newStoredPath);
             }
+            throw $e;
+        }
 
-            Pembayaran::updateOrCreate(
-                ['id_pemesanan' => $pemesanan->id_pemesanan],
-                [
-                    'metode' => $validated['metode'],
-                    'jumlah_bayar' => (float) $pemesanan->total_biaya,
-                    'waktu_bayar' => now(),
-                    'bukti_bayar' => $storedPath,
-                    'status' => 'menunggu',
-                ]
-            );
-
-            return $pemesanan->kode_booking;
-        });
+        // P2-10 (A8-04): Delete old proof file strictly AFTER DB commit.
+        if ($oldPathToDelete && Storage::disk('local')->exists($oldPathToDelete)) {
+            Storage::disk('local')->delete($oldPathToDelete);
+        }
 
         $verified = (array) $request->session()->get('verified_bookings', []);
         if (! in_array($kodeResmi, $verified, true)) {

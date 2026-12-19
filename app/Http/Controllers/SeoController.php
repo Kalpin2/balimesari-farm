@@ -145,7 +145,7 @@ class SeoController extends Controller
             '- Lokasi: Kelurahan Kesiman, Denpasar Timur, Bali, Indonesia.',
             '- Jenis kunjungan: Perorangan, keluarga, rombongan sekolah, komunitas, dan instansi.',
             '- Sistem kunjungan: Berbasis jadwal sesi dengan sisa kuota real-time yang berkurang otomatis saat reservasi dikirim.',
-            '- Pembayaran & tiket: Transfer Bank, QRIS, atau Bayar di Lokasi dengan verifikasi admin sebelum e-tiket QR diterbitkan.',
+            '- Pembayaran & tiket: Pembayaran online otomatis melalui Midtrans (QRIS, virtual account, e-wallet) dengan e-tiket kode QR yang terbit otomatis setelah lunas.',
             '',
             '## Paket Wisata Aktif',
         ];

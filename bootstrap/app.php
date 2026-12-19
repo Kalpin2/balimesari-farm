@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureSuperadmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Services\SeoService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/webhooks/midtrans',
         ]);
 
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
@@ -44,6 +47,16 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($response->getStatusCode() === 419) {
+                $message = 'Halaman terlalu lama dibuka, silakan muat ulang dan coba lagi.';
+
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json(['message' => $message], 419);
+                }
+
+                return redirect()->back()->with('error', $message);
+            }
+
             if ($response->getStatusCode() === 404 && ! $request->expectsJson()) {
                 $seo = app(SeoService::class)->forNoIndex(
                     $request,

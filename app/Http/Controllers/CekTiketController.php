@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pemesanan;
 use App\Models\Tiket;
+use App\Services\BookingStateMachine;
 use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,15 +37,15 @@ class CekTiketController extends Controller
             'email.email' => 'Format email belum benar.',
         ]);
 
-        $kodeInput = strtoupper(trim($validated['kode']));
+        $kodeInput = Pemesanan::normalizeKodeInput($validated['kode']);
         $emailInput = strtolower(trim($validated['email']));
-        $idPemesanan = Pemesanan::parseKodeBooking($kodeInput);
+        $pemesanan = Pemesanan::findByAnyCode(
+            $kodeInput,
+            false,
+            ['pengunjung', 'jadwal.paketWisataWithTrashed', 'pembayaran', 'tiket']
+        );
 
-        $pemesanan = $idPemesanan
-            ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran', 'tiket'])->find($idPemesanan)
-            : null;
-
-        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+        if (! $pemesanan || ! hash_equals(strtolower($pemesanan->snapshotEmail()), $emailInput)) {
             return Inertia::render('Cek', [
                 'isLive' => true,
                 'initialKode' => $kodeInput,
@@ -64,31 +65,23 @@ class CekTiketController extends Controller
             $request->session()->put('verified_bookings', $verified);
         }
 
-        $jadwal = $pemesanan->jadwal;
-        $paket = $jadwal?->paketWisata;
-        $pembayaran = $pemesanan->pembayaran;
-        $tiket = $pemesanan->tiket->first();
+        $pembayaran = $pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+            ? $pemesanan->pembayaran
+            : null;
+        $tiket = $pemesanan->tiket->first(fn ($t) => ! $t->trashed());
+        $effectiveExpiredAt = $pembayaran?->expired_at
+            ? $pembayaran->expired_at->copy()->timezone('Asia/Makassar')
+            : ($pemesanan->status === 'menunggu' && $pemesanan->tanggal_pemesanan
+                ? $pemesanan->tanggal_pemesanan->copy()->timezone('Asia/Makassar')->addMinutes(60)
+                : null);
 
-        $riwayat = Pemesanan::query()
-            ->with(['jadwal.paketWisata'])
-            ->where('id_pengunjung', $pemesanan->id_pengunjung)
-            ->where('id_pemesanan', '!=', $pemesanan->id_pemesanan)
-            ->orderByDesc('tanggal_pemesanan')
-            ->limit(10)
-            ->get()
-            ->map(function (Pemesanan $row): array {
-                $rJadwal = $row->jadwal;
+        // SEC-01: Never return cross-booking history linked only by an unverified email address.
+        $riwayat = [];
 
-                return [
-                    'id_pemesanan' => (int) $row->id_pemesanan,
-                    'kode' => $row->kode_booking,
-                    'tanggal' => $rJadwal ? substr((string) $rJadwal->tanggal, 0, 10) : null,
-                    'paket' => $rJadwal?->paketWisata?->nama_paket ?? '[ISI]',
-                    'jumlah_pengunjung' => (int) $row->jumlah_pengunjung,
-                    'status' => $row->status,
-                ];
-            })
-            ->values();
+        $paketNama = $pemesanan->snapshotNamaPaket();
+        $tanggalKunjungan = $pemesanan->snapshotTanggalKunjungan();
+        $jamMulai = $pemesanan->snapshotJamMulai();
+        $jamSelesai = $pemesanan->snapshotJamSelesai();
 
         return Inertia::render('Cek', [
             'isLive' => true,
@@ -101,24 +94,30 @@ class CekTiketController extends Controller
                     'jumlah_pengunjung' => (int) $pemesanan->jumlah_pengunjung,
                     'total_biaya' => (float) $pemesanan->total_biaya,
                     'status' => $pemesanan->status,
+                    'expired_at' => $effectiveExpiredAt?->toIso8601String(),
+                    'expired_at_label' => $effectiveExpiredAt?->locale('id')->translatedFormat('d M Y, H.i'),
                 ],
                 'pengunjung' => [
-                    'nama' => $pemesanan->pengunjung?->nama ?? '[ISI]',
+                    'nama' => $pemesanan->snapshotNamaPengunjung() ?: '-',
                 ],
-                'paket' => $paket ? ['nama_paket' => $paket->nama_paket] : null,
-                'jadwal' => $jadwal ? [
-                    'tanggal' => substr((string) $jadwal->tanggal, 0, 10),
-                    'jam_mulai' => $jadwal->formattedJamMulai(),
-                    'jam_selesai' => $jadwal->formattedJamSelesai(),
+                'paket' => $paketNama !== '' ? ['nama_paket' => $paketNama] : null,
+                'jadwal' => $tanggalKunjungan !== '' ? [
+                    'tanggal' => $tanggalKunjungan,
+                    'jam_mulai' => $jamMulai,
+                    'jam_selesai' => $jamSelesai,
                 ] : null,
                 'pembayaran' => $pembayaran ? [
                     'metode' => $pembayaran->metode,
                     'is_midtrans' => $pembayaran->isMidtrans(),
+                    'midtrans_order_id' => $pembayaran->midtrans_order_id,
                     'payment_type' => $pembayaran->payment_type,
                     'midtrans_transaction_id' => $pembayaran->midtrans_transaction_id,
                     'waktu_bayar' => ($pembayaran->paid_at ?? $pembayaran->waktu_bayar)?->toIso8601String(),
+                    'expired_at' => $effectiveExpiredAt?->toIso8601String(),
+                    'expired_at_label' => $effectiveExpiredAt?->locale('id')->translatedFormat('d M Y, H.i'),
                     'paid_at' => $pembayaran->paid_at?->toIso8601String(),
                     'refunded_at' => $pembayaran->refunded_at?->toIso8601String(),
+                    'refund_amount' => $pembayaran->refund_amount !== null ? (float) $pembayaran->refund_amount : null,
                     'refund_reason' => $pembayaran->refund_reason,
                     'refund_requested_at' => $pembayaran->refund_requested_at?->toIso8601String(),
                     'refund_rejected_reason' => $pembayaran->refund_rejected_reason,
@@ -127,10 +126,8 @@ class CekTiketController extends Controller
                 'tiket' => $tiket ? [
                     'id_tiket' => (int) $tiket->id_tiket,
                     'nomor_tiket' => $tiket->nomor_tiket,
-                    // S15: Never expose QR token for cancelled/unpaid/refunded bookings.
-                    'kode_qr' => ($pemesanan->status === 'lunas'
-                        && $tiket->status !== 'batal'
-                        && (! $pembayaran || $pembayaran->isPaid()))
+                    // S15 + P1-06: Unified QR visibility rule across /cek and /tiket/{kode}.
+                    'kode_qr' => BookingStateMachine::isQrAccessible($pemesanan, $pembayaran, $tiket)
                         ? $tiket->kode_qr
                         : null,
                     'status' => $tiket->status,
@@ -150,20 +147,11 @@ class CekTiketController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $trimmed = strtoupper(trim($kode));
-        $id = Pemesanan::parseKodeBooking($trimmed);
-        $pemesanan = $id ? Pemesanan::with('pengunjung')->find($id) : null;
-
-        if (! $pemesanan) {
-            $tiketByNomor = Tiket::query()
-                ->with('pemesanan.pengunjung')
-                ->where('nomor_tiket', $trimmed)
-                ->first();
-            $pemesanan = $tiketByNomor?->pemesanan;
-        }
+        $trimmed = Pemesanan::normalizeKodeInput($kode);
+        $pemesanan = Pemesanan::findByAnyCode($trimmed, false, ['pengunjung']);
 
         $emailInput = strtolower(trim($validated['email']));
-        if (! $pemesanan || strtolower((string) $pemesanan->pengunjung?->email) !== $emailInput) {
+        if (! $pemesanan || ! hash_equals(strtolower($pemesanan->snapshotEmail()), $emailInput)) {
             throw ValidationException::withMessages([
                 'email' => 'Kode booking atau email tidak cocok dengan data pemesanan ini.',
             ]);
@@ -191,19 +179,12 @@ class CekTiketController extends Controller
             ]);
         }
 
-        $trimmed = strtoupper(trim($kode));
-        $id = Pemesanan::parseKodeBooking($trimmed);
-        $pemesanan = $id
-            ? Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'tiket'])->find($id)
-            : null;
-
-        if (! $pemesanan) {
-            $tiketByNomor = Tiket::query()
-                ->with(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata', 'pemesanan.tiket'])
-                ->where('nomor_tiket', $trimmed)
-                ->first();
-            $pemesanan = $tiketByNomor?->pemesanan;
-        }
+        $trimmed = Pemesanan::normalizeKodeInput($kode);
+        $pemesanan = Pemesanan::findByAnyCode(
+            $trimmed,
+            false,
+            ['pengunjung', 'jadwal.paketWisataWithTrashed', 'pembayaran', 'tiket']
+        );
 
         $isAdmin = $request->user('admin') !== null;
 
@@ -228,15 +209,18 @@ class CekTiketController extends Controller
         if (! $authorized) {
             return Inertia::render('Tiket/Show', [
                 'isLive' => true,
-                'kode' => $kodeResmi,
+                'kode' => $trimmed,
                 'needsVerification' => true,
                 'verificationFailed' => false,
                 'dataTiket' => null,
             ]);
         }
 
-        $tiket = $pemesanan->tiket->first();
-        if ($pemesanan->status !== 'lunas' || ! $tiket) {
+        $pembayaran = $pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+            ? $pemesanan->pembayaran
+            : null;
+        $tiket = $pemesanan->tiket->first(fn ($t) => ! $t->trashed());
+        if ($pemesanan->status !== BookingStateMachine::PEMESANAN_LUNAS || ! $tiket) {
             return Inertia::render('Tiket/Show', [
                 'isLive' => true,
                 'kode' => $kodeResmi,
@@ -246,8 +230,17 @@ class CekTiketController extends Controller
             ]);
         }
 
-        $jadwal = $pemesanan->jadwal;
-        $paket = $jadwal?->paketWisata;
+        $qrAccessible = BookingStateMachine::isQrAccessible($pemesanan, $pembayaran, $tiket);
+        $qrHiddenReason = null;
+        if (! $qrAccessible) {
+            $qrHiddenReason = match (true) {
+                $tiket->status === BookingStateMachine::TIKET_BATAL => 'E-tiket ini sudah dibatalkan sehingga kode QR tidak dapat digunakan.',
+                $pembayaran?->status === BookingStateMachine::PAY_REFUND_REQUESTED => 'Kode QR disembunyikan sementara karena pesanan sedang dalam proses pengajuan refund.',
+                $pembayaran?->status === BookingStateMachine::PAY_REFUND_PROCESSING => 'Kode QR disembunyikan sementara karena refund sedang diproses ke Midtrans.',
+                $pembayaran?->status === BookingStateMachine::PAY_REFUNDED => 'Pesanan ini telah di-refund sehingga kode QR sudah tidak berlaku.',
+                default => 'Kode QR tidak tersedia karena status pembayaran belum lunas atau tidak valid.',
+            };
+        }
 
         return Inertia::render('Tiket/Show', [
             'isLive' => true,
@@ -258,17 +251,19 @@ class CekTiketController extends Controller
                 'tiket' => [
                     'id_tiket' => (int) $tiket->id_tiket,
                     'nomor_tiket' => $tiket->nomor_tiket,
-                    'kode_qr' => $tiket->kode_qr,
+                    'kode_qr' => $qrAccessible ? $tiket->kode_qr : null,
                     'status' => $tiket->status,
                 ],
+                'payment_status' => $pembayaran?->status,
+                'qr_hidden_reason' => $qrHiddenReason,
                 'kode' => $kodeResmi,
-                'pemesan' => $pemesanan->pengunjung?->nama ?? '[ISI]',
+                'pemesan' => $pemesanan->snapshotNamaPengunjung() ?: '-',
                 'jumlah' => (int) $pemesanan->jumlah_pengunjung,
                 'total_biaya' => (float) $pemesanan->total_biaya,
-                'paket' => $paket?->nama_paket ?? '[ISI]',
-                'tanggal' => $jadwal ? substr((string) $jadwal->tanggal, 0, 10) : '',
-                'jam_mulai' => $jadwal ? $jadwal->formattedJamMulai() : '',
-                'jam_selesai' => $jadwal ? $jadwal->formattedJamSelesai() : '',
+                'paket' => $pemesanan->snapshotNamaPaket() ?: '-',
+                'tanggal' => $pemesanan->snapshotTanggalKunjungan(),
+                'jam_mulai' => $pemesanan->snapshotJamMulai(),
+                'jam_selesai' => $pemesanan->snapshotJamSelesai(),
             ],
         ]);
     }

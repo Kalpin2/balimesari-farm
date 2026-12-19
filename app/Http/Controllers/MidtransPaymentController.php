@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\MidtransApiException;
 use App\Models\Pemesanan;
+use App\Services\BookingStateMachine;
 use App\Services\MidtransService;
+use App\Support\AdminAuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -38,7 +40,10 @@ class MidtransPaymentController extends Controller
 
             return response()->json($payload);
         } catch (MidtransApiException $e) {
-            return response()->json(['message' => $e->getMessage()], $e->httpStatus);
+            return response()->json([
+                'message' => $e->getMessage(),
+                'already_paid' => $e->httpStatus === 409,
+            ], $e->httpStatus);
         }
     }
 
@@ -145,6 +150,18 @@ class MidtransPaymentController extends Controller
             : null;
         $amount = isset($validated['amount']) ? (float) $validated['amount'] : null;
 
+        // P0-04 / Decision #2: MVP admin refund strictly allows Full Refund only.
+        if ($amount !== null) {
+            $expectedTotal = (float) ($pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+                ? $pemesanan->pembayaran->jumlah_bayar
+                : $pemesanan->total_biaya);
+            if ($expectedTotal <= 0 || abs($amount - $expectedTotal) > 0.01) {
+                return response()->json([
+                    'message' => 'Untuk saat ini refund melalui panel admin hanya mendukung Full Refund sebesar total pembayaran.',
+                ], 422);
+            }
+        }
+
         try {
             $result = $this->midtrans->refundReservation(
                 $pemesanan,
@@ -186,6 +203,51 @@ class MidtransPaymentController extends Controller
         }
     }
 
+    public function adminReconcileRefund(Request $request, string $id): JsonResponse
+    {
+        $pemesanan = $this->resolveReservation($id);
+        if (! $pemesanan) {
+            return $this->missingOrForbiddenResponse($request);
+        }
+
+        $pembayaran = $pemesanan->pembayaran && ! $pemesanan->pembayaran->trashed()
+            ? $pemesanan->pembayaran
+            : null;
+
+        if (! $pembayaran || ! $pembayaran->isMidtrans() || $pembayaran->status !== BookingStateMachine::PAY_REFUND_PROCESSING) {
+            return response()->json([
+                'message' => 'Hanya transaksi yang sedang menunggu konfirmasi pengembalian dana yang dapat dicek ulang.',
+            ], 422);
+        }
+
+        $result = $this->midtrans->reconcileRefundProcessing(
+            $pembayaran,
+            null,
+            null,
+            $request->user('admin')?->id_admin
+        );
+
+        AdminAuditLogger::log($request, 'reconcile_refund', 'pembayaran', $pembayaran->id_pembayaran, [
+            'id_pemesanan' => $pemesanan->id_pemesanan,
+            'kode_booking' => $pemesanan->kode_booking,
+            'resulting_status' => $result['status'] ?? null,
+            'reconcile_outcome' => $result['reconcile_outcome'] ?? null,
+        ]);
+
+        $outcome = (string) ($result['reconcile_outcome'] ?? '');
+        $message = match (true) {
+            ($result['status'] ?? null) === BookingStateMachine::PAY_REFUNDED => 'Pengembalian dana terkonfirmasi selesai di Midtrans.',
+            $outcome === 'partially_refunded' => 'Midtrans mencatat pengembalian dana sebagian. Status diperbarui untuk ditinjau.',
+            $outcome === 'unknown' => 'Layanan pembayaran sedang sibuk. Status tetap dikunci sementara sebagai Proses Refund.',
+            default => 'Pengembalian dana belum selesai di Midtrans. Status tetap dikunci sementara sebagai Proses Refund.',
+        };
+
+        return response()->json([
+            ...$result,
+            'message' => $message,
+        ]);
+    }
+
     private function missingOrForbiddenResponse(Request $request): JsonResponse
     {
         if ($request->user('admin') !== null) {
@@ -202,13 +264,15 @@ class MidtransPaymentController extends Controller
         }
 
         $raw = trim((string) $identifier);
-        $id = ctype_digit($raw) ? (int) $raw : Pemesanan::parseKodeBooking($raw);
+        $with = ['pengunjung', 'jadwal.paketWisataWithTrashed', 'pembayaran'];
 
-        if (! $id || $id <= 0) {
-            return null;
+        if (ctype_digit($raw)) {
+            $id = (int) $raw;
+
+            return $id > 0 ? Pemesanan::with($with)->find($id) : null;
         }
 
-        return Pemesanan::with(['pengunjung', 'jadwal.paketWisata', 'pembayaran'])->find($id);
+        return Pemesanan::findByAnyCode($raw, false, $with);
     }
 
     private function isAuthorizedForReservation(Request $request, Pemesanan $pemesanan, mixed $emailInput = null): bool
@@ -223,7 +287,7 @@ class MidtransPaymentController extends Controller
         }
 
         $email = strtolower(trim((string) ($emailInput ?? '')));
-        if ($email !== '' && strtolower((string) $pemesanan->pengunjung?->email) === $email) {
+        if ($email !== '' && hash_equals(strtolower($pemesanan->snapshotEmail()), $email)) {
             $verified[] = $pemesanan->kode_booking;
             $request->session()->put('verified_bookings', $verified);
 

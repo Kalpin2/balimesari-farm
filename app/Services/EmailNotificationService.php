@@ -15,10 +15,23 @@ use Throwable;
 
 class EmailNotificationService
 {
+    public static function maskEmail(string $email): string
+    {
+        $clean = trim($email);
+        if ($clean === '' || ! str_contains($clean, '@')) {
+            return '***';
+        }
+
+        [$local, $domain] = explode('@', $clean, 2);
+        $prefix = mb_substr($local, 0, min(2, mb_strlen($local)));
+
+        return $prefix.'***@'.$domain;
+    }
+
     public function sendReservasiDibuat(Pemesanan $pemesanan): void
     {
-        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisata']);
-        $email = trim((string) ($pemesanan->pengunjung?->email ?? ''));
+        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisataWithTrashed']);
+        $email = trim($pemesanan->snapshotEmail());
         if ($email === '') {
             return;
         }
@@ -28,7 +41,7 @@ class EmailNotificationService
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email reservasi dibuat.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
-                'email' => $email,
+                'email' => self::maskEmail($email),
                 'error' => $e->getMessage(),
             ]);
         }
@@ -36,8 +49,17 @@ class EmailNotificationService
 
     public function sendPembayaranLunasEtiket(Pemesanan $pemesanan, Tiket $tiket): void
     {
-        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisata']);
-        $email = trim((string) ($pemesanan->pengunjung?->email ?? ''));
+        if ($pemesanan->trashed() || $tiket->trashed()) {
+            Log::info('Melewati pengiriman email e-tiket karena pemesanan atau tiket berada di Tempat Sampah.', [
+                'id_pemesanan' => $pemesanan->id_pemesanan,
+                'id_tiket' => $tiket->id_tiket,
+            ]);
+
+            return;
+        }
+
+        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisataWithTrashed']);
+        $email = trim($pemesanan->snapshotEmail());
         if ($email === '') {
             return;
         }
@@ -48,7 +70,7 @@ class EmailNotificationService
             Log::warning('Gagal mengirim email e-tiket pembayaran lunas.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
                 'nomor_tiket' => $tiket->nomor_tiket,
-                'email' => $email,
+                'email' => self::maskEmail($email),
                 'error' => $e->getMessage(),
             ]);
         }
@@ -56,8 +78,8 @@ class EmailNotificationService
 
     public function sendStatusRefund(Pemesanan $pemesanan, string $outcome, string $catatan = ''): void
     {
-        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisata']);
-        $email = trim((string) ($pemesanan->pengunjung?->email ?? ''));
+        $pemesanan->loadMissing(['pengunjung', 'jadwal.paketWisataWithTrashed']);
+        $email = trim($pemesanan->snapshotEmail());
         if ($email === '') {
             return;
         }
@@ -68,7 +90,7 @@ class EmailNotificationService
             Log::warning('Gagal mengirim email status refund.', [
                 'id_pemesanan' => $pemesanan->id_pemesanan,
                 'outcome' => $outcome,
-                'email' => $email,
+                'email' => self::maskEmail($email),
                 'error' => $e->getMessage(),
             ]);
         }
@@ -76,9 +98,9 @@ class EmailNotificationService
 
     public function kirimTiketDigunakan(Tiket $tiket, ?DateTimeInterface $waktuCheckinAt = null): void
     {
-        $tiket->loadMissing(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisata']);
+        $tiket->loadMissing(['pemesanan.pengunjung', 'pemesanan.jadwal.paketWisataWithTrashed']);
         $pemesanan = $tiket->pemesanan;
-        $email = trim((string) ($pemesanan?->pengunjung?->email ?? ''));
+        $email = trim($pemesanan ? $pemesanan->snapshotEmail() : '');
         if ($email === '') {
             return;
         }
@@ -89,7 +111,7 @@ class EmailNotificationService
             Log::warning('Gagal mengirim email konfirmasi check-in tiket.', [
                 'id_tiket' => $tiket->id_tiket,
                 'nomor_tiket' => $tiket->nomor_tiket,
-                'email' => $email,
+                'email' => self::maskEmail($email),
                 'error' => $e->getMessage(),
             ]);
         }

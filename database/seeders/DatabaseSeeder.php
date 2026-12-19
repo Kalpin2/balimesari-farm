@@ -13,21 +13,44 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $username = (string) env('SEED_ADMIN_USERNAME', '');
-        $password = (string) env('SEED_ADMIN_PASSWORD', '');
+        $superadminUsername = (string) env('SEED_SUPERADMIN_USERNAME', '');
+        $superadminPassword = (string) env('SEED_SUPERADMIN_PASSWORD', '');
+        $adminUsername = (string) env('SEED_ADMIN_USERNAME', '');
+        $adminPassword = (string) env('SEED_ADMIN_PASSWORD', '');
 
-        if ($username === '' || $password === '') {
+        if ($superadminUsername === '' || $superadminPassword === '') {
+            throw new \RuntimeException(
+                'SEED_SUPERADMIN_USERNAME dan SEED_SUPERADMIN_PASSWORD wajib diisi di .env sebelum menjalankan seeder.'
+            );
+        }
+
+        Admin::updateOrCreate(
+            ['username' => $superadminUsername],
+            [
+                'nama' => 'Superadmin',
+                'password' => $superadminPassword,
+                'role' => 'superadmin',
+            ]
+        );
+
+        if ($adminUsername === '' || $adminPassword === '') {
             throw new \RuntimeException(
                 'SEED_ADMIN_USERNAME dan SEED_ADMIN_PASSWORD wajib diisi di .env sebelum menjalankan seeder.'
             );
         }
 
+        if ($adminUsername === $superadminUsername) {
+            throw new \RuntimeException(
+                'SEED_ADMIN_USERNAME dan SEED_SUPERADMIN_USERNAME harus berbeda agar peran superadmin dan admin tidak saling menimpa.'
+            );
+        }
+
         Admin::updateOrCreate(
-            ['username' => $username],
+            ['username' => $adminUsername],
             [
-                'nama' => 'Superadmin',
-                'password' => $password,
-                'role' => 'superadmin',
+                'nama' => 'Admin',
+                'password' => $adminPassword,
+                'role' => 'admin',
             ]
         );
 

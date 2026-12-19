@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\PaketWisata;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdatePaketRequest extends FormRequest
 {
@@ -34,11 +36,32 @@ class UpdatePaketRequest extends FormRequest
                 'string',
                 'min:2',
                 'max:150',
-                Rule::unique('paket_wisata', 'nama_paket')->ignore($paketId, 'id_paket'),
+                Rule::unique('paket_wisata', 'nama_paket')
+                    ->whereNull('deleted_at')
+                    ->ignore($paketId, 'id_paket'),
             ],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'harga' => ['required', 'numeric', 'min:0', 'max:100000000'],
             'status_aktif' => ['required', 'boolean'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('nama_paket')) {
+                    return;
+                }
+
+                $nama = (string) $this->input('nama_paket', '');
+                if ($nama !== '' && PaketWisata::onlyTrashed()->where('nama_paket', $nama)->exists()) {
+                    $validator->errors()->add(
+                        'nama_paket',
+                        'Nama paket bentrok dengan paket yang ada di Tempat Sampah. Pulihkan atau gunakan nama lain.'
+                    );
+                }
+            },
         ];
     }
 

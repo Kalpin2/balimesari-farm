@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\Admin\AdminPembayaranController;
 use App\Http\Controllers\Admin\AdminPengunjungController;
 use App\Http\Controllers\Admin\AdminTiketController;
+use App\Http\Controllers\Admin\AdminTrashController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\CekTiketController;
 use App\Http\Controllers\MidtransPaymentController;
@@ -85,6 +86,12 @@ Route::prefix('api')->group(function () {
     Route::post('/admin/reservations/{id}/reject-refund', [MidtransPaymentController::class, 'adminRejectRefund'])
         ->middleware(['auth:admin', 'superadmin'])
         ->name('api.admin.reservations.reject-refund');
+    Route::post('/admin/reservations/{id}/reconcile-refund', [MidtransPaymentController::class, 'adminReconcileRefund'])
+        ->middleware(['auth:admin', 'superadmin'])
+        ->name('api.admin.reservations.reconcile-refund');
+    Route::post('/admin/reservations/{id}/resend-etiket', [AdminPembayaranController::class, 'resendEtiket'])
+        ->middleware('auth:admin')
+        ->name('api.admin.reservations.resend-etiket');
 });
 
 Route::redirect('/admin', '/admin/dashboard');
@@ -143,6 +150,19 @@ Route::post('/admin/pembayaran/{pembayaran}/verify', [AdminPembayaranController:
     ->middleware('auth:admin')->name('admin.pembayaran.verify');
 Route::post('/admin/pembayaran/{pembayaran}/reject', [AdminPembayaranController::class, 'reject'])
     ->middleware('auth:admin')->name('admin.pembayaran.reject');
+Route::delete('/admin/pemesanan/{pemesanan}', [AdminPembayaranController::class, 'destroy'])
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.pemesanan.destroy');
+
+Route::get('/admin/tempat-sampah', [AdminTrashController::class, 'index'])
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.trash');
+Route::post('/admin/tempat-sampah/{type}/{id}/restore', [AdminTrashController::class, 'restore'])
+    ->whereIn('type', ['paket', 'jadwal', 'pemesanan', 'tiket'])
+    ->whereNumber('id')
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.trash.restore');
+Route::delete('/admin/tempat-sampah/{type}/{id}/force', [AdminTrashController::class, 'forceDelete'])
+    ->whereIn('type', ['paket', 'jadwal', 'pemesanan', 'tiket'])
+    ->whereNumber('id')
+    ->middleware(['auth:admin', 'superadmin'])->name('admin.trash.force-delete');
 
 Route::get('/admin/laporan', [AdminLaporanController::class, 'index'])
     ->middleware('auth:admin')->name('admin.laporan');

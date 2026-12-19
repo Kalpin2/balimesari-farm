@@ -14,6 +14,12 @@ class MidtransClient
         Config::$isProduction = (bool) config('midtrans.is_production', false);
         Config::$isSanitized = (bool) config('midtrans.is_sanitized', true);
         Config::$is3ds = (bool) config('midtrans.is_3ds', true);
+        // Set explicit HTTP timeouts; keep CURLOPT_HTTPHEADER key present for midtrans-php ApiRequestor on PHP 8.2.
+        Config::$curlOptions = [
+            CURLOPT_HTTPHEADER => [],
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+        ];
     }
 
     /**

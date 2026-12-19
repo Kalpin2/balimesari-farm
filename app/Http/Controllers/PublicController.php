@@ -52,7 +52,7 @@ class PublicController extends Controller
 
         $jadwalList = $activeDates === []
             ? collect()
-            : Jadwal::query()
+            : Jadwal::mendatang()
                 ->whereIn('tanggal', $activeDates)
                 ->whereHas('paketWisata', fn ($query) => $query->where('status_aktif', true))
                 ->with(['paketWisata:id_paket,nama_paket'])
@@ -100,10 +100,16 @@ class PublicController extends Controller
             ->filter()
             ->values();
 
+        $nowWita = now()->timezone('Asia/Makassar');
+
         return Inertia::render('Home', [
             'paketList' => $paketList,
             'jadwalList' => $jadwalList,
             'ulasanList' => $ulasanList,
+            'serverTimeWita' => [
+                'today' => $nowWita->toDateString(),
+                'time' => $nowWita->format('H:i:s'),
+            ],
             'seo' => $this->seo->forHome($request, $paketList),
         ]);
     }
