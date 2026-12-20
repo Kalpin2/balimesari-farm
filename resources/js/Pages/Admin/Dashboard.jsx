@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Suspense, lazy, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
 import { PAKET } from '../../mock/paket';
 import { JADWAL } from '../../mock/jadwal';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
+
+const QrCheckinModal = lazy(() => import('../../Components/QrCheckinModal'));
 
 /*
  * Admin Dashboard — Ringkasan Operasional Flat (100% BMF Design Tokens).
@@ -136,18 +138,31 @@ function RevenueSparkline({ data, fallbackMonthly = [] }) {
         .join(' ');
 
     const active = activeIdx !== null ? pts[activeIdx] : null;
+    const tooltipLeftPct = active
+        ? Math.min(82, Math.max(18, (active.x / W) * 100))
+        : 50;
     const firstLabel = series[0]?.label || '';
     const lastLabel = series[series.length - 1]?.label || '';
 
     return (
         <div className="dsh-spark" onMouseLeave={() => setActiveIdx(null)}>
+            {active ? (
+                <div
+                    className="dsh-spark__tooltip"
+                    style={{ left: `${tooltipLeftPct}%` }}
+                    role="status"
+                >
+                    <span className="dsh-spark__tooltip-date">{active.item.label}</span>
+                    <span className="dsh-spark__tooltip-val">{formatRupiah(active.item.value)}</span>
+                    <span className="dsh-spark__tooltip-meta">{active.item.count} reservasi</span>
+                </div>
+            ) : null}
+
             <div className="dsh-spark__head">
                 <span className="dsh-spark__caption">
-                    {active
-                        ? `${active.item.label} · ${formatRupiah(active.item.value)} (${active.item.count} reservasi)`
-                        : hasRevenue
-                            ? 'Tren pendapatan 14 hari terakhir'
-                            : 'Belum ada transaksi lunas 14 hari terakhir'}
+                    {hasRevenue
+                        ? 'Tren pendapatan 14 hari terakhir'
+                        : 'Belum ada transaksi lunas 14 hari terakhir'}
                 </span>
                 <span className="dsh-spark__range">{firstLabel} – {lastLabel}</span>
             </div>
@@ -206,6 +221,7 @@ export default function Dashboard({
     systemHealth = null,
 }) {
     const isLive = Boolean(stats) && Array.isArray(pemesananTerbaru);
+    const [scanModalOpen, setScanModalOpen] = useState(false);
     const todayIso = stats?.tanggal || HARI_INI;
     const periodeLabel = bulanTahunID(todayIso);
 
@@ -279,6 +295,26 @@ export default function Dashboard({
             cta: 'Cek transaksi',
         });
     }
+    if (isLive && systemHealth && stuckRefunds > 0 && refundProcessingCount === 0) {
+        activeAlarms.push({
+            key: 'stuck-refund',
+            tone: 'warn',
+            title: 'Refund Perlu Pengecekan',
+            detail: `${stuckRefunds} proses refund belum menerima konfirmasi akhir.`,
+            href: '/admin/pembayaran?tab=refund_requested',
+            cta: 'Periksa status',
+        });
+    }
+    if (isLive && systemHealth && manualAnomalies > 0 && anomaliRefundCount === 0) {
+        activeAlarms.push({
+            key: 'manual-anomaly',
+            tone: 'danger',
+            title: 'Perlu Refund Manual',
+            detail: `${manualAnomalies} anomali pembayaran memerlukan tindak lanjut manual.`,
+            href: '/admin/pembayaran',
+            cta: 'Tindak lanjuti',
+        });
+    }
     if (isLive && systemHealth && !schedulerHealthy) {
         activeAlarms.push({
             key: 'scheduler-down',
@@ -315,17 +351,22 @@ export default function Dashboard({
                     </div>
                     {isLive ? (
                         <div className="dsh-op__actions">
-                            <Link href="/admin/laporan" className="dsh-op__link-quiet">
-                                Lihat laporan
-                            </Link>
+                            <Button
+                                variant="secondary"
+                                type="button"
+                                onClick={() => setScanModalOpen(true)}
+                            >
+                                <Icon name="camera" size={15} />
+                                Check-in QR
+                            </Button>
                             <Button variant="primary" href="/admin/jadwal">
-                                Kelola jadwal
+                                Kelola Jadwal
                             </Button>
                         </div>
                     ) : null}
                 </header>
 
-                {/* Alarm Prioritas — HANYA tampil bila benar-benar butuh tindakan */}
+                {/* Alarm Prioritas — HANYA tampil bila ada tindakan; bila normal cukup indikator hijau tenang */}
                 {activeAlarms.length > 0 ? (
                     <section className="dsh-alarms" aria-label="Tindakan prioritas">
                         {activeAlarms.map((alarm) => (
@@ -345,6 +386,11 @@ export default function Dashboard({
                             </div>
                         ))}
                     </section>
+                ) : isLive && systemHealth && !healthHasWarning ? (
+                    <p className="dsh-health-inline" role="status">
+                        <span className="dsh-health-inline__dot" aria-hidden="true" />
+                        Semua layanan berjalan normal
+                    </p>
                 ) : null}
 
                 {/* 2. Hierarki Asimetris: 1 Hero Primary + 3 Secondary Bertumpuk */}
@@ -588,8 +634,8 @@ export default function Dashboard({
                     </article>
                 </section>
 
-                {/* 4. Strip Status Sistem Operasional — Tenang saat normal, tint lembut hanya bila perlu perhatian */}
-                {isLive && systemHealth ? (
+                {/* 4. Detail status operasional hanya bila ada perhatian atau antrean email */}
+                {isLive && systemHealth && (healthHasWarning || pendingJobs > 0) ? (
                     <section
                         className={`dsh-health-strip${healthHasWarning ? ' dsh-health-strip--warn' : ''}`}
                         aria-label="Status Sistem Operasional"
@@ -601,7 +647,7 @@ export default function Dashboard({
                             />
                             <span className="dsh-health-strip__title">Status Sistem Operasional</span>
                             <span className="dsh-health-strip__state">
-                                {healthHasWarning ? 'Perlu perhatian' : 'Semua normal'}
+                                {healthHasWarning ? 'Perlu perhatian' : 'Antrean aktif'}
                             </span>
                         </div>
 
@@ -633,6 +679,16 @@ export default function Dashboard({
                             ) : null}
                         </div>
                     </section>
+                ) : null}
+
+                {scanModalOpen ? (
+                    <Suspense fallback={null}>
+                        <QrCheckinModal
+                            open={scanModalOpen}
+                            onClose={() => setScanModalOpen(false)}
+                            onCheckedIn={() => router.reload({ only: ['stats', 'pemesananTerbaru'], preserveScroll: true })}
+                        />
+                    </Suspense>
                 ) : null}
 
                 <footer className="dsh-op__foot">

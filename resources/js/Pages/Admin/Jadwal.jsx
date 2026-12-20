@@ -66,7 +66,16 @@ function labelTanggalPanjang(iso) {
 function defaultIsoDate(offsetDays = 0) {
     const d = new Date();
     d.setDate(d.getDate() + offsetDays);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+        return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Makassar',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).format(d);
+    } catch {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 }
 
 function shiftMonth(ym, delta) {
@@ -450,8 +459,13 @@ export default function Jadwal({ paketList, jadwalList, bulanAktif, pagination }
                                         }}
                                     >
                                         <span className="jdw-cal__num">{dayNum}</span>
-                                        <span className="jdw-cal__meta">
-                                            {items.length > 0 ? `${items.length} sesi` : 'Libur'}
+                                        <span className="jdw-cal__indicators">
+                                            <i className="jdw-cal__quota-dot" aria-hidden="true" />
+                                            <span className="jdw-cal__quota-txt">
+                                                {items.length > 0
+                                                    ? (totalSisa > 0 ? `${items.length}s · ${totalSisa}` : 'Penuh')
+                                                    : 'Libur'}
+                                            </span>
                                         </span>
                                     </button>
                                 );

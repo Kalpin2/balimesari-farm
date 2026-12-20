@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import AdminPagination from '../../Components/AdminPagination';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
+import useAdminShortcuts from '../../hooks/useAdminShortcuts';
 import pengunjung from '../../mock/pengunjung';
 
 export function saringPengunjung(daftar, kueri, filter) {
@@ -22,9 +23,18 @@ export default function Pengunjung({ pengunjungList, pagination }) {
 
   const [kueri, setKueri] = useState('');
   const [filter, setFilter] = useState('semua');
-  const hasil = saringPengunjung(sumber, kueri, filter);
+  const searchRef = useRef(null);
+  useAdminShortcuts({ searchRef });
 
-  return <AdminLayout judul="Data pengunjung">
+  const hasil = saringPengunjung(sumber, kueri, filter);
+  const hasActiveFilter = kueri.trim() !== '' || filter !== 'semua';
+
+  function resetFilters() {
+    setKueri('');
+    setFilter('semua');
+  }
+
+  return <AdminLayout judul="Pengunjung">
     <div className="adm-page">
       <header className="adm-head">
         <div className="adm-head__copy">
@@ -40,15 +50,83 @@ export default function Pengunjung({ pengunjungList, pagination }) {
       <div className="adm-toolbar">
         <div className="adm-toolbar__controls">
           <div className="adm-toolbar__search">
-            <FormField id="pgn-search" label="Cari pengunjung" type="search" value={kueri} onChange={(e) => setKueri(e.target.value)} placeholder="Nama, email, atau no. HP" />
+            <label htmlFor="pgn-search" className="ui-field__label adm-search-label">Cari pengunjung</label>
+            <div className="adm-search-wrap">
+              <Icon name="search" size={15} className="adm-search-wrap__ico" />
+              <input
+                ref={searchRef}
+                id="pgn-search"
+                type="search"
+                className="adm-search-wrap__input"
+                value={kueri}
+                onChange={(e) => setKueri(e.target.value)}
+                placeholder="Cari nama, email, atau no. HP..."
+                autoComplete="off"
+              />
+              <span className="adm-search-wrap__end">
+                {kueri ? (
+                  <button
+                    type="button"
+                    className="adm-search-clear"
+                    aria-label="Hapus kata pencarian"
+                    onClick={() => {
+                      setKueri('');
+                      searchRef.current?.focus();
+                    }}
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                ) : (
+                  <kbd className="adm-kbd" aria-hidden="true">/</kbd>
+                )}
+              </span>
+            </div>
           </div>
           <div style={{ minWidth: '180px' }}>
-            <FormField id="pgn-filter" label="Instansi" as="select" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <FormField id="pgn-filter" label="Kategori" as="select" value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="semua">Semua</option><option value="punya">Punya instansi</option><option value="tanpa">Tanpa instansi</option>
             </FormField>
           </div>
-          <p className="adm-toolbar__count" aria-live="polite">Menampilkan {hasil.length} dari {sumber.length} pengunjung.</p>
+          <p className="adm-toolbar__count" aria-live="polite">
+            Menampilkan <span className="adm-mono">{hasil.length}</span> dari <span className="adm-mono">{sumber.length}</span> pengunjung.
+          </p>
         </div>
+
+        {hasActiveFilter ? (
+          <div className="adm-filter-chips" aria-label="Filter aktif">
+            {filter !== 'semua' ? (
+              <span className="adm-chip">
+                <span className="adm-chip__label">Kategori:</span>
+                <span>{filter === 'punya' ? 'Punya instansi' : 'Tanpa instansi'}</span>
+                <button
+                  type="button"
+                  className="adm-chip__x"
+                  aria-label="Hapus filter kategori"
+                  onClick={() => setFilter('semua')}
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              </span>
+            ) : null}
+            {kueri.trim() ? (
+              <span className="adm-chip">
+                <span className="adm-chip__label">Pencarian:</span>
+                <span>{kueri.trim()}</span>
+                <button
+                  type="button"
+                  className="adm-chip__x"
+                  aria-label="Hapus filter pencarian"
+                  onClick={() => setKueri('')}
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              </span>
+            ) : null}
+            <button type="button" className="adm-chip-reset" onClick={resetFilters}>
+              Reset filter
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <div className="adm-card adm-card--flush">

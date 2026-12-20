@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import Button from '../../Components/Button';
 import Icon from '../../Components/Icon';
+import useAdminShortcuts from '../../hooks/useAdminShortcuts';
 
 const KATEGORI = [
     { key: 'pemesanan', id: 'trs-tab-pemesanan', label: 'Reservasi' },
@@ -41,8 +42,12 @@ export default function TempatSampah({ trash = {} }) {
     };
 
     const [tab, setTab] = useState('pemesanan');
+    const [kueri, setKueri] = useState('');
     const [busyKey, setBusyKey] = useState(null);
     const [confirmForce, setConfirmForce] = useState(null); // { type, id, label }
+    const searchRef = useRef(null);
+
+    useAdminShortcuts({ searchRef });
 
     useEffect(() => {
         if (!confirmForce) return undefined;
@@ -54,7 +59,28 @@ export default function TempatSampah({ trash = {} }) {
     }, [confirmForce, busyKey]);
 
     const totalItems = data.pemesanan.length + data.jadwal.length + data.paket.length + data.tiket.length;
-    const rows = data[tab] || [];
+    const rawRows = data[tab] || [];
+    const q = kueri.trim().toLowerCase();
+    const rows = q
+        ? rawRows.filter((row) => [
+            row.kode,
+            row.pemesan,
+            row.email,
+            row.paket,
+            row.nama_paket,
+            row.deskripsi,
+            row.nomor_tiket,
+            row.tanggal,
+            row.status,
+        ].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)))
+        : rawRows;
+    const hasActiveFilter = q !== '' || tab !== 'pemesanan';
+    const tabLabel = KATEGORI.find((k) => k.key === tab)?.label || 'Reservasi';
+
+    function resetFilters() {
+        setKueri('');
+        setTab('pemesanan');
+    }
 
     function restoreItem(type, id) {
         if (busyKey) return;
@@ -128,7 +154,7 @@ export default function TempatSampah({ trash = {} }) {
                 ) : null}
 
                 <div className="adm-toolbar">
-                    <div className="adm-toolbar__tabs adm-toolbar__tabs--last">
+                    <div className="adm-toolbar__tabs">
                         <div className="pby__tabs" role="tablist" aria-label="Kategori Tempat Sampah">
                             {KATEGORI.map((k) => (
                                 <button
@@ -146,6 +172,83 @@ export default function TempatSampah({ trash = {} }) {
                             ))}
                         </div>
                     </div>
+
+                    <div className="adm-toolbar__controls">
+                        <div className="adm-toolbar__search">
+                            <label htmlFor="trs-search" className="sr-only">
+                                Cari data di Tempat Sampah
+                            </label>
+                            <div className="adm-search-wrap">
+                                <Icon name="search" size={15} className="adm-search-wrap__ico" />
+                                <input
+                                    ref={searchRef}
+                                    id="trs-search"
+                                    type="search"
+                                    className="adm-search-wrap__input"
+                                    value={kueri}
+                                    onChange={(e) => setKueri(e.target.value)}
+                                    placeholder="Cari kode booking, nama, email, paket, atau tanggal..."
+                                    autoComplete="off"
+                                />
+                                <span className="adm-search-wrap__end">
+                                    {kueri ? (
+                                        <button
+                                            type="button"
+                                            className="adm-search-clear"
+                                            aria-label="Hapus kata pencarian"
+                                            onClick={() => {
+                                                setKueri('');
+                                                searchRef.current?.focus();
+                                            }}
+                                        >
+                                            <Icon name="close" size={13} />
+                                        </button>
+                                    ) : (
+                                        <kbd className="adm-kbd" aria-hidden="true">/</kbd>
+                                    )}
+                                </span>
+                            </div>
+                        </div>
+                        <p className="adm-toolbar__count" aria-live="polite">
+                            <span className="adm-mono">{rows.length}</span> dari <span className="adm-mono">{rawRows.length}</span> data
+                        </p>
+                    </div>
+
+                    {hasActiveFilter ? (
+                        <div className="adm-filter-chips" aria-label="Filter aktif">
+                            {tab !== 'pemesanan' ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Kategori:</span>
+                                    <span>{tabLabel}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Kembali ke kategori Reservasi"
+                                        onClick={() => setTab('pemesanan')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            {kueri.trim() ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Pencarian:</span>
+                                    <span>{kueri.trim()}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Hapus filter pencarian"
+                                        onClick={() => setKueri('')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            <button type="button" className="adm-chip-reset" onClick={resetFilters}>
+                                Reset filter
+                            </button>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="adm-card adm-card--flush">
@@ -286,7 +389,11 @@ export default function TempatSampah({ trash = {} }) {
                                             <td><strong>{row.kode !== '-' ? row.kode : row.nomor_tiket}</strong></td>
                                             <td>{row.pemesan}</td>
                                             <td>{row.paket}</td>
-                                            <td>{String(row.status || '').toUpperCase()}</td>
+                                            <td>
+                                                <span className={`trs-badge trs-badge--${String(row.status || '').toLowerCase()}`}>
+                                                    {String(row.status || '').toUpperCase()}
+                                                </span>
+                                            </td>
                                             <td>{formatWaktu(row.deleted_at)}</td>
                                             <td>
                                                 <div className="pkt__row-aksi">

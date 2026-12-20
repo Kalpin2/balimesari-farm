@@ -500,6 +500,19 @@ export default function QrCheckinModal({ open, onClose, onCheckedIn }) {
                         </div>
                     </form>
                 )}
+
+                <div className="qrc-modal__foot">
+                    <span className="qrc-modal__foot-kb">
+                        <kbd className="adm-kbd">Esc</kbd> Tutup jendela
+                    </span>
+                    {tab === 'manual' ? (
+                        <span className="qrc-modal__foot-kb">
+                            <kbd className="adm-kbd">Enter</kbd> Verifikasi kode
+                        </span>
+                    ) : (
+                        <span>Pindai otomatis atau unggah gambar QR</span>
+                    )}
+                </div>
             </div>
         </div>
     );

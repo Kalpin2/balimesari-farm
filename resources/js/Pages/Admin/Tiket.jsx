@@ -1,10 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import AdminPagination from '../../Components/AdminPagination';
 import Button from '../../Components/Button';
+import CopyCodeButton from '../../Components/CopyCodeButton';
 import Icon from '../../Components/Icon';
 import QrCode from '../../Components/QrCode';
+import useAdminShortcuts from '../../hooks/useAdminShortcuts';
 const QrCheckinModal = lazy(() => import('../../Components/QrCheckinModal'));
 import TIKET from '../../mock/tiket';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
@@ -143,6 +145,13 @@ export default function Tiket({ tiketList, statusCounts, filters, pagination }) 
     const [memproses, setMemproses] = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
+    const searchRef = useRef(null);
+
+    useAdminShortcuts({
+        searchRef,
+        quickKey: isLive ? 's' : undefined,
+        onQuickAction: isLive ? () => setScanModalOpen(true) : undefined,
+    });
 
     useEffect(() => {
         if (!isLive) return undefined;
@@ -213,6 +222,18 @@ export default function Tiket({ tiketList, statusCounts, filters, pagination }) 
         });
     }
 
+    function resetFilters() {
+        setKueri('');
+        setStatus('semua');
+        if (isLive) {
+            router.get('/admin/tiket', { status: 'semua' }, { preserveState: true, preserveScroll: true, replace: true });
+            return;
+        }
+        setTerpilihId(sumber.length ? sumber[0].id_tiket : null);
+    }
+
+    const hasActiveFilter = kueri.trim() !== '' || status !== 'semua';
+
     return (
         <AdminLayout judul="Kelola tiket">
             <div className="tkta adm-page">
@@ -228,6 +249,7 @@ export default function Tiket({ tiketList, statusCounts, filters, pagination }) 
                             <Button variant="primary" type="button" onClick={() => setScanModalOpen(true)}>
                                 <Icon name="camera" size={16} />
                                 Check-in / Scan QR
+                                <kbd className="adm-kbd adm-kbd--on-primary" aria-hidden="true">S</kbd>
                             </Button>
                         </div>
                     ) : null}
@@ -300,20 +322,81 @@ export default function Tiket({ tiketList, statusCounts, filters, pagination }) 
                             <label htmlFor="tkta-cari" className="sr-only">
                                 Cari nomor tiket, kode, pemesan, atau paket
                             </label>
-                            <input
-                                id="tkta-cari"
-                                type="search"
-                                className="tkta__input"
-                                value={kueri}
-                                onChange={ubahKueri}
-                                placeholder="Cari nomor tiket, kode, pemesan…"
-                                autoComplete="off"
-                            />
+                            <div className="adm-search-wrap">
+                                <Icon name="search" size={15} className="adm-search-wrap__ico" />
+                                <input
+                                    ref={searchRef}
+                                    id="tkta-cari"
+                                    type="search"
+                                    className="adm-search-wrap__input"
+                                    value={kueri}
+                                    onChange={ubahKueri}
+                                    placeholder="Cari nomor tiket, kode booking, pemesan…"
+                                    autoComplete="off"
+                                />
+                                <span className="adm-search-wrap__end">
+                                    {kueri ? (
+                                        <button
+                                            type="button"
+                                            className="adm-search-clear"
+                                            aria-label="Hapus kata pencarian"
+                                            onClick={() => {
+                                                setKueri('');
+                                                if (!isLive) {
+                                                    const baru = saringTiket(sumber, status, '');
+                                                    setTerpilihId(baru.length ? baru[0].id_tiket : null);
+                                                }
+                                                searchRef.current?.focus();
+                                            }}
+                                        >
+                                            <Icon name="close" size={13} />
+                                        </button>
+                                    ) : (
+                                        <kbd className="adm-kbd" aria-hidden="true">/</kbd>
+                                    )}
+                                </span>
+                            </div>
                         </div>
                         <p className="adm-toolbar__count" aria-live="polite">
-                            Menampilkan {daftar.length} dari {isLive && pagination?.total != null ? pagination.total : sumber.length} tiket{isLive ? '' : ' contoh'}
+                            Menampilkan <span className="adm-mono">{daftar.length}</span> dari <span className="adm-mono">{isLive && pagination?.total != null ? pagination.total : sumber.length}</span> tiket{isLive ? '' : ' contoh'}
                         </p>
                     </div>
+
+                    {hasActiveFilter ? (
+                        <div className="adm-filter-chips" aria-label="Filter aktif">
+                            {status !== 'semua' ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Status:</span>
+                                    <span>{tabAktif.label}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Hapus filter status"
+                                        onClick={() => pilihStatus('semua')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            {kueri.trim() ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Pencarian:</span>
+                                    <span>{kueri.trim()}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Hapus filter pencarian"
+                                        onClick={() => setKueri('')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            <button type="button" className="adm-chip-reset" onClick={resetFilters}>
+                                Reset filter
+                            </button>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="tkta__grid">
@@ -399,7 +482,13 @@ export default function Tiket({ tiketList, statusCounts, filters, pagination }) 
                                 <div className="tkta__panel-head">
                                     <div>
                                         <p className="tkta__merek">Bali Mesari Farm</p>
-                                        <p className="tkta__nomor">{isLive ? (infoTerpilih.kode || terpilih.nomor_tiket) : terpilih.nomor_tiket}</p>
+                                        <div className="adm-kode-head">
+                                            <p className="tkta__nomor">{isLive ? (infoTerpilih.kode || terpilih.nomor_tiket) : terpilih.nomor_tiket}</p>
+                                            <CopyCodeButton
+                                                value={isLive ? (infoTerpilih.kode || terpilih.nomor_tiket) : terpilih.nomor_tiket}
+                                                ariaLabel={`Salin kode tiket ${isLive ? (infoTerpilih.kode || terpilih.nomor_tiket) : terpilih.nomor_tiket}`}
+                                            />
+                                        </div>
                                     </div>
                                     <span className={`tkta__badge tkta__badge--${terpilih.status}`}>
                                         <Icon name={IKON_STATUS[terpilih.status] || 'info'} size={14} />

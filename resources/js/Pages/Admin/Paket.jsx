@@ -226,6 +226,9 @@ export default function Paket({ paketList }) {
                 className="pkt__dialog"
                 ref={dialog}
                 aria-labelledby="pkt-jdl"
+                onCancel={(e) => {
+                    if (saving) e.preventDefault();
+                }}
                 onClose={() => { setForm(KOSONG); setEditId(null); setNama(''); }}
             >
                 <h2 id="pkt-jdl">{nama ? `Ubah paket — ${nama}` : 'Tambah paket'}</h2>

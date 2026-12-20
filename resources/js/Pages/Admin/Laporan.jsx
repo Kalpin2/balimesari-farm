@@ -167,16 +167,19 @@ function InteractiveReportChart({ series, metric, isLive }) {
     const barW = Math.min(48, Math.max(16, slotW * 0.52));
 
     const hovered = activeIdx !== null ? series[activeIdx] : null;
-    const tooltipLeftPct = activeIdx !== null
-        ? Math.min(82, Math.max(18, ((padL + activeIdx * slotW + slotW / 2) / W) * 100))
-        : 50;
+    const rawPct = activeIdx !== null ? ((padL + activeIdx * slotW + slotW / 2) / W) * 100 : 50;
+    const tooltipAlign = rawPct < 24
+        ? { left: '8px', transform: 'translateX(0)' }
+        : rawPct > 76
+            ? { right: '8px', left: 'auto', transform: 'translateX(0)' }
+            : { left: `${rawPct}%`, transform: 'translateX(-50%)' };
 
     return (
         <div className="lpr-svg-wrap" onMouseLeave={() => setActiveIdx(null)}>
             {hovered ? (
                 <div
                     className="lpr-tooltip"
-                    style={{ left: `${tooltipLeftPct}%` }}
+                    style={tooltipAlign}
                     role="status"
                 >
                     <p className="lpr-tooltip__title">{hovered.label}</p>

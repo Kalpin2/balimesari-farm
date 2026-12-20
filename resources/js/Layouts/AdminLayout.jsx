@@ -7,64 +7,103 @@ import Logo from '../Components/Logo';
 import ThemeToggle from '../Components/ThemeToggle';
 import { tutupMenu } from '../Components/Navigation';
 
-/*
- * Layout admin (H02). Sidebar + header + menu ringkas (ponsel) + pengalih tema + tombol keluar.
- *
- * Menu: satu daftar, dua tempat. >=1024px terlihat di sidebar (sticky), di bawah
- * 1024px sidebar hanya menampilkan merek dan menu pindah ke <details> di header.
- * Tidak pernah keduanya tampil bersamaan, jadi tidak ada dua landmark bernama sama.
- *
- * Escape ditangani `tutupMenu` yang sama dengan navigasi publik — <details> TIDAK
- * menutup sendiri dengan Escape (itu perilaku <dialog>).
- *
- * Butir menu yang halamannya belum ada (H06–H09: Jadwal, Tiket, Pembayaran,
- * Laporan) BUKAN tautan: <span> berbadge
- * "segera". Tautan ke halaman kosong terlihat seperti fitur rusak, dan href="#"
- * dilarang aturan.
- *
- * Tombol "Keluar" berfungsi sungguhan (route logout tahap 1) — satu-satunya POST
- * di tahap UI, disetujui pemilik.
- */
 const LOGO_SRC = '/images/logo/bmf.png';
 
-const MENU = [
-    { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
-    { label: 'Paket', href: '/admin/paket', icon: 'package' },
-    { label: 'Jadwal', href: '/admin/jadwal', icon: 'calendar' },
-    { label: 'Reservasi & Pembayaran', href: '/admin/pembayaran', icon: 'credit-card' },
-    { label: 'Tiket', href: '/admin/tiket', icon: 'ticket' },
-    { label: 'Laporan', href: '/admin/laporan', icon: 'chart' },
-    { label: 'Tempat Sampah', href: '/admin/tempat-sampah', icon: 'trash', superadminOnly: true },
+const NAV_GROUPS = [
+    {
+        label: 'Ringkasan',
+        items: [
+            { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
+        ],
+    },
+    {
+        label: 'Operasional Harian',
+        items: [
+            { label: 'Pembayaran', href: '/admin/pembayaran', icon: 'credit-card', badgeKey: 'refundAttention' },
+            { label: 'Tiket & Check-in', href: '/admin/tiket', icon: 'ticket' },
+            { label: 'Pengunjung', href: '/admin/pengunjung', icon: 'user' },
+        ],
+    },
+    {
+        label: 'Katalog & Jadwal',
+        items: [
+            { label: 'Paket Wisata', href: '/admin/paket', icon: 'package' },
+            { label: 'Jadwal & Kuota', href: '/admin/jadwal', icon: 'calendar' },
+        ],
+    },
+    {
+        label: 'Sistem',
+        items: [
+            { label: 'Laporan', href: '/admin/laporan', icon: 'chart' },
+            { label: 'Tempat Sampah', href: '/admin/tempat-sampah', icon: 'trash', superadminOnly: true },
+        ],
+    },
 ];
+
+function deriveAttentionCounts(props) {
+    const stats = props?.stats;
+    const tabCounts = props?.tabCounts;
+
+    let refundAttention = 0;
+    if (stats && typeof stats === 'object') {
+        refundAttention =
+            Number(stats.anomaliRefundManual || 0)
+            + Number(stats.refundProcessing || 0)
+            + Number(stats.pengajuanRefund || 0);
+    } else if (tabCounts && typeof tabCounts === 'object') {
+        refundAttention = Number(tabCounts.refund_requested || 0);
+    }
+
+    return {
+        refundAttention: refundAttention > 0 ? refundAttention : 0,
+    };
+}
 
 function MenuAdmin({ ariaLabel, onKlik }) {
     const page = usePage();
     const currentPath = String(page?.url || '').split('?')[0];
     const isSuperadmin = page?.props?.auth?.admin?.role === 'superadmin';
-    const items = MENU.filter((item) => !item.superadminOnly || isSuperadmin);
+    const badges = deriveAttentionCounts(page?.props);
 
     return (
         <nav className="adm__nav" aria-label={ariaLabel}>
-            {items.map(({ label, href, icon }) =>
-                href ? (
-                    <Link
-                        key={label}
-                        href={href}
-                        className={`adm__item${currentPath === href ? ' adm__item--on' : ''}`}
-                        aria-current={currentPath === href ? 'page' : undefined}
-                        onClick={onKlik}
-                    >
-                        <Icon name={icon} size={18} />
-                        {label}
-                    </Link>
-                ) : (
-                    <span key={label} className="adm__item adm__item--soon">
-                        <Icon name={icon} size={18} />
-                        {label}
-                        <span className="adm__badge">segera</span>
-                    </span>
-                ),
-            )}
+            {NAV_GROUPS.map((group) => {
+                const items = group.items.filter((item) => !item.superadminOnly || isSuperadmin);
+                if (items.length === 0) return null;
+
+                return (
+                    <div key={group.label} className="adm__nav-group">
+                        <span className="adm__nav-heading">{group.label}</span>
+                        <div className="adm__nav-list">
+                            {items.map(({ label, href, icon, badgeKey }) => {
+                                const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
+                                const count = badgeKey ? Number(badges[badgeKey] || 0) : 0;
+
+                                return (
+                                    <Link
+                                        key={href}
+                                        href={href}
+                                        className={`adm__item${isActive ? ' adm__item--on' : ''}`}
+                                        aria-current={isActive ? 'page' : undefined}
+                                        onClick={onKlik}
+                                    >
+                                        <Icon name={icon} size={17} className="adm__item-ico" />
+                                        <span className="adm__item-label">{label}</span>
+                                        {count > 0 ? (
+                                            <span
+                                                className="adm__nav-count"
+                                                aria-label={`${count} perlu tindakan`}
+                                            >
+                                                {count}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            })}
         </nav>
     );
 }
@@ -72,7 +111,9 @@ function MenuAdmin({ ariaLabel, onKlik }) {
 export default function AdminLayout({ judul = 'Admin', isPrototype, children }) {
     const page = usePage();
     const menuRef = useRef(null);
-    const showProto = isPrototype ?? (page?.props?.bmf === undefined && !page?.props?.auth?.admin);
+    const admin = page?.props?.auth?.admin || null;
+    const isSuperadmin = admin?.role === 'superadmin';
+    const showProto = isPrototype ?? (page?.props?.bmf === undefined && !admin);
 
     useEffect(() => {
         if (typeof document === 'undefined') return undefined;
@@ -94,15 +135,33 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
 
             <div className="adm" data-8b-section="admin">
                 <aside className="adm__side">
-                    <Link className="adm__brand" href="/admin/dashboard">
-                        <Logo src={LOGO_SRC} height={38} />
-                        <span className="adm__brand-copy">
-                            <span className="adm__brand-txt">Bali Mesari Farm</span>
-                            <span className="adm__brand-sub">Panel Pengelola</span>
-                        </span>
-                    </Link>
+                    <div className="adm__side-top">
+                        <Link className="adm__brand" href="/admin/dashboard">
+                            <Logo src={LOGO_SRC} height={34} />
+                            <span className="adm__brand-copy">
+                                <span className="adm__brand-txt">Bali Mesari Farm</span>
+                                <span className="adm__brand-sub">Panel Pengelola</span>
+                            </span>
+                        </Link>
 
-                    <MenuAdmin ariaLabel="Navigasi admin" />
+                        <MenuAdmin ariaLabel="Navigasi admin" />
+                    </div>
+
+                    {admin ? (
+                        <div className="adm__side-foot">
+                            <div className="adm__user-chip">
+                                <span className="adm__user-avatar" aria-hidden="true">
+                                    {String(admin.nama || admin.username || 'A').trim().charAt(0).toUpperCase()}
+                                </span>
+                                <span className="adm__user-meta">
+                                    <span className="adm__user-name">{admin.nama || admin.username}</span>
+                                    <span className="adm__user-role">
+                                        {isSuperadmin ? 'Superadmin' : 'Pengelola'}
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                    ) : null}
                 </aside>
 
                 <div className="adm__body">
@@ -113,7 +172,7 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
                                 href="/admin/dashboard"
                                 aria-label="Bali Mesari Farm — Dashboard Admin"
                             >
-                                <Logo src={LOGO_SRC} height={32} />
+                                <Logo src={LOGO_SRC} height={30} />
                             </Link>
                             <p className="adm__crumb" aria-label="Lokasi halaman">
                                 <span className="adm__crumb-root">Panel Pengelola</span>
@@ -133,7 +192,7 @@ export default function AdminLayout({ judul = 'Admin', isPrototype, children }) 
                                 }}
                             >
                                 <summary aria-label="Buka menu admin">
-                                    <Icon name="menu" />
+                                    <Icon name="menu" size={18} />
                                 </summary>
                                 <MenuAdmin ariaLabel="Navigasi admin ringkas" onKlik={tutupMenu} />
                             </details>

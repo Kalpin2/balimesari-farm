@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import AdminPagination from '../../Components/AdminPagination';
 import Button from '../../Components/Button';
+import CopyCodeButton from '../../Components/CopyCodeButton';
 import FormField from '../../Components/FormField';
 import Icon from '../../Components/Icon';
+import useAdminShortcuts from '../../hooks/useAdminShortcuts';
 import { apiPostJson } from '../../utils/midtransSnap';
 import PEMBAYARAN from '../../mock/pembayaran';
 import { PEMESANAN, PENGUNJUNG } from '../../mock/pemesanan';
@@ -162,6 +164,9 @@ export default function Pembayaran({ pembayaranList, tabCounts, filters, paginat
     const [trashing, setTrashing] = useState(false);
     const [reconcilingRefund, setReconcilingRefund] = useState(false);
     const [resendingEtiket, setResendingEtiket] = useState(false);
+    const searchRef = useRef(null);
+
+    useAdminShortcuts({ searchRef });
 
     // Close active modal via Escape when not submitting
     useEffect(() => {
@@ -415,8 +420,23 @@ export default function Pembayaran({ pembayaranList, tabCounts, filters, paginat
         }
     }
 
+    function resetFilters() {
+        setKueri('');
+        setTab('menunggu');
+        setGambarGagal(false);
+        setAlasanTolak('');
+        if (isLive) {
+            router.get('/admin/pembayaran', { tab: 'menunggu' }, { preserveState: true, preserveScroll: true, replace: true });
+            return;
+        }
+        const baru = saringStatus(sumber, 'menunggu');
+        setTerpilihId(baru.length ? rowKey(baru[0]) : null);
+    }
+
+    const hasActiveFilter = kueri.trim() !== '' || tab !== 'menunggu';
+
     return (
-        <AdminLayout judul="Reservasi & Pembayaran">
+        <AdminLayout judul="Pembayaran">
             <div className="pby adm-page">
                 <header className="adm-head">
                     <div className="adm-head__copy">
@@ -510,20 +530,81 @@ export default function Pembayaran({ pembayaranList, tabCounts, filters, paginat
 
                     <div className="adm-toolbar__controls">
                         <div className="adm-toolbar__search">
-                            <FormField
-                                id="pby-search"
-                                name="kueri"
-                                type="search"
-                                label="Cari reservasi / pengunjung"
-                                placeholder="Kode booking, nama, email, HP, atau nomor transaksi..."
-                                value={kueri}
-                                onChange={(e) => setKueri(e.target.value)}
-                            />
+                            <label htmlFor="pby-search" className="sr-only">
+                                Cari reservasi atau pengunjung
+                            </label>
+                            <div className="adm-search-wrap">
+                                <Icon name="search" size={15} className="adm-search-wrap__ico" />
+                                <input
+                                    ref={searchRef}
+                                    id="pby-search"
+                                    name="kueri"
+                                    type="search"
+                                    className="adm-search-wrap__input"
+                                    placeholder="Cari kode booking, nama, email, HP, atau transaksi..."
+                                    value={kueri}
+                                    onChange={(e) => setKueri(e.target.value)}
+                                    autoComplete="off"
+                                />
+                                <span className="adm-search-wrap__end">
+                                    {kueri ? (
+                                        <button
+                                            type="button"
+                                            className="adm-search-clear"
+                                            aria-label="Hapus kata pencarian"
+                                            onClick={() => {
+                                                setKueri('');
+                                                searchRef.current?.focus();
+                                            }}
+                                        >
+                                            <Icon name="close" size={13} />
+                                        </button>
+                                    ) : (
+                                        <kbd className="adm-kbd" aria-hidden="true">/</kbd>
+                                    )}
+                                </span>
+                            </div>
                         </div>
                         <p className="adm-toolbar__count" aria-live="polite">
-                            {daftar.length} ditampilkan
+                            <span className="adm-mono">{daftar.length}</span> ditampilkan
                         </p>
                     </div>
+
+                    {hasActiveFilter ? (
+                        <div className="adm-filter-chips" aria-label="Filter aktif">
+                            {tab !== 'menunggu' ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Status:</span>
+                                    <span>{tabAktif.label}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Kembali ke status Menunggu"
+                                        onClick={() => pilihTab('menunggu')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            {kueri.trim() ? (
+                                <span className="adm-chip">
+                                    <span className="adm-chip__label">Pencarian:</span>
+                                    <span>{kueri.trim()}</span>
+                                    <button
+                                        type="button"
+                                        className="adm-chip__x"
+                                        aria-label="Hapus filter pencarian"
+                                        onClick={() => setKueri('')}
+                                    >
+                                        <Icon name="close" size={12} />
+                                    </button>
+                                </span>
+                            ) : null}
+                            <button type="button" className="adm-chip-reset" onClick={resetFilters}>
+                                Reset filter
+                            </button>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="pby__grid">
@@ -627,9 +708,15 @@ export default function Pembayaran({ pembayaranList, tabCounts, filters, paginat
                                     <div className="pby__panel-head">
                                         <div>
                                             <p className="pby__label">Detail pembayaran</p>
-                                            <p className="pby__kode-besar">
-                                                {isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
-                                            </p>
+                                            <div className="adm-kode-head">
+                                                <p className="pby__kode-besar">
+                                                    {isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
+                                                </p>
+                                                <CopyCodeButton
+                                                    value={isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}
+                                                    ariaLabel={`Salin kode booking ${isLive ? terpilih.kode : kodeBayarMock(terpilih.id_pemesanan)}`}
+                                                />
+                                            </div>
                                         </div>
                                         <span className={`pby__badge pby__badge--${badgeClass(terpilih.status)}`}>
                                             {labelStatus(terpilih.status)}
