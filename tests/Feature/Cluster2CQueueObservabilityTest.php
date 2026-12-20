@@ -47,9 +47,6 @@ class Cluster2CQueueObservabilityTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array{Admin, Admin, PaketWisata, Jadwal, Pengunjung, Pemesanan}
-     */
     private function seedBooking(int $jumlah = 2, int $harga = 50000, string $suffix = 'c'): array
     {
         $superadmin = Admin::firstOrCreate(

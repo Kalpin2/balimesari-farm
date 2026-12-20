@@ -1,8 +1,5 @@
 const SCRIPT_ID = 'midtrans-snap-script';
 
-/**
- * Dynamically load Midtrans Snap.js (sandbox or production) with public client_key.
- */
 export function loadMidtransSnap(snapUrl, clientKey) {
     return new Promise((resolve, reject) => {
         if (typeof window === 'undefined') {
@@ -56,9 +53,6 @@ function getCookie(name) {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-/**
- * Send JSON POST request with Laravel CSRF token header, timeout, offline check, & friendly HTTP errors.
- */
 export async function apiPostJson(url, payload = {}, { timeoutMs = 20000 } = {}) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         const offlineError = new Error('Koneksi internet terputus. Periksa jaringan Anda lalu coba lagi.');

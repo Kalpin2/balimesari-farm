@@ -42,9 +42,6 @@ class SecurityBatch2Test extends TestCase
         ]);
     }
 
-    /**
-     * @return array{PaketWisata, Jadwal, Pengunjung, Pemesanan}
-     */
     private function makeBooking(string $status = 'lunas', int $jumlah = 2, string $email = ''): array
     {
         $paket = PaketWisata::create([

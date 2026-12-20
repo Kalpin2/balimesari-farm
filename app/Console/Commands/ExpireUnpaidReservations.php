@@ -15,17 +15,11 @@ use Illuminate\Support\Facades\Log;
 
 class ExpireUnpaidReservations extends Command
 {
-    /**
-     * @var string
-     */
     protected $signature = 'reservasi:expire-unpaid
         {--minutes=60 : Batas waktu (menit) untuk pesanan menunggu tanpa pembayaran atau Midtrans/lokasi}
         {--manual-hours=24 : Batas waktu (jam) untuk pesanan dengan pembayaran manual (transfer/QRIS)}
         {--dry-run : Simulasikan pemeriksaan tanpa memanggil pembatalan Midtrans atau mengubah database}';
 
-    /**
-     * @var string
-     */
     protected $description = 'Batalkan otomatis pemesanan berstatus menunggu yang melewati batas waktu pembayaran dan kembalikan kuota sesi.';
 
     public function handle(MidtransService $midtrans): int

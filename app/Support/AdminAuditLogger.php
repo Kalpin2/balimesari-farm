@@ -7,11 +7,6 @@ use Illuminate\Support\Facades\Log;
 
 class AdminAuditLogger
 {
-    /**
-     * Lightweight structured audit trail for admin mutations (no secrets/passwords).
-     *
-     * @param  array<string, mixed>  $context
-     */
     public static function log(
         Request $request,
         string $event,

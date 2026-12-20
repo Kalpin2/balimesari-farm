@@ -36,9 +36,6 @@ class MidtransPaymentTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array{Admin, Jadwal, Pengunjung, Pemesanan}
-     */
     private function seedReservation(int $jumlah = 2, int $harga = 35000, string $emailSuffix = ''): array
     {
         $admin = Admin::firstOrCreate(

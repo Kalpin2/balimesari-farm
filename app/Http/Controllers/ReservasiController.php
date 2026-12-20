@@ -184,9 +184,6 @@ class ReservasiController extends Controller
         }
     }
 
-    /**
-     * @return array{kode: string, session: string}|null
-     */
     private function resolveReusableIdempotencyEntry(string $idemCacheKey): ?array
     {
         $entry = Cache::get($idemCacheKey);

@@ -44,9 +44,6 @@ class Cluster2BMidtransStateMachineTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array{Admin, Admin, Jadwal, Pengunjung, Pemesanan}
-     */
     private function seedBooking(int $jumlah = 2, int $harga = 50000, string $suffix = 'a'): array
     {
         $superadmin = Admin::firstOrCreate(

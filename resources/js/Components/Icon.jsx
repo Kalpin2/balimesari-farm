@@ -26,7 +26,6 @@ const PATHS = {
     copy: 'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
 };
 
-/** Ikon garis 2px, ujung tajam (sesuai tokens: sudut 0px). Dekoratif → aria-hidden. */
 export default function Icon({ name, size = 20, className = '' }) {
     const d = PATHS[name];
 

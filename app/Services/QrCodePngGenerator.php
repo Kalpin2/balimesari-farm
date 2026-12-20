@@ -9,9 +9,6 @@ use chillerlan\QRCode\QROptions;
 
 class QrCodePngGenerator
 {
-    /**
-     * Generate raw PNG binary bytes locally for a QR code payload.
-     */
     public function generate(string $payload): string
     {
         $options = new QROptions([

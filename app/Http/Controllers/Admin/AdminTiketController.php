@@ -252,9 +252,6 @@ class AdminTiketController extends Controller
             ->with('success', $flashMsg);
     }
 
-    /**
-     * Auto check-in via QR hash token, ticket number (TKT-XXXX), or booking code (BMF-XXX).
-     */
     public function scan(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -451,11 +448,6 @@ class AdminTiketController extends Controller
         return response()->json($result['payload'], $result['http']);
     }
 
-    /**
-     * Decision #3: Hard reject if visit date != today (WITA); allow same-day cross-session with note.
-     *
-     * @return array{ok: bool, is_cross_session: bool, note: ?string, message: ?string}
-     */
     private function validateVisitDate(Pemesanan $pemesanan): array
     {
         $nowWita = now()->timezone('Asia/Makassar');

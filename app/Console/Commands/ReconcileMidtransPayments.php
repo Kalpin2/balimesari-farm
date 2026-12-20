@@ -14,17 +14,11 @@ use Throwable;
 
 class ReconcileMidtransPayments extends Command
 {
-    /**
-     * @var string
-     */
     protected $signature = 'midtrans:reconcile
         {--stuck-minutes=10 : Ambang usia (menit) transaksi refund_processing yang dianggap macet}
         {--pending-minutes=15 : Ambang usia (menit) transaksi pending Midtrans yang dicek ulang}
         {--dry-run : Simulasikan pemeriksaan tanpa memanggil API Midtrans atau mengubah database}';
 
-    /**
-     * @var string
-     */
     protected $description = 'Rekonsiliasi transaksi Midtrans refund_processing yang macet dan pending lama secara aman di luar transaksi DB.';
 
     public function handle(MidtransService $midtrans): int

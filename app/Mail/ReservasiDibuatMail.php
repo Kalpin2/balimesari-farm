@@ -20,7 +20,6 @@ class ReservasiDibuatMail extends Mailable implements ShouldQueue
 
     public int $tries = 3;
 
-    /** @var list<int> */
     public array $backoff = [10, 60, 180];
 
     public int $timeout = 30;

@@ -36,9 +36,6 @@ class SecurityBatch1Test extends TestCase
         ]);
     }
 
-    /**
-     * @return array{Jadwal, Pemesanan}
-     */
     private function createBooking(
         int $jumlah = 2,
         string $status = 'menunggu',

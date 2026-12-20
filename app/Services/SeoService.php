@@ -52,9 +52,6 @@ class SeoService
         return 'Rp'.number_format((int) round($price), 0, ',', '.');
     }
 
-    /**
-     * @return array<int, array{q: string, a: string}>
-     */
     public function faqItems(): array
     {
         $batasKuota = $this->cleanConfig('batas_kuota')
@@ -99,9 +96,6 @@ class SeoService
         Cache::forget(self::REVIEW_STATS_CACHE_KEY);
     }
 
-    /**
-     * @return array{ratingValue: float, reviewCount: int, bestRating: int, worstRating: int}|null
-     */
     public function verifiedReviewStats(?string $paketNama = null): ?array
     {
         // P6: Cache aggregated review stats across all packages and invalidate on new review.
@@ -163,10 +157,6 @@ class SeoService
         return $grouped['paket'][$paketNama] ?? null;
     }
 
-    /**
-     * @param  Collection<int, array<string, mixed>>  $paketList
-     * @return array<string, mixed>
-     */
     public function forHome(Request $request, Collection $paketList): array
     {
         $homeUrl = $this->absoluteUrl($request, '/');
@@ -295,10 +285,6 @@ class SeoService
         );
     }
 
-    /**
-     * @param  array<string, mixed>  $meta
-     * @return array<string, mixed>
-     */
     public function forPaket(Request $request, PaketWisata $paket, array $meta): array
     {
         $homeUrl = $this->absoluteUrl($request, '/');
@@ -387,9 +373,6 @@ class SeoService
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function forReservasi(Request $request): array
     {
         $homeUrl = $this->absoluteUrl($request, '/');
@@ -425,9 +408,6 @@ class SeoService
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function forCek(Request $request): array
     {
         $homeUrl = $this->absoluteUrl($request, '/');
@@ -463,9 +443,6 @@ class SeoService
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function forLegal(Request $request, string $kind): array
     {
         $homeUrl = $this->absoluteUrl($request, '/');
@@ -506,9 +483,6 @@ class SeoService
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function forNoIndex(Request $request, string $title, string $description, ?string $canonicalPath = null): array
     {
         $canonical = $this->absoluteUrl($request, $canonicalPath ?? '/'.ltrim($request->path(), '/'));
@@ -523,9 +497,6 @@ class SeoService
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function forDefault(Request $request): array
     {
         if ($request->is('admin', 'admin/*')) {
@@ -570,10 +541,6 @@ class SeoService
         );
     }
 
-    /**
-     * @param  array<int, array{name: string, item: string}>  $items
-     * @return array<string, mixed>
-     */
     private function breadcrumbNode(string $canonical, array $items): array
     {
         return [
@@ -592,10 +559,6 @@ class SeoService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>|null  $jsonLd
-     * @return array<string, mixed>
-     */
     private function payload(
         string $title,
         string $description,

@@ -22,9 +22,6 @@ class MidtransClient
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $params
-     */
     public function getSnapToken(array $params): string
     {
         $this->configure();
@@ -32,9 +29,6 @@ class MidtransClient
         return Snap::getSnapToken($params);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function getStatus(string $orderId): array
     {
         $this->configure();
@@ -42,9 +36,6 @@ class MidtransClient
         return $this->normalizeResponse(Transaction::status($orderId));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function cancelTransaction(string $orderId): array
     {
         $this->configure();
@@ -52,10 +43,6 @@ class MidtransClient
         return $this->normalizeResponse(Transaction::cancel($orderId));
     }
 
-    /**
-     * @param  array<string, mixed>  $params
-     * @return array<string, mixed>
-     */
     public function refundTransaction(string $orderId, array $params): array
     {
         $this->configure();
@@ -63,9 +50,6 @@ class MidtransClient
         return $this->normalizeResponse(Transaction::refund($orderId, $params));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function normalizeResponse(mixed $response): array
     {
         if (is_array($response)) {

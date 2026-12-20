@@ -11,10 +11,6 @@ class JadwalSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Isi jadwal sesi mendatang selama 14 hari ke depan (pagi & siang)
-     * untuk seluruh PaketWisata yang aktif secara idempoten.
-     */
     public function run(): void
     {
         $paketAktif = PaketWisata::aktif()

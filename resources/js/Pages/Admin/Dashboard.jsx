@@ -92,7 +92,6 @@ function BadgeStatus({ status, paymentStatus }) {
     );
 }
 
-/** Flat 1-color SVG sparkline (no gradients, calm baseline, optional hover point). */
 function RevenueSparkline({ data, fallbackMonthly = [] }) {
     const [activeIdx, setActiveIdx] = useState(null);
 

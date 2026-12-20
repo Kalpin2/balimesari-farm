@@ -23,10 +23,6 @@ class MidtransService
         private readonly EmailNotificationService $emailNotifications
     ) {}
 
-    /**
-     * Verify Midtrans webhook SHA-512 signature key.
-     * Primary key is MIDTRANS_SIGNATURE_SECRET_KEY (falls back to server_key only when empty).
-     */
     public function verifySignature(
         string $orderId,
         string $statusCode,
@@ -43,9 +39,6 @@ class MidtransService
         return hash_equals($expected, $signatureKey);
     }
 
-    /**
-     * Map Midtrans transaction_status + fraud_status to local payment status.
-     */
     public function mapMidtransStatus(string $transactionStatus, ?string $fraudStatus = null): ?string
     {
         return match (strtolower(trim($transactionStatus))) {
@@ -64,11 +57,6 @@ class MidtransService
         };
     }
 
-    /**
-     * 1. Generate Midtrans Snap token without holding long locks during external HTTP calls (P1-09).
-     *
-     * @return array<string, mixed>
-     */
     public function createSnapToken(Pemesanan $pemesanan, bool $forceNew = false): array
     {
         // Phase 1: short read & validation (no HTTP inside lock).
@@ -292,12 +280,6 @@ class MidtransService
         }
     }
 
-    /**
-     * 2. Handle Midtrans webhook notification (signature verified, history-aware, trashed-safe, idempotent).
-     *
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
-     */
     public function handleWebhook(array $payload): array
     {
         $correlationId = $this->resolveCorrelationId();
@@ -496,11 +478,6 @@ class MidtransService
         return $this->formatPaymentState($pemesanan, $updated, true);
     }
 
-    /**
-     * 3. Active status sync directly from Midtrans Transaction::status API.
-     *
-     * @return array<string, mixed>
-     */
     public function syncPaymentStatus(Pemesanan $pemesanan): array
     {
         $pemesanan->loadMissing(['pembayaran']);
@@ -543,11 +520,6 @@ class MidtransService
         return $this->formatPaymentState($pemesanan, $updated, true);
     }
 
-    /**
-     * Pre-expiry live check used by ExpireUnpaidReservations outside DB transactions (P1-10).
-     *
-     * @return 'paid'|'proceed_expire'|'skip_error'
-     */
     public function checkAndSyncBeforeExpire(Pemesanan $pemesanan): string
     {
         $pemesanan->loadMissing(['pembayaran']);
@@ -593,11 +565,6 @@ class MidtransService
         return 'proceed_expire';
     }
 
-    /**
-     * 4. Cancel a pending/unpaid reservation safely (blocks refunding/paid states & checks live status first).
-     *
-     * @return array<string, mixed>
-     */
     public function cancelReservation(Pemesanan $pemesanan, ?int $adminId = null): array
     {
         $pemesanan->loadMissing(['pembayaran']);
@@ -714,11 +681,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * 5a. User-initiated digital refund request (does NOT call Midtrans or cancel ticket/quota).
-     *
-     * @return array<string, mixed>
-     */
     public function requestRefund(Pemesanan $pemesanan, string $reason): array
     {
         $cleanReason = trim($reason);
@@ -783,11 +745,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * 5b. Admin-only rejection of a pending user refund request (restores status to paid).
-     *
-     * @return array<string, mixed>
-     */
     public function rejectRefundRequest(
         Pemesanan $pemesanan,
         string $rejectionReason,
@@ -842,11 +799,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * 5c. Admin-only Full Refund (MVP policy) for paid or refund_requested Midtrans transactions.
-     *
-     * @return array<string, mixed>
-     */
     public function refundReservation(
         Pemesanan $pemesanan,
         ?string $reason = null,
@@ -1029,11 +981,6 @@ class MidtransService
         );
     }
 
-    /**
-     * Reconcile a stuck refund_processing payment against live Midtrans status (reusable by 2C CLI).
-     *
-     * @return array<string, mixed>
-     */
     public function reconcileRefundProcessing(
         Pembayaran $pembayaran,
         ?string $reason = null,
@@ -1119,11 +1066,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * Shared idempotent status transition used by webhook, active sync, and pre-expiry check.
-     *
-     * @param  array<string, mixed>  $payload
-     */
     public function applyTransactionStatus(
         Pembayaran $pembayaran,
         array $payload,
@@ -1418,9 +1360,6 @@ class MidtransService
         return $updated;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function loadSnapSnapshot(Pemesanan $pemesanan): array
     {
         $pemesanan->refresh();
@@ -1488,9 +1427,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function finalizeRefundSuccess(
         int $pemesananId,
         int $pembayaranId,
@@ -1562,9 +1498,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $payload
-     */
     private function extractRefundAmount(array $payload): ?float
     {
         if (isset($payload['refund_amount']) && is_numeric($payload['refund_amount'])) {
@@ -1620,9 +1553,6 @@ class MidtransService
         $jadwal->update(['sisa_kuota' => $restored]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function snapResponsePayload(string $snapToken, string $orderId, int $grossAmount): array
     {
         return [
@@ -1635,9 +1565,6 @@ class MidtransService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function formatPaymentState(?Pemesanan $pemesanan, ?Pembayaran $pembayaran, bool $synced): array
     {
         $tiket = $pemesanan ? $pemesanan->tiket()->whereNull('deleted_at')->first() : null;
@@ -1720,12 +1647,6 @@ class MidtransService
         return (string) Str::uuid();
     }
 
-    /**
-     * Build consistent structured log context without leaking secrets or raw PII.
-     *
-     * @param  array<string, mixed>  $extra
-     * @return array<string, mixed>
-     */
     private function logContext(string $correlationId, array $extra = []): array
     {
         return array_merge(['correlation_id' => $correlationId], $extra);

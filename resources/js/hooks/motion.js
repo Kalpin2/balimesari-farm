@@ -119,9 +119,6 @@ function unbindSharedListenersIfEmpty() {
     window.removeEventListener('hashchange', onSharedResizeOrHash);
 }
 
-/**
- * Pantau media query ala gsap.matchMedia(): jalankan setup() saat cocok dan cleanup() saat berhenti.
- */
 export function watchMedia(query, setup) {
     if (typeof window === 'undefined' || !window.matchMedia) return () => {};
 
@@ -150,9 +147,6 @@ export function watchMedia(query, setup) {
     };
 }
 
-/**
- * Daftarkan target ke shared scroll scheduler (1 rAF + batch read/write untuk semua scene).
- */
 export function observeScrollProgress(target, computeProgress, onProgress, optionsOrRootMargin = '280px 0px') {
     if (typeof window === 'undefined' || !target) return () => {};
 
@@ -198,11 +192,6 @@ export function observeScrollProgress(target, computeProgress, onProgress, optio
     };
 }
 
-/**
- * Non-blocking one-shot `onEnter` choreography:
- * - Tidak pernah mengunci elemen di opacity: 0 atau scaleX(0) sebelum scroll.
- * - Menjalankan animasi WAAPI sekali jalan tepat saat target memasuki viewport.
- */
 export function observeEnterOnce(target, onEnter, options = {}) {
     if (typeof window === 'undefined' || !target || !('IntersectionObserver' in window)) {
         return () => {};
@@ -242,9 +231,6 @@ export function observeEnterOnce(target, onEnter, options = {}) {
     };
 }
 
-/**
- * Helper aman menjalankan Web Animation (WAAPI) tanpa mengubah resting state DOM permanen.
- */
 export function runWaapi(el, keyframes, options) {
     if (!el || typeof el.animate !== 'function') return null;
     try {
@@ -257,9 +243,6 @@ export function runWaapi(el, keyframes, options) {
     }
 }
 
-/**
- * Non-blocking subtle heading lift on scroll enter (tetap opacity: 1 di resting state).
- */
 export function setupRevealMotions(root) {
     if (!root || typeof window === 'undefined' || !('IntersectionObserver' in window)) return () => {};
 

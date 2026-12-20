@@ -293,11 +293,6 @@ class PembayaranController extends Controller
         return $kodeResmi;
     }
 
-    /**
-     * Public-safe Midtrans config (never exposes server_key or signature_secret_key).
-     *
-     * @return array{client_key: string, is_production: bool, snap_url: string, enabled: bool}
-     */
     private function publicMidtransConfig(): array
     {
         $clientKey = (string) config('midtrans.client_key', '');

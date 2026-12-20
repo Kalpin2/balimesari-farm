@@ -27,9 +27,6 @@ class Cluster2DTrashAdminUxTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @return array{Admin, Admin, PaketWisata}
-     */
     private function seedActorsAndPaket(): array
     {
         $super = Admin::firstOrCreate(

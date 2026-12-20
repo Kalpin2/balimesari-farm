@@ -7,9 +7,6 @@ use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\Tiket;
 
-/**
- * Single source of truth for allowed status transitions and cross-entity guards.
- */
 class BookingStateMachine
 {
     public const PEMESANAN_MENUNGGU = 'menunggu';
@@ -46,14 +43,12 @@ class BookingStateMachine
 
     public const TIKET_BATAL = 'batal';
 
-    /** @var array<string, list<string>> */
     public const PEMESANAN_TRANSITIONS = [
         self::PEMESANAN_MENUNGGU => [self::PEMESANAN_MENUNGGU, self::PEMESANAN_LUNAS, self::PEMESANAN_BATAL],
         self::PEMESANAN_LUNAS => [self::PEMESANAN_LUNAS, self::PEMESANAN_BATAL],
         self::PEMESANAN_BATAL => [self::PEMESANAN_BATAL],
     ];
 
-    /** @var array<string, list<string>> */
     public const PEMBAYARAN_TRANSITIONS = [
         self::PAY_MENUNGGU => [self::PAY_MENUNGGU, self::PAY_VERIFIED, self::PAY_DITOLAK, self::PAY_EXPIRED, self::PAY_CANCELLED],
         self::PAY_PENDING => [self::PAY_PENDING, self::PAY_PAID, self::PAY_EXPIRED, self::PAY_CANCELLED],
@@ -68,7 +63,6 @@ class BookingStateMachine
         self::PAY_CANCELLED => [self::PAY_CANCELLED, self::PAY_REFUNDED],
     ];
 
-    /** @var array<string, list<string>> */
     public const TIKET_TRANSITIONS = [
         self::TIKET_AKTIF => [self::TIKET_AKTIF, self::TIKET_DIGUNAKAN, self::TIKET_BATAL],
         self::TIKET_DIGUNAKAN => [self::TIKET_DIGUNAKAN],
@@ -143,9 +137,6 @@ class BookingStateMachine
         ], true);
     }
 
-    /**
-     * Decision #5 (Opsi A): Block soft-delete & forceDelete for financial/active bookings.
-     */
     public static function canDeleteOrForceDelete(Pemesanan $pemesanan, ?Pembayaran $pembayaran, bool $hasUsedTicket = false): bool
     {
         if ($hasUsedTicket) {
@@ -172,9 +163,6 @@ class BookingStateMachine
         return true;
     }
 
-    /**
-     * Unified QR visibility check shared across /cek and /tiket/{kode}.
-     */
     public static function isQrAccessible(Pemesanan $pemesanan, ?Pembayaran $pembayaran, ?Tiket $tiket): bool
     {
         if ($pemesanan->status !== self::PEMESANAN_LUNAS) {
